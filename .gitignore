@@ -1,0 +1,12 @@
+node_modules/
+dist/
+out/
+*.tsbuildinfo
+.vanta-dev/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+.venv/
+__pycache__/

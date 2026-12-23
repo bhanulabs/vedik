@@ -1,0 +1,47 @@
+{
+	"name": "vanta-core",
+	"displayName": "Vanta Core",
+	"description": "Hosts the Vanta programmable environment (commands, events, hooks, keymaps) inside the workbench.",
+	"version": "0.0.1",
+	"publisher": "vanta",
+	"license": "MIT",
+	"private": true,
+	"engines": {
+		"vscode": "^1.100.0"
+	},
+	"categories": ["Other"],
+	"activationEvents": ["onStartupFinished"],
+	"main": "./dist/extension.js",
+	"contributes": {
+		"commands": [
+			{
+				"command": "vanta.hello",
+				"title": "Hello from Vanta",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.listCommands",
+				"title": "List Vanta Commands",
+				"category": "Vanta"
+			}
+		],
+		"keybindings": [
+			{
+				"command": "vanta.hello",
+				"key": "ctrl+alt+v"
+			}
+		]
+	},
+	"scripts": {
+		"build": "node build.mjs",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@vanta/editor-api": "workspace:*",
+		"@vanta/editor-core": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/vscode": "^1.100.0",
+		"esbuild": "^0.28.0"
+	}
+}

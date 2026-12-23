@@ -1,0 +1,21 @@
+{
+	"name": "vanta-workspace",
+	"private": true,
+	"license": "MIT",
+	"packageManager": "pnpm@12.26.0",
+	"engines": {
+		"node": ">=24.22.3"
+	},
+	"scripts": {
+		"build": "pnpm -r build",
+		"test": "vitest run",
+		"typecheck": "pnpm -r typecheck",
+		"product:apply": "node scripts/apply-product.mjs",
+		"product:check": "node scripts/apply-product.mjs --check"
+	},
+	"devDependencies": {
+		"typescript": "^5.9.0",
+		"vitest": "^3.2.0",
+		"@types/node": "^24.0.0"
+	}
+}

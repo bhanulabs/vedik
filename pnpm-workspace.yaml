@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - extensions/*
+
+# Vanta packages avoid native modules so tests run under Windows application-control policies.
+overrides:
+  rollup: npm:@rollup/wasm-node@^4
