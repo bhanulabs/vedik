@@ -16,7 +16,8 @@ Vanta  SPC
   f     +file
   g     +git
   s     +search
-  SPC   Command palette
+  SPC   Search Everywhere
+  :     Command palette
   t     +terminal
   v     +vanta
   w     +window

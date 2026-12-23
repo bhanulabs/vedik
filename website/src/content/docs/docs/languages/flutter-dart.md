@@ -31,7 +31,8 @@ the test runner.
 | Flutter workspace preset (layout, keymaps, run configs) | <span class="status planned">Planned · M2</span> |
 | Vim structural text objects (`daf`, `cia`, `]f`) on Dart code | <span class="status available">Available</span> |
 | Widget text object and wrap/unwrap widget | <span class="status planned">Planned · M2</span> |
-| Indexing of pubspec packages, `part`/`part of`, exports | <span class="status planned">Planned · M2–M3</span> |
+| Indexing of classes, mixins, extensions, providers; `package:` imports resolved via `pubspec.yaml`; `part`/`part of`, exports | <span class="status available">Available</span> |
+| Indexing of pub dependencies outside the workspace | <span class="status planned">Planned · M3</span> |
 | Generated files (`*.g.dart`, `*.freezed.dart`) linked to their sources | <span class="status planned">Planned · M3</span> |
 | Riverpod providers indexed: definition → every `ref.watch`/`ref.read` | <span class="status planned">Planned · M3</span> |
 | `go_router` routes as navigable symbols | <span class="status planned">Planned · M3</span> |

@@ -9,8 +9,10 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 	id: 'vanta.default.leader',
 	layer: 'default',
 	bindings: {
-		'<leader> space': 'workbench.action.showCommands',
-		'<leader> f f': 'workbench.action.quickOpen',
+		'<leader> space': 'vanta.search.everywhere',
+		'<leader> :': 'workbench.action.showCommands',
+		'<leader> f f': 'vanta.search.files',
+		'<leader> f F': 'workbench.action.quickOpen',
 		'<leader> f s': 'workbench.action.files.save',
 		'<leader> f S': 'workbench.action.files.saveAll',
 		'<leader> f r': 'workbench.action.openRecent',
@@ -25,6 +27,9 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> w d': 'workbench.action.closeEditorsInGroup',
 		'<leader> s s': 'workbench.action.findInFiles',
 		'<leader> s S': 'workbench.action.gotoSymbol',
+		'<leader> s e': 'vanta.search.everywhere',
+		'<leader> s y': 'vanta.search.symbols',
+		'<leader> v i': 'vanta.index.status',
 		'<leader> g s': 'workbench.view.scm',
 		'<leader> t t': 'workbench.action.terminal.toggleTerminal',
 		'<leader> e e': 'vanta.syntax.expandSelection',
@@ -41,7 +46,7 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 /** Labels for which-key when a command isn't a Vanta command (so it has no registered title). */
 export const COMMAND_LABELS: Readonly<Record<string, string>> = {
 	'workbench.action.showCommands': 'Command palette',
-	'workbench.action.quickOpen': 'Find file',
+	'workbench.action.quickOpen': 'Quick open',
 	'workbench.action.files.save': 'Save',
 	'workbench.action.files.saveAll': 'Save all',
 	'workbench.action.openRecent': 'Recent',

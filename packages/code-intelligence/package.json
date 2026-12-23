@@ -1,0 +1,26 @@
+{
+	"name": "@vanta/code-intelligence",
+	"version": "0.0.1",
+	"description": "Vanta project index: discovery, Tree-sitter symbol extraction, SQLite/FTS5 storage, fuzzy search.",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./host-main": "./dist/host-main.js",
+		"./parse-worker": "./dist/parse-worker.js"
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"typecheck": "tsc -b --noEmit false"
+	},
+	"dependencies": {
+		"@vanta/syntax-engine": "workspace:*",
+		"ignore": "^7.0.0",
+		"web-tree-sitter": "0.27.3"
+	}
+}

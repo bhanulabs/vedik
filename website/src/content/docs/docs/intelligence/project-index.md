@@ -8,7 +8,7 @@ sidebar:
     variant: note
 ---
 
-<span class="status planned">Planned · M2–M3</span>
+<span class="status progress">Files, symbols, imports available · references and semantics in M3</span>
 
 > **Vanta understands the whole project, not just the open file.**
 
@@ -24,36 +24,54 @@ dependency, kept on disk and updated incrementally. Vanta builds the same kind o
 | **Language servers (LSP)** | Types, overloads, resolved references | Slower | Authoritative |
 
 The index merges the layers. Navigation works **immediately** from the structural pass and gets
-**more precise** as the semantic pass catches up. Every result says whether it's *resolved* or
-*approximate*.
+**more precise** as the semantic pass catches up. Every stored fact records its source.
 
 ## What it stores
 
-| Index | Contents |
-|---|---|
-| Files | Paths, languages, content hashes |
-| Symbols | Classes, functions, methods, variables, with stable identities |
-| References | Where each symbol is used, and how |
-| Dependencies | Imports, packages, module graph |
-| Inheritance | Extends, implements, overrides |
-| Semantic | Types and resolved symbols from language servers |
+| Index | Contents | Status |
+|---|---|---|
+| Files | Paths, languages, sizes, content hashes, generated flag | ✓ |
+| Symbols | Classes, interfaces, enums, mixins, extensions, type aliases, functions, methods, constructors, getters/setters, fields, top-level variables, with container and a stable identity | ✓ Dart, TypeScript/JavaScript, Python |
+| Dependencies | Imports, exports, `part`/`part of`, dynamic `import()`, resolved to files in the workspace (`package:` URIs via `pubspec.yaml`, relative TS/JS paths, Python relative and absolute modules) | ✓ |
+| References | Where each symbol is used, and how | M3 |
+| Inheritance | Extends, implements, overrides | M3 |
+| Semantic | Types and resolved symbols from language servers | M3 |
 
-Storage is SQLite with full-text search, local to your machine.
+Storage is SQLite (Node's built-in `node:sqlite`) with an FTS5 trigram index for substring search,
+kept in the workspace's storage folder on your machine. Nothing leaves your computer.
 
 ## How it stays fast
 
-- **Incremental:** change one file in a 50,000-file repo and only that file (plus what depends on
-  it) is re-indexed.
-- **Prioritized:** the open file first, then its imports, recent files, the rest of the project,
-  and deep semantic enrichment last.
-- **Background:** runs in its own process, throttles while you type, survives restarts and
-  resumes after crashes.
-- **Unsaved changes count:** queries see your unsaved edits, not just what's on disk.
-- **Sensible defaults:** skips `node_modules`, `.git`, `build`, `.dart_tool`, `.venv` and similar.
-  Generated files are indexed but marked as generated.
+- **Parallel:** files are parsed on a pool of worker threads (one per core, minus one for you).
+  The VS Code source tree (15,000 files, 360,000 symbols) indexes from scratch in about 14
+  seconds.
+- **Incremental:** on reopen, only files whose size or modification time changed are read, and
+  only those whose content hash changed are re-parsed. The same 15,000 files rescan in about
+  1.3 seconds.
+- **Live:** creates, saves, deletes and renames on disk (including from git or other tools)
+  update the index within a moment.
+- **Prioritized:** the file in the active editor jumps to the front of the queue.
+- **Isolated:** runs in its own process. A crash can't take the editor down, and the index
+  restarts itself.
+- **Sensible defaults:** honors `.gitignore` files at every level, and skips `node_modules`, `.git`,
+  `build`, `dist`, `.dart_tool`, `.venv`, `__pycache__` and similar. Generated files
+  (`*.g.dart`, `*.freezed.dart`, `*_pb2.py`, `*.min.js`…) are indexed but rank below
+  hand-written code. Files over 1 MiB are listed but not parsed.
+
+## Status and control
+
+The status bar shows a database icon when the index is current and a spinner with the
+queue length while it works. Click it, or run **Vanta: Project Index Status** (leader
+<kbd>v</kbd> <kbd>i</kbd>), to see counts, rescan, restart the index process or open the log.
+
+## Not yet
+
+- **Unsaved changes:** queries see what's on disk. Unsaved edits are indexed when you save.
+- References, call and type hierarchy, and semantic enrichment from language servers (M3).
+- Throttling while you type, and indexing package dependencies outside the workspace.
 
 ## Powered by the index
 
 [Search Everywhere](/docs/intelligence/search-everywhere/) ·
-[Find Usages, call & type hierarchy](/docs/intelligence/find-usages-and-hierarchies/) ·
+[Find Usages, call & type hierarchy](/docs/intelligence/find-usages-and-hierarchies/) (M3) ·
 dependency graph · unused code · circular dependencies · [AI context](/docs/ai/claude-agent/)

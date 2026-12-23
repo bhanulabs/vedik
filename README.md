@@ -6,7 +6,7 @@ Vanta is an open-source, programmable development environment built on Code-OSS:
 
 - **Programmable like Emacs:** every action is a command; configure everything in `vanta.config.ts`.
 - **Modal like Vim, when you want it:** traditional editing by default, a real Vim engine as an option, plus Tree-sitter structural motions.
-- **Project-aware like JetBrains:** a persistent, incremental index for Search Everywhere, Find Usages and hierarchies.
+- **Project-aware like JetBrains:** a persistent, incremental project index (files, symbols, imports; parsed in parallel, stored in SQLite) powering **Search Everywhere** today, Find Usages and hierarchies next.
 - **Compatible with VS Code:** extensions from Open VSX, including first-class Flutter/Dart support.
 - **AI-native:** Claude as an agent using the same structured APIs as you.
 

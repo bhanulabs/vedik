@@ -1,0 +1,417 @@
+import { readFile, stat } from 'node:fs/promises';
+import { dirname, normalize, relative, sep } from 'node:path';
+import { SyntaxEngine, type WasmResolver } from '@vanta/syntax-engine';
+import { discover, isExcluded, isGenerated, languageOf } from './discovery.js';
+import { canExtract } from './extract.js';
+import { fuzzyMatch, fuzzyMatchPath, isSubsequence } from './fuzzy.js';
+import { pubspecName, resolveDependency, type ResolveContext } from './resolve.js';
+import { InlineParser, WorkerParser, type Parser } from './parse-pool.js';
+import { IndexStore, initialsOf } from './store.js';
+import type { ExtractedDependency, ExtractedSymbol, FileHit, IndexStatus, SearchResult, SymbolHit, SymbolKind } from './types.js';
+
+export interface IndexerOptions {
+	readonly dbPath: string;
+	readonly roots: readonly string[];
+	readonly resolveWasm: WasmResolver;
+	/** Directory names to skip in addition to the defaults. */
+	readonly excludes?: readonly string[];
+	/** Files larger than this are listed but not parsed. Default 1 MiB. */
+	readonly maxParseBytes?: number;
+	/**
+	 * Parse on worker threads: the built `parse-worker.js` and the grammar directory, plus the
+	 * pool size. Without it, files are parsed on the calling thread.
+	 */
+	readonly workers?: { readonly script: URL | string; readonly grammarsDir?: string | undefined; readonly count: number };
+	onStatus?(status: IndexStatus): void;
+}
+
+export interface SearchOptions {
+	readonly limit?: number;
+	readonly files?: boolean;
+	readonly symbols?: boolean;
+}
+
+/** Queue priorities: lower runs first (P0 active file … P3 the rest). */
+export type Priority = 0 | 1 | 2 | 3;
+
+const KIND_BOOST: Partial<Record<SymbolKind, number>> = {
+	class: 4,
+	interface: 4,
+	enum: 3,
+	mixin: 3,
+	extension: 2,
+	typeAlias: 2,
+	function: 2,
+	constructor: -1,
+	method: 1,
+	enumMember: -1,
+	field: -1,
+	variable: -1,
+};
+
+const BATCH = 64;
+/** A scan queuing this many files loads in bulk mode (search indexes rebuilt at the end). */
+const BULK_THRESHOLD = 1000;
+
+interface ParsedFile {
+	readonly fileId: number;
+	readonly path: string;
+	readonly hash: string;
+	readonly symbols: ExtractedSymbol[];
+	readonly dependencies: (ExtractedDependency & { resolved: string | undefined })[];
+	readonly error: boolean;
+}
+
+/**
+ * JetBrains-style persistent index, structural pass: discovers files, parses them with
+ * Tree-sitter, stores declarations and dependencies in SQLite, and keeps everything current
+ * incrementally (content hashes; only changed files are re-parsed).
+ */
+export class Indexer {
+	readonly #store: IndexStore;
+	readonly #options: IndexerOptions;
+	readonly #parser: Parser;
+	#roots = new Map<string, number>();
+	/** Path → relative path, for file search and resolution. */
+	#files = new Map<string, { relPath: string; root: string }>();
+	#queues: Set<string>[] = [new Set(), new Set(), new Set(), new Set()];
+	#dartPackages = new Map<string, string>();
+	#state: IndexStatus['state'] = 'idle';
+	#draining = false;
+	#disposed = false;
+	#lastFullScanMs: number | undefined;
+	#lastStatus = 0;
+
+	private constructor(options: IndexerOptions, parser: Parser) {
+		this.#options = options;
+		this.#parser = parser;
+		this.#store = new IndexStore(options.dbPath);
+		this.#roots = this.#store.setRoots(options.roots.map((r) => normalize(r)));
+		for (const f of this.#store.filePaths()) {
+			const root = this.#rootOf(f.path);
+			if (root) this.#files.set(f.path, { relPath: f.relPath, root });
+		}
+	}
+
+	static async create(options: IndexerOptions): Promise<Indexer> {
+		const w = options.workers;
+		const parser = w && w.count > 0 ? new WorkerParser(w.script, w.grammarsDir, w.count) : new InlineParser(await SyntaxEngine.create(options.resolveWasm));
+		return new Indexer(options, parser);
+	}
+
+	get store(): IndexStore {
+		return this.#store;
+	}
+
+	status(): IndexStatus {
+		const counts = this.#store.counts();
+		return {
+			state: this.#state,
+			files: counts.files,
+			symbols: counts.symbols,
+			pending: this.#queues.reduce((n, q) => n + q.size, 0),
+			lastFullScanMs: this.#lastFullScanMs,
+		};
+	}
+
+	dispose(): void {
+		this.#disposed = true;
+		this.#parser.dispose();
+		this.#store.close();
+	}
+
+	// ------------------------------------------------------------ scanning
+
+	/** Reconcile the index with the file system. Unchanged files (same size + mtime) are skipped. */
+	async fullScan(): Promise<void> {
+		const started = Date.now();
+		this.#setState('scanning');
+		const stored = new Map(this.#store.allFiles().map((f) => [f.path, f]));
+		const seen = new Set<string>();
+		const pending: { path: string; rootId: number; relPath: string; size: number; mtime: number }[] = [];
+		const flush = () => {
+			this.#store.transaction(() => {
+				for (const f of pending) {
+					const language = languageOf(f.path) ?? null;
+					this.#store.upsertFile({ ...f, language, generated: isGenerated(f.path) });
+				}
+			});
+			pending.length = 0;
+		};
+		this.#dartPackages.clear();
+		for (const [root, rootId] of this.#roots) {
+			for await (const file of discover(root, this.#options.excludes)) {
+				if (this.#disposed) return;
+				seen.add(file.path);
+				this.#files.set(file.path, { relPath: file.relPath, root });
+				if (file.relPath.endsWith('pubspec.yaml')) {
+					await this.#readPubspec(file.path);
+				}
+				const old = stored.get(file.path);
+				const language = languageOf(file.path);
+				const parsable = language !== undefined && canExtract(language);
+				const sameStat = old !== undefined && old.size === file.size && Math.abs(old.mtime - file.mtime) < 1;
+				if (!sameStat) {
+					pending.push({ path: file.path, rootId, relPath: file.relPath, size: file.size, mtime: file.mtime });
+					if (pending.length >= 500) flush();
+				}
+				// Parse when content may have changed, or a previous run never finished this file.
+				if (parsable && (!sameStat || old.hash === null)) {
+					this.#queues[3]!.add(file.path);
+				}
+			}
+		}
+		flush();
+		const removed = [...stored.keys()].filter((p) => !seen.has(p));
+		if (removed.length > 0) {
+			this.#store.transaction(() => removed.forEach((p) => this.#store.removeFile(p)));
+			removed.forEach((p) => this.#files.delete(p));
+		}
+		this.#lastFullScanMs = Date.now() - started;
+		this.#store.setMeta('last_full_scan', String(Date.now()));
+		if (this.#queues[3]!.size >= BULK_THRESHOLD) {
+			this.#store.beginBulk();
+		}
+		await this.#drain();
+	}
+
+	async #readPubspec(path: string): Promise<void> {
+		try {
+			const name = pubspecName(await readFile(path, 'utf8'));
+			if (name) this.#dartPackages.set(name, dirname(path));
+		} catch {
+			// ignore unreadable pubspec
+		}
+	}
+
+	#rootOf(path: string): string | undefined {
+		let best: string | undefined;
+		for (const root of this.#roots.keys()) {
+			if ((path === root || path.startsWith(root.endsWith(sep) ? root : root + sep)) && (!best || root.length > best.length)) {
+				best = root;
+			}
+		}
+		return best;
+	}
+
+	// ------------------------------------------------------------ incremental updates
+
+	/** A file was created or changed on disk. */
+	async fileChanged(rawPath: string, priority: Priority = 2): Promise<void> {
+		const path = normalize(rawPath);
+		const root = this.#rootOf(path);
+		if (!root || (await isExcluded(root, path, this.#options.excludes))) return;
+		let s;
+		try {
+			s = await stat(path);
+		} catch {
+			this.fileDeleted(path);
+			return;
+		}
+		if (!s.isFile()) return;
+		const relPath = relative(root, path).split(sep).join('/');
+		this.#files.set(path, { relPath, root });
+		const language = languageOf(path) ?? null;
+		this.#store.upsertFile({ path, rootId: this.#roots.get(root)!, relPath, language, size: s.size, mtime: s.mtimeMs, generated: isGenerated(path) });
+		if (path.endsWith('pubspec.yaml')) await this.#readPubspec(path);
+		if (language && canExtract(language)) {
+			this.#enqueue(path, priority);
+			await this.#drain();
+		}
+	}
+
+	fileDeleted(rawPath: string): void {
+		const path = normalize(rawPath);
+		// A deleted directory: drop everything under it.
+		const prefix = path.endsWith(sep) ? path : path + sep;
+		const doomed = [...this.#files.keys()].filter((p) => p === path || p.startsWith(prefix));
+		if (doomed.length === 0) return;
+		this.#store.transaction(() => doomed.forEach((p) => this.#store.removeFile(p)));
+		doomed.forEach((p) => {
+			this.#files.delete(p);
+			this.#queues.forEach((q) => q.delete(p));
+		});
+		this.#emitStatus(true);
+	}
+
+	/** Move files to the front of the queue (e.g. the active editor, then its imports). */
+	prioritize(paths: readonly string[], priority: Priority = 0): void {
+		for (const p of paths) {
+			const path = normalize(p);
+			if (this.#queues.some((q) => q.has(path))) this.#enqueue(path, priority);
+		}
+	}
+
+	#enqueue(path: string, priority: Priority): void {
+		this.#queues.forEach((q) => q.delete(path));
+		this.#queues[priority]!.add(path);
+	}
+
+	#next(): string | undefined {
+		for (const q of this.#queues) {
+			const first = q.values().next();
+			if (!first.done) {
+				q.delete(first.value);
+				return first.value;
+			}
+		}
+		return undefined;
+	}
+
+	/**
+	 * Parse queued files with the parser kept saturated; results are written in transactions of
+	 * up to BATCH files as they arrive. Awaiting between results lets searches run meanwhile.
+	 */
+	async #drain(): Promise<void> {
+		if (this.#draining) return;
+		this.#draining = true;
+		this.#setState('indexing');
+		type Parsed = ParsedFile;
+		let buffer: Parsed[] = [];
+		const flush = () => {
+			if (buffer.length === 0 || this.#disposed) return;
+			const results = buffer;
+			buffer = [];
+			this.#store.transaction(() => {
+				for (const r of results) {
+					this.#store.replaceFacts(r.fileId, r.path, r.hash, r.symbols, r.dependencies, r.error);
+				}
+			});
+			this.#emitStatus(false);
+		};
+		const inFlight = new Set<Promise<void>>();
+		try {
+			while (!this.#disposed) {
+				while (inFlight.size < this.#parser.concurrency) {
+					const path = this.#next();
+					if (!path) break;
+					const job: Promise<void> = this.#parse(path)
+						.then((result) => {
+							// Changed again while parsing: the queued re-parse supersedes this result.
+							if (result && !this.#queues.some((q) => q.has(path))) buffer.push(result);
+							if (buffer.length >= BATCH) flush();
+						})
+						.finally(() => inFlight.delete(job));
+					inFlight.add(job);
+				}
+				if (inFlight.size === 0) break;
+				await Promise.race(inFlight);
+			}
+			flush();
+			if (!this.#disposed && this.#store.inBulk) {
+				this.#store.endBulk();
+			}
+		} finally {
+			this.#draining = false;
+			this.#setState('idle');
+		}
+	}
+
+	async #parse(path: string): Promise<ParsedFile | undefined> {
+		const file = this.#store.fileByPath(path);
+		const info = this.#files.get(path);
+		if (!file || !info || !file.language) return undefined;
+		const language = file.language;
+		let outcome;
+		try {
+			outcome = await this.#parser.parse({ path, language, knownHash: file.hash, maxBytes: this.#options.maxParseBytes ?? 1024 * 1024 });
+		} catch {
+			return undefined;
+		}
+		if (outcome.status !== 'parsed' || this.#disposed) return undefined;
+		const ctx: ResolveContext = { files: this.#fileSet(), root: info.root, dartPackages: this.#dartPackages };
+		const dependencies = outcome.dependencies.map((d) => ({ ...d, resolved: resolveDependency(ctx, language, path, d) }));
+		return { fileId: file.id, path, hash: outcome.hash, symbols: outcome.symbols, dependencies, error: outcome.error };
+	}
+
+	#fileSetCache: { size: number; set: Set<string> } | undefined;
+	#fileSet(): Set<string> {
+		if (!this.#fileSetCache || this.#fileSetCache.size !== this.#files.size) {
+			this.#fileSetCache = { size: this.#files.size, set: new Set(this.#files.keys()) };
+		}
+		return this.#fileSetCache.set;
+	}
+
+	#setState(state: IndexStatus['state']): void {
+		this.#state = state;
+		this.#emitStatus(true);
+	}
+
+	#emitStatus(force: boolean): void {
+		const now = Date.now();
+		if (!force && now - this.#lastStatus < 250) return;
+		this.#lastStatus = now;
+		this.#options.onStatus?.(this.status());
+	}
+
+	// ------------------------------------------------------------ queries
+
+	/** Search Everywhere backend: fuzzy files and symbols, best first. */
+	search(query: string, options: SearchOptions = {}): SearchResult {
+		const limit = options.limit ?? 50;
+		const q = query.trim();
+		if (!q) return { files: [], symbols: [] };
+		return {
+			files: options.files === false ? [] : this.#searchFiles(q, limit),
+			symbols: options.symbols === false ? [] : this.#searchSymbols(q, limit),
+		};
+	}
+
+	#searchFiles(query: string, limit: number): FileHit[] {
+		const ql = query.toLowerCase().replace(/\\/g, '/');
+		const hits: FileHit[] = [];
+		for (const [path, { relPath }] of this.#files) {
+			if (!isSubsequence(ql, relPath.toLowerCase())) continue;
+			const m = fuzzyMatchPath(query, relPath);
+			if (!m) continue;
+			const penalty = isGenerated(path) ? 3 : 0;
+			hits.push({ kind: 'file', path, relativePath: relPath, score: m.score - penalty, matches: m.matches });
+		}
+		return hits.sort((a, b) => b.score - a.score || a.relativePath.length - b.relativePath.length).slice(0, limit);
+	}
+
+	#searchSymbols(query: string, limit: number): SymbolHit[] {
+		// `Repo.fetch` matches the member `fetch` of a container matching `Repo`.
+		const dot = query.lastIndexOf('.');
+		const containerQuery = dot > 0 ? query.slice(0, dot) : undefined;
+		const nameQuery = dot > 0 ? query.slice(dot + 1) : query;
+		if (!nameQuery) return [];
+		const rows = this.#store.symbolCandidates(nameQuery, 2000);
+		const nameLower = nameQuery.toLowerCase();
+		const hits: SymbolHit[] = [];
+		for (const r of rows) {
+			const m = fuzzyMatch(nameQuery, r.name);
+			if (!m) continue;
+			let score = m.score + (KIND_BOOST[r.kind] ?? 0) - (r.generated ? 4 : 0);
+			// `cdc` → createDecorationsCollection: an exact acronym beats a longer one.
+			const initials = initialsOf(r.name);
+			if (initials === nameLower) score += 8;
+			else if (nameQuery.length > 1 && initials.startsWith(nameLower)) score += 2;
+			if (containerQuery) {
+				const c = r.container ? fuzzyMatch(containerQuery, r.container) : undefined;
+				if (!c) continue;
+				score += c.score * 0.5;
+			}
+			hits.push({
+				kind: 'symbol',
+				name: r.name,
+				symbolKind: r.kind,
+				container: r.container ?? undefined,
+				path: r.path,
+				relativePath: r.relPath,
+				line: r.line,
+				column: r.col,
+				generated: r.generated === 1,
+				score,
+				matches: m.matches,
+			});
+		}
+		return hits.sort((a, b) => b.score - a.score || a.name.length - b.name.length).slice(0, limit);
+	}
+
+	/** Imports of a file and files importing it (powers the dependency view and AI context later). */
+	dependencies(path: string): { imports: ReturnType<IndexStore['dependenciesOf']>; importedBy: ReturnType<IndexStore['dependentsOf']> } {
+		const p = normalize(path);
+		return { imports: this.#store.dependenciesOf(p), importedBy: this.#store.dependentsOf(p) };
+	}
+}

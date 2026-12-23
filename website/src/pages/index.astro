@@ -22,9 +22,9 @@ const pillars = [
 	{
 		from: 'JetBrains',
 		title: 'Project-aware',
-		body: 'Tree-sitter structure today. A persistent project index, Search Everywhere and Find Usages next.',
+		body: 'A persistent project index and Search Everywhere today. Find Usages and hierarchies next.',
 		status: 'progress',
-		statusText: 'Tree-sitter now · Index in M2',
+		statusText: 'Index now · Usages in M3',
 	},
 	{
 		from: 'VS Code',
@@ -235,15 +235,16 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 			<!-- INTELLIGENCE -->
 			<section class="feature reverse">
 				<div class="feature-copy">
-					<span class="chip planned">Planned · M2–M3</span>
+					<span class="chip available">Index & Search Everywhere available</span>
 					<h2>Knows your whole project.</h2>
 					<p>
-						A persistent, incremental project index, like JetBrains, built from Tree-sitter and enriched by language
-						servers. Useful within seconds of opening a project, and precise once semantic indexing catches up.
+						A persistent, incremental project index, like JetBrains, built from Tree-sitter on every core and stored
+						in SQLite. 15,000 files index in about 14 seconds, and reopen in about one. Language servers will
+						enrich it in M3.
 					</p>
 					<ul>
-						<li><strong>Search Everywhere:</strong> files, classes, symbols and commands from one box.</li>
-						<li><strong>Find Usages:</strong> every reference, labeled resolved or approximate.</li>
+						<li><strong>Search Everywhere:</strong> files, classes, symbols and commands from one box. <code>uR</code> finds <code>UserRepository</code>.</li>
+						<li><strong>Find Usages</strong> <em>(M3)</em>: every reference, labeled resolved or approximate.</li>
 						<li><strong>Call and type hierarchy,</strong> dependency graph, unused code, impact analysis.</li>
 					</ul>
 					<a class="more" href="/docs/intelligence/project-index/">Project index →</a>

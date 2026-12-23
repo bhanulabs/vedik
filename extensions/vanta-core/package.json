@@ -67,6 +67,32 @@
 				"command": "vanta.vim.toggle",
 				"title": "Toggle Vim Mode",
 				"category": "Vanta"
+			},
+			{
+				"command": "vanta.search.everywhere",
+				"title": "Search Everywhere",
+				"category": "Vanta",
+				"icon": "$(search)"
+			},
+			{
+				"command": "vanta.search.files",
+				"title": "Go to File (Project Index)",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.search.symbols",
+				"title": "Go to Symbol in Project",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.index.status",
+				"title": "Project Index Status",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.index.rescan",
+				"title": "Rescan Project Index",
+				"category": "Vanta"
 			}
 		],
 		"keybindings": [
@@ -228,6 +254,16 @@
 				"key": "ctrl+i",
 				"args": "<C-i>",
 				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.search.everywhere",
+				"key": "ctrl+alt+p",
+				"mac": "cmd+alt+p"
+			},
+			{
+				"command": "vanta.search.symbols",
+				"key": "ctrl+alt+shift+o",
+				"mac": "cmd+alt+shift+o"
 			}
 		],
 		"configuration": {
@@ -256,6 +292,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@vanta/code-intelligence": "workspace:*",
 		"@vanta/config": "workspace:*",
 		"@vanta/config-runtime": "workspace:*",
 		"@vanta/editor-api": "workspace:*",
@@ -266,5 +303,8 @@
 	},
 	"devDependencies": {
 		"@types/vscode": "^1.100.0"
-	}
+	},
+	"enabledApiProposals": [
+		"quickPickSortByLabel"
+	]
 }

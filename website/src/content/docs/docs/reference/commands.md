@@ -18,6 +18,11 @@ config with `editor.commands.execute(id)`.
 | `vanta.config.open` | Open Config | Open `~/.vanta/config.ts`, creating it with typings if needed |
 | `vanta.config.reload` | Reload Config | Reload the config now |
 | `vanta.config.showLog` | Show Config Log | Show the **Vanta Config** output (config logs and errors) |
+| `vanta.search.everywhere` | Search Everywhere | [Files, symbols and commands](/docs/intelligence/search-everywhere/) in one list. Args: `{ scope?, query? }` |
+| `vanta.search.files` | Go to File (Project Index) | Search Everywhere scoped to files |
+| `vanta.search.symbols` | Go to Symbol in Project | Search Everywhere scoped to symbols |
+| `vanta.index.status` | Project Index Status | Counts, rescan, restart, log for the [project index](/docs/intelligence/project-index/) |
+| `vanta.index.rescan` | Rescan Project Index | Reconcile the index with the disk now |
 | `vanta.vim.toggle` | Toggle Vim Mode | Turn [Vim mode](/docs/editing/hybrid-editing/) on or off (setting `vanta.vim.enabled`) |
 | `vanta.hello` | Hello from Vanta | Installation check |
 

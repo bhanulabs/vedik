@@ -26,8 +26,10 @@ no binding, the status bar shows `Vanta: no binding for …` and the popup close
 
 | Keys | Action |
 |---|---|
-| <kbd>SPC</kbd> | Command palette |
-| <kbd>f</kbd> <kbd>f</kbd> | Find file |
+| <kbd>SPC</kbd> | [Search Everywhere](/docs/intelligence/search-everywhere/) |
+| <kbd>:</kbd> | Command palette |
+| <kbd>f</kbd> <kbd>f</kbd> | Find file (project index) |
+| <kbd>f</kbd> <kbd>F</kbd> | Quick open (workbench) |
 | <kbd>f</kbd> <kbd>s</kbd> / <kbd>f</kbd> <kbd>S</kbd> | Save / save all |
 | <kbd>f</kbd> <kbd>r</kbd> | Recent |
 | <kbd>f</kbd> <kbd>n</kbd> | New file |
@@ -39,6 +41,8 @@ no binding, the status bar shows `Vanta: no binding for …` and the popup close
 | <kbd>w</kbd> <kbd>d</kbd> | Close window (editor group) |
 | <kbd>s</kbd> <kbd>s</kbd> | Search project |
 | <kbd>s</kbd> <kbd>S</kbd> | Go to symbol in file |
+| <kbd>s</kbd> <kbd>e</kbd> | Search Everywhere |
+| <kbd>s</kbd> <kbd>y</kbd> | Go to symbol in project |
 | <kbd>g</kbd> <kbd>s</kbd> | Git (Source Control view) |
 | <kbd>t</kbd> <kbd>t</kbd> | Toggle terminal |
 | <kbd>e</kbd> <kbd>e</kbd> / <kbd>e</kbd> <kbd>s</kbd> | Expand / shrink selection (syntax) |
@@ -48,6 +52,7 @@ no binding, the status bar shows `Vanta: no binding for …` and the popup close
 | <kbd>v</kbd> <kbd>l</kbd> | Show config log |
 | <kbd>v</kbd> <kbd>k</kbd> | List Vanta commands |
 | <kbd>v</kbd> <kbd>v</kbd> | Toggle Vim mode |
+| <kbd>v</kbd> <kbd>i</kbd> | Project index status |
 
 Keys are case-sensitive: <kbd>f</kbd> <kbd>S</kbd> (Shift+S) is different from <kbd>f</kbd> <kbd>s</kbd>.
 

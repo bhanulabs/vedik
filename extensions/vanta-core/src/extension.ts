@@ -3,6 +3,7 @@ import type { CommandDefinition, Disposable } from '@vanta/editor-api';
 import { DefaultCommandRegistry, DefaultEventBus, HookRegistry, KeymapEngine } from '@vanta/editor-core';
 import { ConfigService } from './config.js';
 import { COMMAND_LABELS, DEFAULT_LEADER_KEYMAP, DEFAULT_VIM_KEYMAP, DEFAULT_VIM_VISUAL_KEYMAP } from './default-keymap.js';
+import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
 import { SyntaxService } from './syntax.js';
 import { VimService } from './vim.js';
 import { showWhichKey } from './which-key.js';
@@ -70,6 +71,26 @@ export async function activate(context: vscode.ExtensionContext) {
 		output.error('Syntax engine failed to start; structural selection falls back to built-in smart select', error);
 	}
 
+	const index = new IndexService(context, output);
+	context.subscriptions.push(
+		index,
+		vscode.window.onDidChangeActiveTextEditor((editor) => {
+			if (editor?.document.uri.scheme === 'file') rememberRecent(context.workspaceState, editor.document.uri.fsPath);
+		}),
+	);
+	const search = (scope: SearchScope, query?: string) =>
+		searchEverywhere(
+			{
+				index,
+				commands: () => commands.list(),
+				execute: (id) => executeAny(id, [], 'keyboard'),
+				state: context.workspaceState,
+				log: output,
+			},
+			scope,
+			query ?? '',
+		);
+
 	const vim = new VimService({ keymaps, syntax, output, executeAny });
 	context.subscriptions.push(
 		vim,
@@ -135,6 +156,16 @@ export async function activate(context: vscode.ExtensionContext) {
 			category: 'Vanta',
 			execute: () => syntax?.inspect(),
 		}),
+		register({
+			id: 'vanta.search.everywhere',
+			title: 'Search Everywhere',
+			category: 'Vanta',
+			execute: (_ctx, args?: { scope?: SearchScope; query?: string }) => search(args?.scope ?? 'all', args?.query),
+		}),
+		register({ id: 'vanta.search.files', title: 'Go to File (Project Index)', category: 'Vanta', execute: () => search('files') }),
+		register({ id: 'vanta.search.symbols', title: 'Go to Symbol in Project', category: 'Vanta', execute: () => search('symbols') }),
+		register({ id: 'vanta.index.status', title: 'Project Index Status', category: 'Vanta', execute: () => index.showStatus() }),
+		register({ id: 'vanta.index.rescan', title: 'Rescan Project Index', category: 'Vanta', execute: () => index.rescan() }),
 		register({ id: 'vanta.config.open', title: 'Open Config', category: 'Vanta', execute: () => config.open() }),
 		register({ id: 'vanta.config.reload', title: 'Reload Config', category: 'Vanta', execute: () => config.reload() }),
 		register({ id: 'vanta.config.showLog', title: 'Show Config Log', category: 'Vanta', execute: () => config.showLog() }),
@@ -155,7 +186,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	output.info(`Vanta core active: ${commands.list().length} commands`);
 
 	// Exposed for other built-in Vanta extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, executeAny };
 }
 
 export function deactivate() {}

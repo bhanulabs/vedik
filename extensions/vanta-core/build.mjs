@@ -1,6 +1,7 @@
 // Builds the extension into dist/:
 //   extension.js    the extension (Vanta packages bundled, CommonJS)
 //   config-host.js  entry of the isolated config process (ADR 0003)
+//   index-host.mjs, index-worker.mjs  project index process and parse workers
 //   grammars/       tree-sitter runtime + grammar WASM files (ADR 0005)
 //   types/vanta.d.ts  typings copied to ~/.vanta/types for config.ts completions
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -39,6 +40,23 @@ await build({
 	...common,
 	entryPoints: [require.resolve('@vanta/config-runtime/host-main')],
 	outfile: join(dist, 'config-host.js'),
+});
+
+// Project index process and its parse workers (ESM: they use top-level await).
+const esm = {
+	...common,
+	format: 'esm',
+	banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+};
+await build({
+	...esm,
+	entryPoints: [require.resolve('@vanta/code-intelligence/host-main')],
+	outfile: join(dist, 'index-host.mjs'),
+});
+await build({
+	...esm,
+	entryPoints: [require.resolve('@vanta/code-intelligence/parse-worker')],
+	outfile: join(dist, 'index-worker.mjs'),
 });
 
 const resolveWasm = nodeWasmResolver();

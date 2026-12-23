@@ -12,11 +12,13 @@ Vanta keeps **all standard VS Code keybindings**. These are the ones it adds.
 | Keys | Command | When |
 |---|---|---|
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> | Leader key popup (`vanta.leader`) | Always |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | [Search Everywhere](/docs/intelligence/search-everywhere/) | Always |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Go to symbol in project | Always |
 | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>→</kbd> | Expand selection (syntax) | Editor focused, language supported by Tree-sitter |
 | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>←</kbd> | Shrink selection (syntax) | Editor focused, language supported by Tree-sitter |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> | Hello from Vanta (installation check) | Always |
 
-On macOS: <kbd>Cmd</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> for the leader, and
+On macOS: <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd> for the leader and the search keys, and
 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>→</kbd> / <kbd>←</kbd> for expand and shrink.
 
 In languages without a Tree-sitter grammar, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>→</kbd> / <kbd>←</kbd>

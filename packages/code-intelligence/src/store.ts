@@ -1,0 +1,327 @@
+import { createHash } from 'node:crypto';
+import { DatabaseSync, type StatementSync } from 'node:sqlite';
+import type { ExtractedDependency, ExtractedSymbol, SymbolKind } from './types.js';
+
+export const SCHEMA_VERSION = 1;
+
+/** Search structures; dropped during a bulk load and rebuilt once at the end (4x faster cold index). */
+const SEARCH_STRUCTURES = `
+CREATE INDEX IF NOT EXISTS symbols_name ON symbols(name COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS symbols_initials ON symbols(initials);
+CREATE TRIGGER IF NOT EXISTS symbols_ai AFTER INSERT ON symbols BEGIN
+	INSERT INTO symbols_fts(rowid, name) VALUES (new.id, new.name);
+END;
+CREATE TRIGGER IF NOT EXISTS symbols_ad AFTER DELETE ON symbols BEGIN
+	INSERT INTO symbols_fts(symbols_fts, rowid, name) VALUES ('delete', old.id, old.name);
+END;
+`;
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS index_metadata (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS project_roots (id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS files (
+	id INTEGER PRIMARY KEY,
+	path TEXT NOT NULL UNIQUE,
+	root_id INTEGER NOT NULL REFERENCES project_roots(id) ON DELETE CASCADE,
+	rel_path TEXT NOT NULL,
+	language TEXT,
+	size INTEGER NOT NULL,
+	mtime REAL NOT NULL,
+	hash TEXT,
+	generated INTEGER NOT NULL DEFAULT 0,
+	indexed_at INTEGER,
+	parse_error INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS symbols (
+	id INTEGER PRIMARY KEY,
+	file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+	stable_id TEXT NOT NULL,
+	name TEXT NOT NULL,
+	kind TEXT NOT NULL,
+	container TEXT,
+	start INTEGER NOT NULL,
+	end INTEGER NOT NULL,
+	line INTEGER NOT NULL,
+	col INTEGER NOT NULL,
+	exported INTEGER NOT NULL,
+	initials TEXT NOT NULL,
+	source TEXT NOT NULL DEFAULT 'syntax'
+);
+CREATE INDEX IF NOT EXISTS symbols_file ON symbols(file_id);
+CREATE VIRTUAL TABLE IF NOT EXISTS symbols_fts USING fts5(name, content='symbols', content_rowid='id', tokenize='trigram case_sensitive 0');
+CREATE TABLE IF NOT EXISTS dependencies (
+	id INTEGER PRIMARY KEY,
+	file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+	specifier TEXT NOT NULL,
+	kind TEXT NOT NULL,
+	resolved_path TEXT,
+	line INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS dependencies_file ON dependencies(file_id);
+CREATE INDEX IF NOT EXISTS dependencies_resolved ON dependencies(resolved_path);
+`;
+
+export interface StoredFile {
+	readonly id: number;
+	readonly path: string;
+	readonly relPath: string;
+	readonly language: string | null;
+	readonly size: number;
+	readonly mtime: number;
+	readonly hash: string | null;
+	readonly generated: boolean;
+}
+
+export interface SymbolRow {
+	readonly name: string;
+	readonly kind: SymbolKind;
+	readonly container: string | null;
+	readonly line: number;
+	readonly col: number;
+	readonly path: string;
+	readonly relPath: string;
+	readonly generated: number;
+}
+
+/** First letters of the words in an identifier: `UserRepository` → `ur`, `fetch_user_by_id` → `fubi`. */
+export function initialsOf(name: string): string {
+	const words = name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+/g) ?? [];
+	return words.map((w) => w[0]!.toLowerCase()).join('');
+}
+
+/** Stable identity of a declaration across edits: path + kind + qualified name. */
+export function stableId(path: string, kind: SymbolKind, container: string | undefined, name: string): string {
+	return createHash('sha1').update(`${path}\0${kind}\0${container ?? ''}\0${name}`).digest('hex').slice(0, 16);
+}
+
+/** The on-disk index (SQLite + FTS5 via `node:sqlite`). Writes are synchronous and transactional per batch. */
+export class IndexStore {
+	readonly #db: DatabaseSync;
+	readonly #stmts: Record<string, StatementSync> = {};
+
+	constructor(path: string) {
+		this.#db = new DatabaseSync(path);
+		this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY; PRAGMA cache_size = -65536;');
+		const version = this.#versionOf();
+		if (version !== undefined && version !== SCHEMA_VERSION) {
+			this.#db.exec('DROP TABLE IF EXISTS symbols_fts; DROP TABLE IF EXISTS dependencies; DROP TABLE IF EXISTS symbols; DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS project_roots; DROP TABLE IF EXISTS index_metadata;');
+		}
+		this.#db.exec(SCHEMA);
+		this.setMeta('schema_version', String(SCHEMA_VERSION));
+		if (this.getMeta('bulk') === '1') {
+			// A bulk load was interrupted; restore the search structures.
+			this.endBulk();
+		} else {
+			this.#db.exec(SEARCH_STRUCTURES);
+		}
+	}
+
+	get inBulk(): boolean {
+		return this.getMeta('bulk') === '1';
+	}
+
+	/** Drop search indexes and FTS triggers for a large load. Searches still work, without substring hits. */
+	beginBulk(): void {
+		if (this.inBulk) return;
+		this.#db.exec('DROP TRIGGER IF EXISTS symbols_ai; DROP TRIGGER IF EXISTS symbols_ad; DROP INDEX IF EXISTS symbols_name; DROP INDEX IF EXISTS symbols_initials;');
+		this.setMeta('bulk', '1');
+	}
+
+	/** Recreate search indexes and rebuild the FTS index from the symbols table. */
+	endBulk(): void {
+		this.transaction(() => {
+			this.#db.exec(SEARCH_STRUCTURES);
+			this.#db.exec("INSERT INTO symbols_fts(symbols_fts) VALUES ('rebuild')");
+			this.setMeta('bulk', '0');
+		});
+	}
+
+	#versionOf(): number | undefined {
+		try {
+			const row = this.#db.prepare("SELECT value FROM index_metadata WHERE key = 'schema_version'").get() as { value: string } | undefined;
+			return row ? Number(row.value) : undefined;
+		} catch {
+			return undefined;
+		}
+	}
+
+	#stmt(sql: string): StatementSync {
+		let s = this.#stmts[sql];
+		if (!s) {
+			s = this.#db.prepare(sql);
+			this.#stmts[sql] = s;
+		}
+		return s;
+	}
+
+	close(): void {
+		this.#db.close();
+	}
+
+	transaction<T>(fn: () => T): T {
+		this.#db.exec('BEGIN');
+		try {
+			const result = fn();
+			this.#db.exec('COMMIT');
+			return result;
+		} catch (error) {
+			this.#db.exec('ROLLBACK');
+			throw error;
+		}
+	}
+
+	getMeta(key: string): string | undefined {
+		const row = this.#stmt('SELECT value FROM index_metadata WHERE key = ?').get(key) as { value: string } | undefined;
+		return row?.value;
+	}
+
+	setMeta(key: string, value: string): void {
+		this.#stmt('INSERT INTO index_metadata(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+	}
+
+	/** Make the root set exactly `paths`; files of removed roots are deleted. Returns root ids by path. */
+	setRoots(paths: readonly string[]): Map<string, number> {
+		const existing = this.#stmt('SELECT id, path FROM project_roots').all() as { id: number; path: string }[];
+		for (const root of existing) {
+			if (!paths.includes(root.path)) {
+				this.#stmt('DELETE FROM symbols WHERE file_id IN (SELECT id FROM files WHERE root_id = ?)').run(root.id);
+				this.#stmt('DELETE FROM project_roots WHERE id = ?').run(root.id);
+			}
+		}
+		const ids = new Map<string, number>();
+		for (const path of paths) {
+			this.#stmt('INSERT INTO project_roots(path) VALUES (?) ON CONFLICT(path) DO NOTHING').run(path);
+			const row = this.#stmt('SELECT id FROM project_roots WHERE path = ?').get(path) as { id: number };
+			ids.set(path, row.id);
+		}
+		return ids;
+	}
+
+	allFiles(): StoredFile[] {
+		const rows = this.#stmt('SELECT id, path, rel_path, language, size, mtime, hash, generated FROM files').all() as {
+			id: number;
+			path: string;
+			rel_path: string;
+			language: string | null;
+			size: number;
+			mtime: number;
+			hash: string | null;
+			generated: number;
+		}[];
+		return rows.map((r) => ({ id: r.id, path: r.path, relPath: r.rel_path, language: r.language, size: r.size, mtime: r.mtime, hash: r.hash, generated: r.generated === 1 }));
+	}
+
+	fileByPath(path: string): StoredFile | undefined {
+		const r = this.#stmt('SELECT id, path, rel_path, language, size, mtime, hash, generated FROM files WHERE path = ?').get(path) as
+			| { id: number; path: string; rel_path: string; language: string | null; size: number; mtime: number; hash: string | null; generated: number }
+			| undefined;
+		return r && { id: r.id, path: r.path, relPath: r.rel_path, language: r.language, size: r.size, mtime: r.mtime, hash: r.hash, generated: r.generated === 1 };
+	}
+
+	/** Insert or update file metadata; returns the file id. */
+	upsertFile(file: { path: string; rootId: number; relPath: string; language: string | null; size: number; mtime: number; generated: boolean }): number {
+		this.#stmt(
+			`INSERT INTO files(path, root_id, rel_path, language, size, mtime, generated) VALUES (?, ?, ?, ?, ?, ?, ?)
+			 ON CONFLICT(path) DO UPDATE SET root_id = excluded.root_id, rel_path = excluded.rel_path, language = excluded.language,
+			 size = excluded.size, mtime = excluded.mtime, generated = excluded.generated`,
+		).run(file.path, file.rootId, file.relPath, file.language, file.size, file.mtime, file.generated ? 1 : 0);
+		return (this.#stmt('SELECT id FROM files WHERE path = ?').get(file.path) as { id: number }).id;
+	}
+
+	touchFile(id: number, size: number, mtime: number): void {
+		this.#stmt('UPDATE files SET size = ?, mtime = ? WHERE id = ?').run(size, mtime, id);
+	}
+
+	removeFile(path: string): void {
+		const file = this.fileByPath(path);
+		if (file) {
+			this.#stmt('DELETE FROM symbols WHERE file_id = ?').run(file.id);
+			this.#stmt('DELETE FROM files WHERE id = ?').run(file.id);
+		}
+	}
+
+	/** Replace a file's structural facts. */
+	replaceFacts(
+		fileId: number,
+		path: string,
+		hash: string,
+		symbols: readonly ExtractedSymbol[],
+		dependencies: readonly (ExtractedDependency & { resolved?: string | undefined })[],
+		parseError: boolean,
+	): void {
+		this.#stmt("DELETE FROM symbols WHERE file_id = ? AND source = 'syntax'").run(fileId);
+		this.#stmt('DELETE FROM dependencies WHERE file_id = ?').run(fileId);
+		const insertSymbol = this.#stmt(
+			'INSERT INTO symbols(file_id, stable_id, name, kind, container, start, end, line, col, exported, initials) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+		);
+		for (const s of symbols) {
+			insertSymbol.run(fileId, stableId(path, s.kind, s.container, s.name), s.name, s.kind, s.container ?? null, s.start, s.end, s.line, s.column, s.exported ? 1 : 0, initialsOf(s.name));
+		}
+		const insertDep = this.#stmt('INSERT INTO dependencies(file_id, specifier, kind, resolved_path, line) VALUES (?, ?, ?, ?, ?)');
+		for (const d of dependencies) {
+			insertDep.run(fileId, d.specifier, d.kind, d.resolved ?? null, d.line);
+		}
+		this.#stmt('UPDATE files SET hash = ?, indexed_at = ?, parse_error = ? WHERE id = ?').run(hash, Date.now(), parseError ? 1 : 0, fileId);
+	}
+
+	/** Mark a file as needing a re-parse (content changed). */
+	clearHash(id: number): void {
+		this.#stmt('UPDATE files SET hash = NULL WHERE id = ?').run(id);
+	}
+
+	counts(): { files: number; symbols: number } {
+		const f = this.#stmt('SELECT count(*) AS n FROM files').get() as { n: number };
+		const s = this.#stmt('SELECT count(*) AS n FROM symbols').get() as { n: number };
+		return { files: Number(f.n), symbols: Number(s.n) };
+	}
+
+	/**
+	 * Candidate symbols for a query: substring (trigram FTS) for 3+ characters, plus name prefix
+	 * and camelCase/snake_case initials (`uR`, `ur` → `UserRepository`).
+	 */
+	symbolCandidates(query: string, limit: number): SymbolRow[] {
+		const q = query.trim();
+		if (!q) return [];
+		const lower = q.toLowerCase();
+		const select = `SELECT s.name, s.kind, s.container, s.line, s.col, f.path, f.rel_path AS relPath, f.generated
+			FROM symbols s JOIN files f ON f.id = s.file_id`;
+		const rows: SymbolRow[] = [];
+		const seen = new Set<string>();
+		const add = (list: unknown[]) => {
+			for (const r of list as SymbolRow[]) {
+				const key = `${r.path}:${r.line}:${r.col}:${r.name}`;
+				if (!seen.has(key)) {
+					seen.add(key);
+					rows.push(r);
+				}
+			}
+		};
+		const escaped = lower.replace(/[\\%_]/g, (c) => '\\' + c);
+		add(this.#stmt(`${select} WHERE s.name LIKE ? ESCAPE '\\' LIMIT ?`).all(escaped + '%', limit));
+		// `u_r`, `u r`, `uR` → initials `ur`
+		const initials = lower.replace(/[^a-z0-9]/g, '');
+		if (initials) add(this.#stmt(`${select} WHERE s.initials LIKE ? LIMIT ?`).all(initials + '%', limit));
+		if (q.length >= 3) {
+			const phrase = '"' + q.replace(/"/g, '""') + '"';
+			add(this.#stmt(`${select} WHERE s.id IN (SELECT rowid FROM symbols_fts WHERE symbols_fts MATCH ? LIMIT ?)`).all(phrase, limit));
+		}
+		return rows;
+	}
+
+	/** Every file path (for fuzzy file search, kept in memory by the indexer). */
+	filePaths(): { path: string; relPath: string }[] {
+		return this.#stmt('SELECT path, rel_path AS relPath FROM files').all() as { path: string; relPath: string }[];
+	}
+
+	dependenciesOf(path: string): { specifier: string; kind: string; resolved: string | null; line: number }[] {
+		return this.#stmt(
+			'SELECT d.specifier, d.kind, d.resolved_path AS resolved, d.line FROM dependencies d JOIN files f ON f.id = d.file_id WHERE f.path = ? ORDER BY d.line',
+		).all(path) as { specifier: string; kind: string; resolved: string | null; line: number }[];
+	}
+
+	dependentsOf(path: string): { path: string; line: number }[] {
+		return this.#stmt(
+			'SELECT f.path, d.line FROM dependencies d JOIN files f ON f.id = d.file_id WHERE d.resolved_path = ? ORDER BY f.path',
+		).all(path) as { path: string; line: number }[];
+	}
+}

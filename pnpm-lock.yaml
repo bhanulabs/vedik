@@ -200,6 +200,9 @@ importers:
 
   extensions/vanta-core:
     dependencies:
+      '@vanta/code-intelligence':
+        specifier: workspace:*
+        version: link:../../packages/code-intelligence
       '@vanta/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -225,6 +228,18 @@ importers:
       '@types/vscode':
         specifier: ^1.100.0
         version: 1.150.0
+
+  packages/code-intelligence:
+    dependencies:
+      '@vanta/syntax-engine':
+        specifier: workspace:*
+        version: link:../syntax-engine
+      ignore:
+        specifier: ^7.0.0
+        version: 7.0.18
+      web-tree-sitter:
+        specifier: 0.27.3
+        version: 0.27.3
 
   packages/config: {}
 
@@ -1592,6 +1607,10 @@ packages:
     peerDependenciesMeta:
       typescript:
         optional: true
+
+  ignore@7.0.18:
+    resolution: {integrity: sha512-bI/oTzsM5+A0ZoAToYlhqkGAsbmxf8P2umUxhZXW12h2OzBYmy5BqRITFzd7FIzbS7fK15X4t6JmyzXgzdel+g==}
+    engines: {node: '>= 4'}
 
   inline-style-parser@0.2.9:
     resolution: {integrity: sha512-IttN8BqKLxzUrnTqHI+/hwAJQItBAUjdoHERCDv+oOuX48VP6bzW8+QjOXSfoevzq3YrYAwX1uLHp8TqO9yIeg==}
@@ -3979,6 +3998,8 @@ snapshots:
   i18next@27.2.16(typescript@5.9.3):
     optionalDependencies:
       typescript: 5.9.3
+
+  ignore@7.0.18: {}
 
   inline-style-parser@0.2.9: {}
 
