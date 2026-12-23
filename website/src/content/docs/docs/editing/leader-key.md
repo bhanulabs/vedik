@@ -54,6 +54,9 @@ no binding, the status bar shows `Vanta: no binding for …` and the popup close
 | <kbd>v</kbd> <kbd>v</kbd> | Toggle Vim mode |
 | <kbd>v</kbd> <kbd>i</kbd> | Project index status |
 
+In a Flutter workspace, <kbd>m</kbd> opens the **+flutter** group (run, hot reload, devices,
+tests, build_runner, pub, widget refactors). See [Flutter & Dart](/docs/languages/flutter-dart/#the-flutter-preset).
+
 Keys are case-sensitive: <kbd>f</kbd> <kbd>S</kbd> (Shift+S) is different from <kbd>f</kbd> <kbd>s</kbd>.
 
 ## Adding your own

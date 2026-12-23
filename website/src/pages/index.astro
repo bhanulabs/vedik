@@ -45,7 +45,7 @@ const pillars = [
 const milestones = [
 	{ id: 'M0', name: 'Foundation', state: 'done' },
 	{ id: 'M1', name: 'Programmable core', state: 'done' },
-	{ id: 'M2', name: 'Vim · Search Everywhere', state: 'now' },
+	{ id: 'M2', name: 'Vim · Search Everywhere · Flutter', state: 'now' },
 	{ id: 'M3', name: 'Find Usages', state: 'next' },
 	{ id: 'M4', name: 'Debug & refactor', state: 'next' },
 	{ id: 'M5', name: 'Plugins', state: 'next' },
@@ -210,12 +210,13 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 					<span class="chip available">Available</span>
 					<h2>Flutter, first-class.</h2>
 					<p>
-						Install the Flutter extension from Open VSX and everything from VS Code works: device picker, hot reload,
-						debugging, DevTools, widget inspector. Then bind it all to your keys.
+						Open a Flutter project and Vanta sets it up: the Flutter extension from Open VSX for everything VS Code
+						does (devices, hot reload, debugging, DevTools), plus a keyboard-first preset on top.
 					</p>
 					<ul>
-						<li><kbd>SPC</kbd> <kbd>m</kbd> <kbd>r</kbd> to hot reload, from your own config.</li>
-						<li class="soon">Widget text objects, wrap/unwrap widget: <em>M2</em></li>
+						<li><kbd>SPC</kbd> <kbd>m</kbd> <kbd>r</kbd> hot reload, <kbd>SPC</kbd> <kbd>m</kbd> <kbd>t</kbd> <kbd>f</kbd> test file, <kbd>SPC</kbd> <kbd>m</kbd> <kbd>b</kbd> <kbd>b</kbd> build_runner.</li>
+						<li>Wrap with Column, unwrap, move widgets: <kbd>SPC</kbd> <kbd>m</kbd> <kbd>w</kbd> …</li>
+						<li>Run configurations and tasks for every app in a monorepo.</li>
 						<li class="soon">Riverpod providers and <code>go_router</code> routes in the index: <em>M3</em></li>
 					</ul>
 					<a class="more" href="/docs/languages/flutter-dart/">Flutter &amp; Dart →</a>

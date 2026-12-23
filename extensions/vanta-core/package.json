@@ -93,6 +93,125 @@
 				"command": "vanta.index.rescan",
 				"title": "Rescan Project Index",
 				"category": "Vanta"
+			},
+			{
+				"command": "vanta.flutter.menu",
+				"title": "Flutter Actions",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.run",
+				"title": "Flutter: Run App",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.runWithoutDebugging",
+				"title": "Flutter: Run Without Debugging",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.runProfile",
+				"title": "Flutter: Run in Profile Mode",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.createLaunchConfigs",
+				"title": "Flutter: Create Run Configurations",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.buildRunner",
+				"title": "Flutter: build_runner build",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.buildRunnerWatch",
+				"title": "Flutter: build_runner watch",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.analyze",
+				"title": "Flutter: Analyze",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.installExtension",
+				"title": "Flutter: Install Dart-Code Extension",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.flutter.widgetActions",
+				"title": "Flutter: Widget Actions…",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.wrap",
+				"title": "Flutter: Wrap with Widget",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.wrapColumn",
+				"title": "Flutter: Wrap with Column",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.wrapRow",
+				"title": "Flutter: Wrap with Row",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.wrapPadding",
+				"title": "Flutter: Wrap with Padding",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.wrapCenter",
+				"title": "Flutter: Wrap with Center",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.wrapBuilder",
+				"title": "Flutter: Wrap with Builder",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.removeWidget",
+				"title": "Flutter: Remove Widget (Unwrap)",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.moveWidgetUp",
+				"title": "Flutter: Move Widget Up",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.moveWidgetDown",
+				"title": "Flutter: Move Widget Down",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.flutter.convertToStateful",
+				"title": "Flutter: Convert to StatefulWidget",
+				"category": "Vanta",
+				"enablement": "vanta.flutter.project"
 			}
 		],
 		"keybindings": [
@@ -283,9 +402,48 @@
 					"type": "boolean",
 					"default": true,
 					"markdownDescription": "Let Vim handle `Ctrl+R`, `Ctrl+D`, `Ctrl+U`, `Ctrl+E`, `Ctrl+Y`, `Ctrl+F`, `Ctrl+B`, `Ctrl+A`, `Ctrl+X`, `Ctrl+O` and `Ctrl+I` in normal and visual mode. `Ctrl+P`, `Ctrl+Shift+P`, `Ctrl+C` and `Ctrl+V` always keep their usual meaning."
+				},
+				"vanta.flutter.preset": {
+					"type": "string",
+					"enum": [
+						"auto",
+						"off"
+					],
+					"default": "auto",
+					"enumDescriptions": [
+						"Turn the Flutter preset on when the workspace contains a Flutter project (pubspec.yaml depending on the Flutter SDK).",
+						"Never turn the Flutter preset on."
+					],
+					"markdownDescription": "Flutter workspace preset: `<leader> m` bindings, run configurations, build_runner/analyze tasks and widget refactors. Needs the Dart-Code extension for the analyzer, devices, hot reload and debugging."
 				}
 			}
-		}
+		},
+		"taskDefinitions": [
+			{
+				"type": "vanta-flutter",
+				"required": [
+					"task"
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"enum": [
+							"buildRunner",
+							"buildRunnerWatch",
+							"analyze",
+							"test",
+							"pubGet",
+							"genL10n"
+						],
+						"description": "The Flutter task to run."
+					},
+					"cwd": {
+						"type": "string",
+						"description": "Project directory (containing pubspec.yaml)."
+					}
+				}
+			}
+		]
 	},
 	"scripts": {
 		"build": "node build.mjs",

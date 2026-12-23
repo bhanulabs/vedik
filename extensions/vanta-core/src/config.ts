@@ -37,7 +37,8 @@ export class ConfigService implements vscode.Disposable {
 	readonly #log = vscode.window.createOutputChannel('Vanta Config', { log: true });
 	readonly #diagnostics = vscode.languages.createDiagnosticCollection('vanta-config');
 	readonly #status = vscode.window.createStatusBarItem('vanta.config', vscode.StatusBarAlignment.Left, -100);
-	readonly #watcher: vscode.FileSystemWatcher;
+	#watcher: vscode.FileSystemWatcher;
+	readonly #saveListener: vscode.Disposable;
 	#registrations: Disposable[] = [];
 	#process: ConfigProcess | undefined;
 	#reloadTimer: ReturnType<typeof setTimeout> | undefined;
@@ -46,15 +47,30 @@ export class ConfigService implements vscode.Disposable {
 
 	constructor(private readonly deps: ConfigServiceDeps) {
 		this.#status.name = 'Vanta Config';
-		this.#watcher = vscode.workspace.createFileSystemWatcher(
+		this.#watcher = this.#createWatcher();
+		// Saves in the editor always reload, even if the file watcher missed the directory.
+		this.#saveListener = vscode.workspace.onDidSaveTextDocument((doc) => {
+			if (this.#isConfigFile(doc.uri)) this.scheduleReload();
+		});
+	}
+
+	#isConfigFile(uri: vscode.Uri): boolean {
+		const rel = path.relative(CONFIG_DIR, uri.fsPath);
+		return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel) && !rel.startsWith(`types${path.sep}`);
+	}
+
+	/** Watch ~/.vanta. A watcher on a directory that doesn't exist yet never fires, so this is recreated once it does. */
+	#createWatcher(): vscode.FileSystemWatcher {
+		const watcher = vscode.workspace.createFileSystemWatcher(
 			new vscode.RelativePattern(vscode.Uri.file(CONFIG_DIR), '{*.ts,*.js,*.mts,*.json,lib/**}'),
 		);
 		const schedule = (uri: vscode.Uri) => {
-			if (!uri.fsPath.includes(`${path.sep}types${path.sep}`)) this.scheduleReload();
+			if (this.#isConfigFile(uri)) this.scheduleReload();
 		};
-		this.#watcher.onDidChange(schedule);
-		this.#watcher.onDidCreate(schedule);
-		this.#watcher.onDidDelete(schedule);
+		watcher.onDidChange(schedule);
+		watcher.onDidCreate(schedule);
+		watcher.onDidDelete(schedule);
+		return watcher;
 	}
 
 	get state(): State {
@@ -128,16 +144,26 @@ export class ConfigService implements vscode.Disposable {
 
 	/** Open the config; on first use, create a starter config and editor typings. */
 	async open(): Promise<void> {
+		const dirExisted = existsSync(CONFIG_DIR);
 		mkdirSync(CONFIG_DIR, { recursive: true });
+		if (!dirExisted) {
+			this.#watcher.dispose();
+			this.#watcher = this.#createWatcher();
+		}
 		this.#refreshTypes(true);
 		const tsconfig = path.join(CONFIG_DIR, 'tsconfig.json');
 		if (!existsSync(tsconfig)) {
 			writeFileSync(tsconfig, TSCONFIG);
 		}
-		if (!existsSync(CONFIG_FILE)) {
+		const created = !existsSync(CONFIG_FILE);
+		if (created) {
 			writeFileSync(CONFIG_FILE, STARTER_CONFIG);
 		}
 		await vscode.window.showTextDocument(vscode.Uri.file(CONFIG_FILE));
+		if (created) {
+			// The starter config is live right away: `<leader> u h` works without a save or restart.
+			await this.reload();
+		}
 	}
 
 	showLog(): void {
@@ -148,6 +174,7 @@ export class ConfigService implements vscode.Disposable {
 		clearTimeout(this.#reloadTimer);
 		this.#unload();
 		this.#watcher.dispose();
+		this.#saveListener.dispose();
 		this.#diagnostics.dispose();
 		this.#status.dispose();
 		this.#log.dispose();

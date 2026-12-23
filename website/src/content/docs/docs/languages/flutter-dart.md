@@ -13,14 +13,68 @@ same way in Vanta**, and Vanta adds keyboard-driven and structural features on t
 <span class="status available">Available</span>
 
 1. Install the [Flutter SDK](https://docs.flutter.dev/get-started/install).
-2. In Vanta's Extensions view, install **Flutter** (`Dart-Code.flutter`). It installs **Dart**
-   (`Dart-Code.dart-code`) too. Both come from Open VSX, published by the Dart-Code project.
-3. Open your Flutter project.
+2. Open your Flutter project. Vanta notices it (a `pubspec.yaml` that depends on the Flutter SDK)
+   and offers to install the **Flutter** extension (`Dart-Code.flutter`, which brings **Dart**,
+   `Dart-Code.dart-code`, with it) from Open VSX. You can also run **Vanta: Flutter: Install
+   Dart-Code Extension**.
 
 From there it's the experience you know from VS Code, provided by the Dart-Code extensions: the
 analysis server (completions, diagnostics, quick fixes, refactors), the device picker, hot reload
-and hot restart, debugging, DevTools, the widget inspector, Flutter Outline, `pub` commands and
-the test runner.
+and hot restart, debugging, DevTools, the widget inspector, `pub` commands and the test runner.
+<kbd>F5</kbd>, `launch.json` and the Testing view work the same way.
+
+## The Flutter preset
+
+<span class="status available">Available · M2</span>
+
+When the workspace contains a Flutter project, Vanta turns on its Flutter preset. Nothing is
+written to your project unless you ask.
+
+**Leader bindings under <kbd>SPC</kbd> <kbd>m</kbd>** (shown in the which-key popup):
+
+| Keys | Action | Keys | Action |
+|---|---|---|---|
+| <kbd>m</kbd> <kbd>m</kbd> | All Flutter actions (menu) | <kbd>m</kbd> <kbd>d</kbd> | Select device |
+| <kbd>m</kbd> <kbd>s</kbd> | Run (debug) | <kbd>m</kbd> <kbd>e</kbd> | Launch emulator |
+| <kbd>m</kbd> <kbd>S</kbd> | Stop | <kbd>m</kbd> <kbd>n</kbd> | Run without debugging |
+| <kbd>m</kbd> <kbd>r</kbd> | Hot reload | <kbd>m</kbd> <kbd>P</kbd> | Run in profile mode |
+| <kbd>m</kbd> <kbd>R</kbd> | Hot restart | <kbd>m</kbd> <kbd>i</kbd> | Inspect widget |
+| <kbd>m</kbd> <kbd>D</kbd> | DevTools | <kbd>m</kbd> <kbd>o</kbd> | Outline (widget tree) |
+| <kbd>m</kbd> <kbd>a</kbd> | `flutter analyze` | <kbd>m</kbd> <kbd>c</kbd> | `flutter clean` |
+| <kbd>m</kbd> <kbd>l</kbd> | Create run configurations | <kbd>m</kbd> <kbd>h</kbd> | `flutter doctor` |
+| <kbd>m</kbd> <kbd>t</kbd> … | **+test**: <kbd>t</kbd> at cursor, <kbd>f</kbd> file, <kbd>a</kbd> all, <kbd>l</kbd> rerun last, <kbd>d</kbd> debug at cursor, <kbd>g</kbd> go to test/implementation | | |
+| <kbd>m</kbd> <kbd>b</kbd> … | **+build_runner**: <kbd>b</kbd> build, <kbd>w</kbd> watch | | |
+| <kbd>m</kbd> <kbd>p</kbd> … | **+pub**: <kbd>g</kbd> get, <kbd>u</kbd> upgrade, <kbd>o</kbd> outdated | | |
+| <kbd>m</kbd> <kbd>w</kbd> … | **+widget**: see below | | |
+
+**Widget refactors from the keyboard.** The Dart analysis server's Flutter assists, at the
+cursor, without opening the light bulb menu:
+
+| Keys | Action |
+|---|---|
+| <kbd>m</kbd> <kbd>w</kbd> <kbd>w</kbd> | Wrap with widget… |
+| <kbd>m</kbd> <kbd>w</kbd> <kbd>c</kbd> / <kbd>r</kbd> / <kbd>p</kbd> / <kbd>C</kbd> / <kbd>b</kbd> | Wrap with Column / Row / Padding / Center / Builder |
+| <kbd>m</kbd> <kbd>w</kbd> <kbd>d</kbd> | Remove widget (unwrap) |
+| <kbd>m</kbd> <kbd>w</kbd> <kbd>k</kbd> / <kbd>j</kbd> | Move widget up / down |
+| <kbd>m</kbd> <kbd>w</kbd> <kbd>s</kbd> | Convert to StatefulWidget |
+| <kbd>m</kbd> <kbd>w</kbd> <kbd>a</kbd> | All Flutter widget actions at the cursor |
+
+**Run.** <kbd>SPC</kbd> <kbd>m</kbd> <kbd>s</kbd> runs the selected `launch.json` configuration if
+you have one (like <kbd>F5</kbd>), otherwise `lib/main.dart` of the project you're editing on the
+selected device. In a workspace with several apps (`example/`, `apps/*`, a monorepo), "the
+project" is always the one containing the active file.
+
+**Run configurations.** **Vanta: Flutter: Create Run Configurations** (<kbd>SPC</kbd> <kbd>m</kbd>
+<kbd>l</kbd>) writes `.vscode/launch.json` with debug, profile and release configurations for
+every Flutter project in the workspace. An existing `launch.json` is opened, never overwritten.
+
+**Tasks.** *Terminal → Run Task → Flutter* lists `flutter analyze`, `flutter test`,
+`flutter pub get`, `flutter gen-l10n`, and `build_runner build` / `watch` for projects that use
+`build_runner`. Each runs in its project's folder with the SDK Dart-Code uses (`dart.flutterSdkPath`,
+else `flutter` on `PATH`). Reference them in `tasks.json` as `{ "type": "vanta-flutter", "task": "buildRunner" }`.
+
+Turn the preset off with the setting `"vanta.flutter.preset": "off"`. Your own `<leader> m …`
+bindings in config always win over the preset's.
 
 ## Vanta extras
 
@@ -28,9 +82,10 @@ the test runner.
 |---|---|
 | Structural selection in Dart, including whole methods | <span class="status available">Available</span> |
 | Bind Flutter commands to leader keys from config | <span class="status available">Available</span> |
-| Flutter workspace preset (layout, keymaps, run configs) | <span class="status planned">Planned · M2</span> |
+| Flutter workspace preset: leader bindings, run configs, tasks, Dart-Code setup | <span class="status available">Available</span> |
 | Vim structural text objects (`daf`, `cia`, `]f`) on Dart code | <span class="status available">Available</span> |
-| Widget text object and wrap/unwrap widget | <span class="status planned">Planned · M2</span> |
+| Wrap/unwrap/move widget from the keyboard | <span class="status available">Available</span> |
+| Widget text object for Vim | <span class="status planned">Planned · M3</span> |
 | Indexing of classes, mixins, extensions, providers; `package:` imports resolved via `pubspec.yaml`; `part`/`part of`, exports | <span class="status available">Available</span> |
 | Indexing of pub dependencies outside the workspace | <span class="status planned">Planned · M3</span> |
 | Generated files (`*.g.dart`, `*.freezed.dart`) linked to their sources | <span class="status planned">Planned · M3</span> |
@@ -38,34 +93,31 @@ the test runner.
 | `go_router` routes as navigable symbols | <span class="status planned">Planned · M3</span> |
 | Debugging from `vanta.config.ts` configurations | <span class="status planned">Planned · M4</span> |
 
-## A Flutter config
+## Customizing the preset
+
+Add or replace bindings in your config. Yours take precedence over the preset's:
 
 ```ts
 import { defineConfig } from 'vanta';
 
 export default defineConfig({
 	commands: {
-		'user.flutter.test': {
-			title: 'Flutter: test',
-			run: (editor) => editor.terminal.run('flutter test', { name: 'Flutter' }),
-		},
-		'user.flutter.buildRunner': {
-			title: 'Flutter: build_runner',
-			run: (editor) =>
-				editor.terminal.run('dart run build_runner build --delete-conflicting-outputs', { name: 'build_runner' }),
+		'user.flutter.goldens': {
+			title: 'Flutter: update goldens',
+			run: (editor) => editor.terminal.run('flutter test --update-goldens', { name: 'Flutter' }),
 		},
 	},
 	keymaps: {
 		leader: {
-			'm r': 'flutter.hotReload',
-			'm R': 'flutter.hotRestart',
-			'm d': 'flutter.selectDevice',
-			'm t': 'user.flutter.test',
-			'm b': 'user.flutter.buildRunner',
+			'm t u': 'user.flutter.goldens',         // new key in the +test group
+			'm r': 'flutter.hotRestart',              // swap reload and restart
+			'm R': 'flutter.hotReload',
+			'm w e': 'vanta.flutter.wrapCenter',      // your own widget key
 		},
 	},
 });
 ```
 
-The `flutter.*` ids are commands provided by the Flutter extension, so any command it offers can be
-bound the same way.
+Any command works: the preset's `vanta.flutter.*` commands (see the
+[command reference](/docs/reference/commands/)), and every `flutter.*`/`dart.*` command of the
+Flutter extension.

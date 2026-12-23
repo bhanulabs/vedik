@@ -32,8 +32,14 @@ node scripts/apply-product.mjs       # apply Vanta branding to code-oss
 cd code-oss
 pnpm install                         # Code-OSS deps (downloads Electron, builds native modules)
 pnpm run compile                     # one-shot build; use `pnpm run watch` while developing
-.\scripts\code.bat                   # launch Vanta (dev build)
+cd ..
+pnpm -r build                        # build Vanta packages and the vanta-core extension
+cd code-oss
+.\scripts\code.bat --extensionDevelopmentPath=..\extensions\vanta-core   # launch Vanta (dev build)
 ```
+
+Until vanta-core ships as a built-in extension, pass `--extensionDevelopmentPath` so it loads.
+Add a folder path at the end to open it, e.g. `… vanta-core C:\src\my_flutter_app`.
 
 ## Configuring Vanta
 
@@ -68,6 +74,11 @@ export default defineConfig({
 - **Vim mode:** run *Vanta: Toggle Vim Mode* (or set `vanta.vim.enabled`). Motions, operators,
   text objects, registers, `.` repeat, macros, `/` search and `:s`, plus Tree-sitter objects such as
   `daf`, `cia` and `]f`.
+- **Search Everywhere:** `Ctrl+Alt+P` (or `SPC SPC`) finds files, symbols and commands from the
+  project index.
+- **Flutter preset:** open a Flutter project and Vanta offers the Dart-Code extension, then adds
+  `SPC m` bindings (run, hot reload, devices, tests, build_runner, pub, wrap/unwrap widget), run
+  configurations and tasks.
 - **Structural selection:** in Dart, TypeScript, JavaScript and Python, `Shift+Alt+→` / `←`
   expand and shrink the selection by syntax node (Tree-sitter), including whole Dart methods.
 - `VANTA_CONFIG_DIR` overrides the config folder.

@@ -3,6 +3,7 @@ import type { CommandDefinition, Disposable } from '@vanta/editor-api';
 import { DefaultCommandRegistry, DefaultEventBus, HookRegistry, KeymapEngine } from '@vanta/editor-core';
 import { ConfigService } from './config.js';
 import { COMMAND_LABELS, DEFAULT_LEADER_KEYMAP, DEFAULT_VIM_KEYMAP, DEFAULT_VIM_VISUAL_KEYMAP } from './default-keymap.js';
+import { FlutterService, WIDGET_ACTIONS } from './flutter.js';
 import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
 import { SyntaxService } from './syntax.js';
 import { VimService } from './vim.js';
@@ -91,6 +92,9 @@ export async function activate(context: vscode.ExtensionContext) {
 			query ?? '',
 		);
 
+	const flutter = new FlutterService(context, keymaps, output);
+	context.subscriptions.push(flutter);
+
 	const vim = new VimService({ keymaps, syntax, output, executeAny });
 	context.subscriptions.push(
 		vim,
@@ -166,6 +170,32 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vanta.search.symbols', title: 'Go to Symbol in Project', category: 'Vanta', execute: () => search('symbols') }),
 		register({ id: 'vanta.index.status', title: 'Project Index Status', category: 'Vanta', execute: () => index.showStatus() }),
 		register({ id: 'vanta.index.rescan', title: 'Rescan Project Index', category: 'Vanta', execute: () => index.rescan() }),
+		register({ id: 'vanta.flutter.menu', title: 'Flutter Actions', category: 'Vanta', execute: () => flutter.menu((id) => executeAny(id, [], 'keyboard'), label) }),
+		register({ id: 'vanta.flutter.run', title: 'Flutter: Run App', category: 'Vanta', execute: () => flutter.run() }),
+		register({ id: 'vanta.flutter.runWithoutDebugging', title: 'Flutter: Run Without Debugging', category: 'Vanta', execute: () => flutter.run({ noDebug: true }) }),
+		register({ id: 'vanta.flutter.runProfile', title: 'Flutter: Run in Profile Mode', category: 'Vanta', execute: () => flutter.run({ mode: 'profile' }) }),
+		register({ id: 'vanta.flutter.createLaunchConfigs', title: 'Flutter: Create Run Configurations', category: 'Vanta', execute: () => flutter.createLaunchConfigs() }),
+		register({ id: 'vanta.flutter.buildRunner', title: 'Flutter: build_runner build', category: 'Vanta', execute: () => flutter.runTask('buildRunner') }),
+		register({ id: 'vanta.flutter.buildRunnerWatch', title: 'Flutter: build_runner watch', category: 'Vanta', execute: () => flutter.runTask('buildRunnerWatch') }),
+		register({ id: 'vanta.flutter.analyze', title: 'Flutter: Analyze', category: 'Vanta', execute: () => flutter.runTask('analyze') }),
+		register({ id: 'vanta.flutter.installExtension', title: 'Flutter: Install Dart-Code Extension', category: 'Vanta', execute: () => flutter.installDartCode() }),
+		register({ id: 'vanta.flutter.widgetActions', title: 'Flutter: Widget Actions…', category: 'Vanta', execute: () => flutter.widgetAction('refactor.flutter', 'never') }),
+		...(
+			[
+				['wrap', 'Wrap with Widget'],
+				['wrapColumn', 'Wrap with Column'],
+				['wrapRow', 'Wrap with Row'],
+				['wrapPadding', 'Wrap with Padding'],
+				['wrapCenter', 'Wrap with Center'],
+				['wrapBuilder', 'Wrap with Builder'],
+				['removeWidget', 'Remove Widget (Unwrap)'],
+				['moveWidgetUp', 'Move Widget Up'],
+				['moveWidgetDown', 'Move Widget Down'],
+				['convertToStateful', 'Convert to StatefulWidget'],
+			] as const
+		).map(([action, title]) =>
+			register({ id: `vanta.flutter.${action}`, title: `Flutter: ${title}`, category: 'Vanta', execute: () => flutter.widgetAction(WIDGET_ACTIONS[action]) }),
+		),
 		register({ id: 'vanta.config.open', title: 'Open Config', category: 'Vanta', execute: () => config.open() }),
 		register({ id: 'vanta.config.reload', title: 'Reload Config', category: 'Vanta', execute: () => config.reload() }),
 		register({ id: 'vanta.config.showLog', title: 'Show Config Log', category: 'Vanta', execute: () => config.showLog() }),
@@ -186,7 +216,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	output.info(`Vanta core active: ${commands.list().length} commands`);
 
 	// Exposed for other built-in Vanta extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, index, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, flutter, executeAny };
 }
 
 export function deactivate() {}

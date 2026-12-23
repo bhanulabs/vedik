@@ -1,4 +1,5 @@
 import type { KeymapDefinition } from '@vanta/editor-api';
+import { FLUTTER_COMMAND_LABELS, FLUTTER_PREFIX_LABELS } from './flutter.js';
 
 /**
  * Default leader bindings (Spacemacs/Doom-style mnemonics). They point at built-in workbench
@@ -63,9 +64,7 @@ export const COMMAND_LABELS: Readonly<Record<string, string>> = {
 	'workbench.action.gotoSymbol': 'Symbol in file',
 	'workbench.view.scm': 'Git',
 	'workbench.action.terminal.toggleTerminal': 'Terminal',
-	'flutter.hotReload': 'Flutter hot reload',
-	'flutter.hotRestart': 'Flutter hot restart',
-	'flutter.selectDevice': 'Flutter device',
+	...FLUTTER_COMMAND_LABELS,
 };
 
 /** Group names shown for prefixes in which-key. */
@@ -79,6 +78,7 @@ export const PREFIX_LABELS: Readonly<Record<string, string>> = {
 	e: '+syntax',
 	v: '+vanta',
 	u: '+user',
+	...FLUTTER_PREFIX_LABELS,
 };
 
 /**

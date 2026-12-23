@@ -43,12 +43,18 @@ export function showWhichKey(deps: WhichKeyDeps): void {
 	picker.placeholder = 'Type a key…';
 	let finished = false;
 
+	/** Group label by its path after the leader (`m t` → +test), falling back to the last key. */
+	const prefixLabel = (key: string) => {
+		const path = [...keymaps.pending.slice(deps.leader().length), key].join(' ');
+		return PREFIX_LABELS[path] ?? (keymaps.pending.length <= deps.leader().length ? PREFIX_LABELS[key] : undefined) ?? '+prefix';
+	};
+
 	const refresh = () => {
 		picker.title = `Vanta  ${keymaps.pending.map(display).join(' ')}`;
 		picker.items = keymaps.continuations(context).map(({ key, command }) => ({
 			key,
 			label: display(key),
-			description: command ? deps.label(command) : (PREFIX_LABELS[key] ?? '+prefix'),
+			description: command ? deps.label(command) : prefixLabel(key),
 		}));
 	};
 
