@@ -11,7 +11,8 @@
 		"test": "vitest run",
 		"typecheck": "pnpm -r typecheck",
 		"product:apply": "node scripts/apply-product.mjs",
-		"product:check": "node scripts/apply-product.mjs --check"
+		"product:check": "node scripts/apply-product.mjs --check",
+		"patches:apply": "node scripts/apply-patches.mjs"
 	},
 	"devDependencies": {
 		"typescript": "^5.9.0",

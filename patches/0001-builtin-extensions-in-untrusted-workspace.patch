@@ -1,0 +1,16 @@
+diff --git a/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts b/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts
+index 94592fa2..0f8dc423 100644
+--- a/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts
++++ b/src/vs/workbench/services/extensionManagement/browser/extensionEnablementService.ts
+@@ -603,7 +603,10 @@ export class ExtensionEnablementService extends Disposable implements IWorkbench
+ 			return false;
+ 		}
+ 
+-		if (this.contextService.isInsideWorkspace(extension.location)) {
++		// Built-in extensions ship with the application. In a development build they load from the
++		// source checkout, which is inside the workspace when that checkout is opened; they must not
++		// be treated as workspace-provided code (Vanta fork patch, see docs/fork-patches.md).
++		if (!extension.isBuiltin && this.contextService.isInsideWorkspace(extension.location)) {
+ 			return true;
+ 		}
+ 

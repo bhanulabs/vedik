@@ -29,6 +29,7 @@ cd vanta
 pnpm install                         # Vanta packages
 pnpm test
 node scripts/apply-product.mjs       # apply Vanta branding to code-oss
+node scripts/apply-patches.mjs       # apply Vanta source patches (patches/*.patch)
 cd code-oss
 pnpm install                         # Code-OSS deps (downloads Electron, builds native modules)
 pnpm run compile                     # one-shot build; use `pnpm run watch` while developing

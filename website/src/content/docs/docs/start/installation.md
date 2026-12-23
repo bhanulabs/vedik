@@ -35,6 +35,7 @@ pnpm install                       # Vanta packages
 pnpm test
 pnpm -r build                      # packages + the vanta-core extension
 node scripts/apply-product.mjs     # apply Vanta branding to code-oss
+node scripts/apply-patches.mjs     # apply Vanta source patches
 cd code-oss
 pnpm install                       # downloads Electron, builds native modules
 pnpm run compile                   # use `pnpm run watch` while developing
