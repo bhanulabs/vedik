@@ -93,6 +93,7 @@ export default defineConfig({
 | `packages/` | Vanta engines (editor-api, editor-core, modal-engine, …) |
 | `extensions/` | Built-in extensions hosting the engines in the workbench |
 | `docs/` | Plan, ADRs, fork patch list |
+| `test/e2e/` | End-to-end tests driving Vanta (`pnpm test:flutter-acceptance`) |
 | `website/` | Landing page and user docs (Astro + Starlight) |
 
 ## Website

@@ -270,7 +270,9 @@ Flutter daemon (devices, emulators) and the Dart Debug Adapter (DAP).
     usages ✓) and `go_router` routes as indexed symbols.
   - A Flutter workspace preset in `vanta.config.ts`: layout, keymaps, run configs, `flutter test` tasks.
 - **Acceptance test (M2):** create, run, hot-reload, debug and test a Flutter app in Vanta with no
-  steps that differ from VS Code.
+  steps that differ from VS Code. ✓ Passed 2026-12-23 (Flutter 3.50.4, Dart-Code 3.150 from Open VSX,
+  Windows desktop): New Project → run → hot reload → breakpoint, stack, variables, evaluate → stop →
+  Test Explorer run all. Rerun with `pnpm test:flutter-acceptance`.
 
 ## 5. Testing strategy
 

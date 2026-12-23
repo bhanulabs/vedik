@@ -12,7 +12,7 @@ parallel: **platform & editing**, and **code intelligence**.
 |---|---|---|---|
 | **M0 Foundation** | Code-OSS 1.151 fork, branding, Open VSX, Windows build | Tree-sitter and SQLite spikes | <span class="status available">Done</span> |
 | **M1 Programmable core** | Commands, events, hooks, keymaps; `config.ts` runtime with hot reload and recovery; which-key | Syntax engine: incremental Tree-sitter, structural selection (Dart, TS, JS, Python) | <span class="status available">Done</span> |
-| **M2 Daily driver (MVP)** | Vim mode ✓; structural text objects ✓; Flutter preset ✓; widget text object ✓ | File and symbol index ✓; **Search Everywhere** ✓; Riverpod providers ✓ | <span class="status progress">In progress</span> |
+| **M2 Daily driver (MVP)** | Vim mode ✓; structural text objects ✓; Flutter preset ✓; widget text object ✓ | File and symbol index ✓; **Search Everywhere** ✓; Riverpod providers ✓; Flutter acceptance test ✓ | <span class="status progress">In progress</span> |
 | **M3 Project intelligence** | Onboarding, settings UI, installers | References and LSP enrichment; **Find Usages**; call and type hierarchy | <span class="status planned">Planned</span> |
 | **M4 Debug & refactor** | `editor.debug` API, TS debug configs, Smart Step Into | Refactoring surface, Safe Delete, dependency graph, unused-code detection | <span class="status planned">Planned</span> |
 | **M5 Plugins** | Native plugin API with permissions | Index queries for plugins | <span class="status planned">Planned</span> |
