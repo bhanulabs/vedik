@@ -1,15 +1,21 @@
 import * as vscode from 'vscode';
 import type { CommandDefinition, Disposable } from '@vanta/editor-api';
 import { DefaultCommandRegistry, DefaultEventBus, HookRegistry, KeymapEngine } from '@vanta/editor-core';
+import { ConfigService } from './config.js';
+import { COMMAND_LABELS, DEFAULT_LEADER_KEYMAP } from './default-keymap.js';
+import { SyntaxService } from './syntax.js';
+import { showWhichKey } from './which-key.js';
 
 /**
  * Bridges the Vanta programmable environment into the Code-OSS workbench.
  *
- * Vanta commands are registered in the Vanta registry (the source of truth, ADR 0002) and
- * mirrored into `vscode.commands`, so they appear in the palette and keybindings.json.
+ * Vanta commands live in the Vanta registry (the source of truth, ADR 0002) and are mirrored
+ * into `vscode.commands`, so they appear in the palette and keybindings.json.
  */
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
 	const output = vscode.window.createOutputChannel('Vanta', { log: true });
+	context.subscriptions.push(output);
+
 	const events = new DefaultEventBus((name, error) => output.error(`event "${name}" handler failed`, error));
 	const commands = new DefaultCommandRegistry(events);
 	const hooks = new HookRegistry();
@@ -17,11 +23,24 @@ export function activate(context: vscode.ExtensionContext) {
 
 	hooks.define({ name: 'beforeFileSave', cancellable: true });
 	hooks.define({ name: 'afterFileSave', cancellable: false });
+	context.subscriptions.push(keymaps.add(DEFAULT_LEADER_KEYMAP));
 
 	events.on('command.executed', ({ id, source, durationMs }) =>
 		output.trace(`${id} (${source}) ${durationMs.toFixed(1)}ms`),
 	);
+	events.on('command.failed', ({ id, source, error }) => output.warn(`${id} (${source}) failed`, error));
 
+	/** Run a Vanta command, or fall back to any workbench/extension command. */
+	const executeAny = async (
+		id: string,
+		args: readonly unknown[] = [],
+		source: 'keyboard' | 'config' = 'config',
+	): Promise<unknown> =>
+		commands.has(id) ? commands.execute(id, args[0], { source }) : vscode.commands.executeCommand(id, ...args);
+
+	const label = (id: string) => commands.list().find((c) => c.id === id)?.title ?? COMMAND_LABELS[id] ?? id;
+
+	/** Register in the Vanta registry and mirror to the workbench (palette, keybindings.json). */
 	const register = <A, R>(command: CommandDefinition<A, R>): Disposable => {
 		const vanta = commands.register(command);
 		const workbench = vscode.commands.registerCommand(command.id, (args: A) =>
@@ -35,13 +54,24 @@ export function activate(context: vscode.ExtensionContext) {
 		};
 	};
 
+	const config = new ConfigService({ context, commands, keymaps, hooks, executeAny });
+	context.subscriptions.push(config);
+
+	let syntax: SyntaxService | undefined;
+	try {
+		syntax = await SyntaxService.create(context.extensionPath, output);
+		context.subscriptions.push(syntax);
+	} catch (error) {
+		output.error('Syntax engine failed to start; structural selection falls back to built-in smart select', error);
+	}
+
 	const disposables: Disposable[] = [
 		register({
 			id: 'vanta.hello',
 			title: 'Hello from Vanta',
 			category: 'Vanta',
 			execute: async (ctx) => {
-				await vscode.window.showInformationMessage(`Hello from Vanta (via ${ctx.source})`);
+				void vscode.window.showInformationMessage(`Hello from Vanta (via ${ctx.source})`);
 			},
 		}),
 		register({
@@ -50,17 +80,47 @@ export function activate(context: vscode.ExtensionContext) {
 			category: 'Vanta',
 			execute: async () => {
 				const picked = await vscode.window.showQuickPick(
-					commands.list().map((c) => ({ label: c.title, description: c.id, id: c.id })),
+					commands.list().map((c) => ({ label: c.title, description: c.id, detail: c.category ?? '', id: c.id })),
 					{ placeHolder: 'Vanta commands' },
 				);
-				if (picked) {
-					await commands.execute(picked.id, undefined, { source: 'palette' });
-				}
+				if (picked) await commands.execute(picked.id, undefined, { source: 'palette' });
 			},
 		}),
+		register({
+			id: 'vanta.leader',
+			title: 'Leader Key (Which-Key)',
+			category: 'Vanta',
+			execute: () =>
+				showWhichKey({
+					keymaps,
+					label,
+					run: (id) => executeAny(id, [], 'keyboard'),
+					leader: () => keymaps.leader,
+				}),
+		}),
+		register({
+			id: 'vanta.syntax.expandSelection',
+			title: 'Expand Selection (Syntax)',
+			category: 'Vanta',
+			execute: () => (syntax ? syntax.expandSelection() : vscode.commands.executeCommand('editor.action.smartSelect.expand')),
+		}),
+		register({
+			id: 'vanta.syntax.shrinkSelection',
+			title: 'Shrink Selection (Syntax)',
+			category: 'Vanta',
+			execute: () => (syntax ? syntax.shrinkSelection() : vscode.commands.executeCommand('editor.action.smartSelect.shrink')),
+		}),
+		register({
+			id: 'vanta.syntax.inspect',
+			title: 'Inspect Syntax Node at Cursor',
+			category: 'Vanta',
+			execute: () => syntax?.inspect(),
+		}),
+		register({ id: 'vanta.config.open', title: 'Open Config', category: 'Vanta', execute: () => config.open() }),
+		register({ id: 'vanta.config.reload', title: 'Reload Config', category: 'Vanta', execute: () => config.reload() }),
+		register({ id: 'vanta.config.showLog', title: 'Show Config Log', category: 'Vanta', execute: () => config.showLog() }),
 	];
 
-	// Wire save hooks to the workbench. beforeFileSave cancellation lands with ADR 0003's config runtime.
 	context.subscriptions.push(
 		vscode.workspace.onDidSaveTextDocument((doc) => {
 			void hooks.run('afterFileSave', { path: doc.uri.fsPath, languageId: doc.languageId }).then((r) => {
@@ -70,13 +130,13 @@ export function activate(context: vscode.ExtensionContext) {
 			});
 		}),
 		{ dispose: () => disposables.forEach((d) => d.dispose()) },
-		output,
 	);
 
+	await config.reload();
 	output.info(`Vanta core active: ${commands.list().length} commands`);
 
-	// Exposed for other built-in Vanta extensions (modal engine, config runtime).
-	return { commands, events, hooks, keymaps };
+	// Exposed for other built-in Vanta extensions (modal engine in M2).
+	return { commands, events, hooks, keymaps, syntax, executeAny };
 }
 
 export function deactivate() {}

@@ -1,0 +1,19 @@
+{
+	"name": "@vanta/config",
+	"version": "0.0.1",
+	"description": "Authoring types for ~/.vanta/config.ts. Import as `vanta` in your config.",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"typecheck": "tsc -b --noEmit false"
+	}
+}

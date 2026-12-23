@@ -10,3 +10,4 @@ Thumbs.db
 .env.*
 .venv/
 __pycache__/
+.astro/

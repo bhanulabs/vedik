@@ -1,0 +1,31 @@
+{
+	"name": "@vanta/syntax-engine",
+	"version": "0.0.1",
+	"description": "Tree-sitter syntax engine for Vanta: incremental documents, structural selection.",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./node": {
+			"types": "./dist/node-resolver.d.ts",
+			"default": "./dist/node-resolver.js"
+		},
+		"./package.json": "./package.json",
+		"./grammars/*": "./grammars/*"
+	},
+	"files": ["dist", "grammars"],
+	"scripts": {
+		"build": "tsc -b",
+		"typecheck": "tsc -b --noEmit false"
+	},
+	"dependencies": {
+		"tree-sitter-python": "0.25.0",
+		"tree-sitter-typescript": "0.23.2",
+		"web-tree-sitter": "0.27.3"
+	}
+}

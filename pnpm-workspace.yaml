@@ -1,6 +1,15 @@
 packages:
   - packages/*
   - extensions/*
+  - website
+
+# Install scripts are opt-in. We use only the WASM builds of the tree-sitter grammars, so their
+# native-binding builds stay off; esbuild works without its postinstall check.
+allowBuilds:
+  esbuild: false
+  tree-sitter-javascript: false
+  tree-sitter-python: false
+  tree-sitter-typescript: false
 
 # Vanta packages avoid native modules so tests run under Windows application-control policies.
 overrides:

@@ -1,0 +1,383 @@
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import type { Disposable } from '@vanta/editor-api';
+import type { DefaultCommandRegistry, HookRegistry, KeymapEngine } from '@vanta/editor-core';
+import {
+	bundleConfig,
+	ConfigError,
+	ConfigProcess,
+	locateInStack,
+	type BundleProblem,
+	type ConfigManifest,
+	type EditorApiMethod,
+} from '@vanta/config-runtime';
+
+/** `~/.vanta`, or `VANTA_CONFIG_DIR` (for tests and trying out configs). */
+export const CONFIG_DIR = process.env['VANTA_CONFIG_DIR'] || path.join(homedir(), '.vanta');
+export const CONFIG_FILE = path.join(CONFIG_DIR, 'config.ts');
+
+export interface ConfigServiceDeps {
+	readonly context: vscode.ExtensionContext;
+	readonly commands: DefaultCommandRegistry;
+	readonly keymaps: KeymapEngine;
+	readonly hooks: HookRegistry;
+	/** Execute a Vanta or workbench command. */
+	executeAny(id: string, args: readonly unknown[]): Promise<unknown>;
+}
+
+type State = { kind: 'none' } | { kind: 'loading' } | { kind: 'ok'; manifest: ConfigManifest } | { kind: 'error'; message: string };
+
+/**
+ * Loads `~/.vanta/config.ts` into an isolated process (ADR 0003), registers what it declares,
+ * and hot-reloads on change. Any failure leaves Vanta running on defaults (recovery mode).
+ */
+export class ConfigService implements vscode.Disposable {
+	readonly #log = vscode.window.createOutputChannel('Vanta Config', { log: true });
+	readonly #diagnostics = vscode.languages.createDiagnosticCollection('vanta-config');
+	readonly #status = vscode.window.createStatusBarItem('vanta.config', vscode.StatusBarAlignment.Left, -100);
+	readonly #watcher: vscode.FileSystemWatcher;
+	#registrations: Disposable[] = [];
+	#process: ConfigProcess | undefined;
+	#reloadTimer: ReturnType<typeof setTimeout> | undefined;
+	#generation = 0;
+	#state: State = { kind: 'none' };
+
+	constructor(private readonly deps: ConfigServiceDeps) {
+		this.#status.name = 'Vanta Config';
+		this.#watcher = vscode.workspace.createFileSystemWatcher(
+			new vscode.RelativePattern(vscode.Uri.file(CONFIG_DIR), '{*.ts,*.js,*.mts,*.json,lib/**}'),
+		);
+		const schedule = (uri: vscode.Uri) => {
+			if (!uri.fsPath.includes(`${path.sep}types${path.sep}`)) this.scheduleReload();
+		};
+		this.#watcher.onDidChange(schedule);
+		this.#watcher.onDidCreate(schedule);
+		this.#watcher.onDidDelete(schedule);
+	}
+
+	get state(): State {
+		return this.#state;
+	}
+
+	scheduleReload(): void {
+		clearTimeout(this.#reloadTimer);
+		this.#reloadTimer = setTimeout(() => void this.reload(), 200);
+	}
+
+	async reload(): Promise<void> {
+		const generation = ++this.#generation;
+		this.#unload();
+		this.#refreshTypes();
+
+		if (!existsSync(CONFIG_FILE)) {
+			this.#setState({ kind: 'none' });
+			return;
+		}
+		this.#setState({ kind: 'loading' });
+		const outFile = path.join(this.deps.context.globalStorageUri.fsPath, 'config.bundle.cjs');
+		mkdirSync(path.dirname(outFile), { recursive: true });
+
+		const bundled = await bundleConfig(CONFIG_FILE, outFile);
+		if (generation !== this.#generation) return; // a newer reload started
+		if (!bundled.ok) {
+			this.#fail('Config has errors', bundled.problems);
+			return;
+		}
+
+		const proc = new ConfigProcess({
+			hostScript: path.join(this.deps.context.extensionPath, 'dist', 'config-host.js'),
+			onApi: (method, args) => this.#api(method, args),
+			onLog: (message) => this.#log.info(message),
+			onCrash: (code, signal) => {
+				if (this.#process === proc) {
+					this.#process = undefined;
+					this.#unload();
+					this.#fail(`Config process crashed (code ${code}, signal ${signal}). Running on defaults.`, []);
+				}
+			},
+		});
+
+		try {
+			const manifest = await proc.load(bundled.outFile);
+			if (generation !== this.#generation) {
+				proc.dispose();
+				return;
+			}
+			this.#process = proc;
+			this.#register(proc, manifest);
+			this.#diagnostics.clear();
+			this.#setState({ kind: 'ok', manifest });
+			this.#log.info(
+				`Loaded ${CONFIG_FILE}: ${manifest.commands.length} commands, ${Object.keys(manifest.keymaps).length} keymaps, hooks [${manifest.hooks.join(', ')}]`,
+			);
+			if (manifest.hooks.includes('onConfigLoaded')) {
+				proc.invokeHook('onConfigLoaded').catch((e) => this.#log.error('onConfigLoaded failed', e));
+			}
+		} catch (error) {
+			proc.dispose();
+			if (generation !== this.#generation) return;
+			const problems: BundleProblem[] =
+				error instanceof ConfigError && error.problems.length > 0
+					? error.problems.map((message) => ({ message, file: CONFIG_FILE, line: 1, column: 0 }))
+					: [{ ...(locateInStack((error as Error).stack, bundled.inputs) ?? { file: CONFIG_FILE, line: 1, column: 0 }), message: (error as Error).message }];
+			this.#fail('Config failed to load', problems, (error as Error).stack);
+		}
+	}
+
+	/** Open the config; on first use, create a starter config and editor typings. */
+	async open(): Promise<void> {
+		mkdirSync(CONFIG_DIR, { recursive: true });
+		this.#refreshTypes(true);
+		const tsconfig = path.join(CONFIG_DIR, 'tsconfig.json');
+		if (!existsSync(tsconfig)) {
+			writeFileSync(tsconfig, TSCONFIG);
+		}
+		if (!existsSync(CONFIG_FILE)) {
+			writeFileSync(CONFIG_FILE, STARTER_CONFIG);
+		}
+		await vscode.window.showTextDocument(vscode.Uri.file(CONFIG_FILE));
+	}
+
+	showLog(): void {
+		this.#log.show();
+	}
+
+	dispose(): void {
+		clearTimeout(this.#reloadTimer);
+		this.#unload();
+		this.#watcher.dispose();
+		this.#diagnostics.dispose();
+		this.#status.dispose();
+		this.#log.dispose();
+	}
+
+	#register(proc: ConfigProcess, manifest: ConfigManifest): void {
+		const { commands, keymaps, hooks } = this.deps;
+		const regs: Disposable[] = [];
+
+		if (manifest.leader) {
+			const previous = keymaps.leader.join(' ');
+			keymaps.setLeader(manifest.leader);
+			regs.push({ dispose: () => keymaps.setLeader(previous) });
+		}
+
+		for (const command of manifest.commands) {
+			if (commands.has(command.id)) {
+				this.#log.warn(`Config command "${command.id}" conflicts with an existing command; skipped`);
+				continue;
+			}
+			regs.push(
+				commands.register({
+					id: command.id,
+					title: command.title,
+					category: 'Config',
+					...(command.description !== undefined ? { description: command.description } : {}),
+					execute: (_ctx, args: unknown) => proc.invokeCommand(command.id, args === undefined ? [] : [args]),
+				}),
+			);
+			const workbench = vscode.commands.registerCommand(command.id, (...args: unknown[]) =>
+				commands.execute(command.id, args[0], { source: 'api' }),
+			);
+			regs.push(workbench);
+		}
+
+		for (const [mode, bindings] of Object.entries(manifest.keymaps)) {
+			const isLeader = mode === 'leader';
+			regs.push(
+				keymaps.add({
+					id: `user.config.${mode}`,
+					layer: 'user',
+					...(isLeader ? {} : { modes: [mode] }),
+					bindings: Object.fromEntries(
+						Object.entries(bindings).map(([keys, command]) => [isLeader ? `<leader> ${keys}` : keys, command]),
+					),
+				}),
+			);
+		}
+
+		if (manifest.hooks.includes('afterFileSave')) {
+			regs.push(
+				hooks.register('afterFileSave', (file) => proc.invokeHook('afterFileSave', [file]), { owner: 'config.ts' }),
+			);
+		}
+
+		this.#registrations = regs;
+	}
+
+	#unload(): void {
+		for (const reg of this.#registrations.reverse()) {
+			try {
+				reg.dispose();
+			} catch (error) {
+				this.#log.error('Failed to dispose config registration', error);
+			}
+		}
+		this.#registrations = [];
+		const proc = this.#process;
+		this.#process = undefined;
+		proc?.dispose();
+	}
+
+	#fail(summary: string, problems: readonly BundleProblem[], stack?: string): void {
+		const byFile = new Map<string, vscode.Diagnostic[]>();
+		for (const problem of problems) {
+			const file = problem.file ?? CONFIG_FILE;
+			const line = Math.max(0, (problem.line ?? 1) - 1);
+			const column = problem.column ?? 0;
+			const diagnostic = new vscode.Diagnostic(
+				new vscode.Range(line, column, line, column + 1),
+				problem.message,
+				vscode.DiagnosticSeverity.Error,
+			);
+			diagnostic.source = 'vanta config';
+			byFile.set(file, [...(byFile.get(file) ?? []), diagnostic]);
+		}
+		this.#diagnostics.clear();
+		for (const [file, diagnostics] of byFile) this.#diagnostics.set(vscode.Uri.file(file), diagnostics);
+
+		const message = problems[0]?.message ? `${summary}: ${problems[0].message.split('\n')[0]}` : summary;
+		this.#log.error(message);
+		for (const p of problems.slice(1)) this.#log.error(p.message);
+		if (stack) this.#log.error(stack);
+		this.#setState({ kind: 'error', message });
+
+		void vscode.window
+			.showErrorMessage(`Vanta: ${message}. Running on defaults.`, 'Open config', 'Show log')
+			.then((choice) => {
+				if (choice === 'Open config') void this.open();
+				if (choice === 'Show log') this.showLog();
+			});
+	}
+
+	#setState(state: State): void {
+		this.#state = state;
+		switch (state.kind) {
+			case 'none':
+				this.#status.text = '$(gear) Vanta';
+				this.#status.tooltip = 'No ~/.vanta/config.ts. Click to create one.';
+				this.#status.command = 'vanta.config.open';
+				this.#status.backgroundColor = undefined;
+				break;
+			case 'loading':
+				this.#status.text = '$(sync~spin) Vanta';
+				this.#status.tooltip = 'Loading config…';
+				break;
+			case 'ok':
+				this.#status.text = '$(gear) Vanta';
+				this.#status.tooltip = `Config loaded: ${state.manifest.commands.length} commands. Click to open.`;
+				this.#status.command = 'vanta.config.open';
+				this.#status.backgroundColor = undefined;
+				break;
+			case 'error':
+				this.#status.text = '$(error) Vanta config';
+				this.#status.tooltip = `${state.message}\nRunning on defaults. Click for the log.`;
+				this.#status.command = 'vanta.config.showLog';
+				this.#status.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground');
+				break;
+		}
+		this.#status.show();
+	}
+
+	/** Keep ~/.vanta/types/vanta.d.ts in sync with this Vanta version (editor completions in config.ts). */
+	#refreshTypes(create = false): void {
+		if (!create && !existsSync(CONFIG_DIR)) return;
+		const typesDir = path.join(CONFIG_DIR, 'types');
+		mkdirSync(typesDir, { recursive: true });
+		copyFileSync(path.join(this.deps.context.extensionPath, 'dist', 'types', 'vanta.d.ts'), path.join(typesDir, 'vanta.d.ts'));
+	}
+
+	async #api(method: EditorApiMethod, args: readonly unknown[]): Promise<unknown> {
+		switch (method) {
+			case 'commands.execute': {
+				const [id, ...rest] = args as [string, ...unknown[]];
+				return this.deps.executeAny(id, rest);
+			}
+			// Don't await notifications: they resolve only when the user dismisses them.
+			case 'ui.message':
+				void vscode.window.showInformationMessage(String(args[0]));
+				return;
+			case 'ui.warning':
+				void vscode.window.showWarningMessage(String(args[0]));
+				return;
+			case 'ui.error':
+				void vscode.window.showErrorMessage(String(args[0]));
+				return;
+			case 'ui.pick': {
+				const [items, options] = args as [string[], { placeholder?: string }];
+				return vscode.window.showQuickPick(items, options.placeholder ? { placeHolder: options.placeholder } : {});
+			}
+			case 'ui.input': {
+				const [options] = args as [{ prompt?: string; value?: string }];
+				return vscode.window.showInputBox({ ...options });
+			}
+			case 'workspace.folders':
+				return (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
+			case 'workspace.activeFile': {
+				const doc = vscode.window.activeTextEditor?.document;
+				return doc ? { path: doc.uri.fsPath, languageId: doc.languageId } : undefined;
+			}
+			case 'terminal.run': {
+				const [command, options] = args as [string, { name?: string; cwd?: string }];
+				const name = options.name ?? 'Vanta';
+				const terminal =
+					vscode.window.terminals.find((t) => t.name === name) ??
+					vscode.window.createTerminal({ name, ...(options.cwd ? { cwd: options.cwd } : {}) });
+				terminal.show(true);
+				terminal.sendText(command);
+				return;
+			}
+		}
+	}
+}
+
+const TSCONFIG = `{
+	"compilerOptions": {
+		"target": "ES2022",
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"strict": true,
+		"noEmit": true,
+		"skipLibCheck": true,
+		"types": [],
+		"paths": { "vanta": ["./types/vanta.d.ts"] }
+	},
+	"include": ["**/*.ts"],
+	"exclude": ["node_modules"]
+}
+`;
+
+const STARTER_CONFIG = `import { defineConfig } from 'vanta';
+
+// Your Vanta configuration. Saving this file reloads it instantly.
+// The leader popup opens with Ctrl+Alt+Space; leader bindings below come after it.
+
+export default defineConfig({
+	leader: 'space',
+
+	commands: {
+		'user.hello': {
+			title: 'Say hello',
+			run: (editor) => editor.ui.message('Hello from your Vanta config!'),
+		},
+		'user.flutterTest': {
+			title: 'Flutter: run tests',
+			run: (editor) => editor.terminal.run('flutter test', { name: 'Flutter' }),
+		},
+	},
+
+	keymaps: {
+		leader: {
+			'u h': 'user.hello',
+			'u t': 'user.flutterTest',
+			// Any command id works, including other extensions':
+			'u r': 'flutter.hotReload',
+		},
+	},
+
+	hooks: {
+		afterFileSave: (file, editor) => editor.log(\`Saved \${file.path}\`),
+	},
+});
+`;

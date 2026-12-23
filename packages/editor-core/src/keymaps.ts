@@ -120,6 +120,11 @@ export class KeymapEngine {
 		return this.#pending;
 	}
 
+	/** The leader key as normalized chords, e.g. `['space']`. */
+	get leader(): readonly string[] {
+		return this.#leader;
+	}
+
 	setLeader(leader: string): void {
 		this.#leader = parseSequence(leader, []);
 		for (const registered of this.#keymaps.values()) {

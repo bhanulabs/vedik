@@ -1,0 +1,24 @@
+{
+	"name": "@vanta/config-runtime",
+	"version": "0.0.1",
+	"description": "Bundles and runs ~/.vanta/config.ts in an isolated process, with typed RPC to the editor.",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./host-main": "./dist/host-main.js"
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"typecheck": "tsc -b --noEmit false"
+	},
+	"dependencies": {
+		"@vanta/config": "workspace:*",
+		"esbuild": "^0.28.0"
+	}
+}
