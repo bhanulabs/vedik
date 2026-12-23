@@ -4,6 +4,7 @@ import { DefaultCommandRegistry, DefaultEventBus, HookRegistry, KeymapEngine } f
 import { ConfigService } from './config.js';
 import { COMMAND_LABELS, DEFAULT_LEADER_KEYMAP, DEFAULT_VIM_KEYMAP, DEFAULT_VIM_VISUAL_KEYMAP } from './default-keymap.js';
 import { FlutterService, WIDGET_ACTIONS } from './flutter.js';
+import { ProviderLensProvider, showProviderUsages } from './riverpod.js';
 import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
 import { SyntaxService } from './syntax.js';
 import { VimService } from './vim.js';
@@ -92,8 +93,11 @@ export async function activate(context: vscode.ExtensionContext) {
 			query ?? '',
 		);
 
-	const flutter = new FlutterService(context, keymaps, output);
-	context.subscriptions.push(flutter);
+	const flutter = new FlutterService(context, keymaps, output, syntax);
+	context.subscriptions.push(
+		flutter,
+		vscode.languages.registerCodeLensProvider({ language: 'dart', scheme: 'file' }, new ProviderLensProvider(index)),
+	);
 
 	const vim = new VimService({ keymaps, syntax, output, executeAny });
 	context.subscriptions.push(
@@ -179,6 +183,13 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vanta.flutter.buildRunnerWatch', title: 'Flutter: build_runner watch', category: 'Vanta', execute: () => flutter.runTask('buildRunnerWatch') }),
 		register({ id: 'vanta.flutter.analyze', title: 'Flutter: Analyze', category: 'Vanta', execute: () => flutter.runTask('analyze') }),
 		register({ id: 'vanta.flutter.installExtension', title: 'Flutter: Install Dart-Code Extension', category: 'Vanta', execute: () => flutter.installDartCode() }),
+		register({
+			id: 'vanta.flutter.providerUsages',
+			title: 'Flutter: Find Provider Usages',
+			category: 'Vanta',
+			execute: (_ctx, name?: string) => showProviderUsages(index, typeof name === 'string' ? name : undefined),
+		}),
+		register({ id: 'vanta.flutter.selectWidget', title: 'Flutter: Select Widget', category: 'Vanta', execute: () => flutter.selectWidget() }),
 		register({ id: 'vanta.flutter.widgetActions', title: 'Flutter: Widget Actions…', category: 'Vanta', execute: () => flutter.widgetAction('refactor.flutter', 'never') }),
 		...(
 			[

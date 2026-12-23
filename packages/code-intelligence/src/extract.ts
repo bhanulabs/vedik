@@ -1,5 +1,5 @@
 import type { Node } from 'web-tree-sitter';
-import type { DependencyKind, ExtractedDependency, ExtractedSymbol, FileExtract, SymbolKind } from './types.js';
+import type { DependencyKind, ExtractedDependency, ExtractedReference, ExtractedSymbol, FileExtract, ReferenceKind, SymbolKind } from './types.js';
 
 interface Declaration {
 	readonly kind: SymbolKind;
@@ -26,13 +26,97 @@ const firstOfType = (node: Node, ...types: string[]) => node.namedChildren.find(
 
 // ---------------------------------------------------------------- Dart
 
+/** Riverpod provider types: `Provider`, `StateProvider`, `AsyncNotifierProvider`, generated `CounterProvider`… */
+const PROVIDER_TYPE = /^[A-Z]\w*Provider$/;
+
+/** Is the declaration's initializer a provider constructor (`StateProvider<int>(…)`, `FutureProvider.family(…)`)? */
+function initializesProvider(name: Node): boolean {
+	for (let sib = name.nextNamedSibling; sib; sib = sib.nextNamedSibling) {
+		// `Provider<T>.named(…)` parses as a comparison (`Provider < T > .named(…)`): the type is its leftmost leaf.
+		while (sib.type === 'relational_expression' && sib.firstNamedChild) {
+			sib = sib.firstNamedChild;
+		}
+		if (sib.type === 'identifier' || sib.type === 'type_identifier') {
+			return PROVIDER_TYPE.test(sib.text);
+		}
+		if (sib.type === 'const_object_expression' || sib.type === 'new_expression') {
+			const type = firstOfType(sib, 'type_identifier', 'identifier');
+			return !!type && PROVIDER_TYPE.test(type.text);
+		}
+		if (sib.type !== 'comment') {
+			return false;
+		}
+	}
+	return false;
+}
+
+function isRiverpodAnnotation(node: Node): boolean {
+	const name = field(node, 'name') ?? firstOfType(node, 'identifier');
+	return node.type === 'annotation' && (name?.text === 'riverpod' || name?.text === 'Riverpod');
+}
+
+/** `@riverpod` / `@Riverpod(…)` on a top-level function: annotations precede its signature. */
+function hasRiverpodAnnotationBefore(node: Node): boolean {
+	for (let sib = node.previousNamedSibling; sib; sib = sib.previousNamedSibling) {
+		if (sib.type === 'annotation') {
+			if (isRiverpodAnnotation(sib)) return true;
+		} else if (sib.type !== 'comment' && sib.type !== 'documentation_comment') {
+			return false;
+		}
+	}
+	return false;
+}
+
+/** The provider riverpod_generator emits: `currentUser` → `currentUserProvider`, `Counter` → `counterProvider`. */
+function generatedProviderName(name: string): string {
+	return name.charAt(0).toLowerCase() + name.slice(1) + 'Provider';
+}
+
+const REF_METHODS: Readonly<Record<string, ReferenceKind>> = {
+	watch: 'watch',
+	read: 'read',
+	listen: 'listen',
+	listenManual: 'listen',
+	invalidate: 'invalidate',
+	refresh: 'refresh',
+	exists: 'exists',
+};
+
+/**
+ * Provider uses: `ref.watch(counterProvider)`, `ref.read(userProvider(3).notifier)`… In tree-sitter-dart
+ * a call is flattened into siblings: receiver, `selector(.watch)`, `selector(argument_part)`.
+ */
+function riverpodReferences(root: Node): ExtractedReference[] {
+	const refs: ExtractedReference[] = [];
+	for (const method of root.descendantsOfType('unconditional_assignable_selector')) {
+		const kind = method && REF_METHODS[firstOfType(method, 'identifier')?.text ?? ''];
+		if (!method || !kind) continue;
+		const call = method.parent?.nextNamedSibling;
+		const args = call?.type === 'selector' ? firstOfType(call, 'argument_part') : null;
+		const list = args ? firstOfType(args, 'arguments') : null;
+		let first = list?.firstNamedChild ?? null;
+		if (first?.type === 'argument') first = first.firstNamedChild;
+		if (first?.type === 'identifier' && /Provider$/.test(first.text)) {
+			refs.push({ name: first.text, kind, line: first.startPosition.row, column: first.startPosition.column });
+		}
+	}
+	return refs;
+}
+
 const dart: LanguageExtractor = {
 	declarations(node, inScope) {
 		const d = (kind: SymbolKind, nameNode: Node | null, scope = false, name?: string): Declaration[] =>
 			nameNode ? [{ kind, name: name ?? nameNode.text, nameNode, scope, exported: !(name ?? nameNode.text).startsWith('_') }] : [];
 		switch (node.type) {
-			case 'class_definition':
-				return d('class', field(node, 'name'), true);
+			case 'class_definition': {
+				const cls = d('class', field(node, 'name'), true);
+				// `@riverpod class Counter extends _$Counter` generates `counterProvider`. The provider
+				// comes first so it isn't nested in the class's container.
+				if (!inScope && cls[0] && node.namedChildren.some((c) => c !== null && isRiverpodAnnotation(c))) {
+					return [...d('provider', cls[0].nameNode, false, generatedProviderName(cls[0].name)), ...cls];
+				}
+				return cls;
+			}
 			case 'mixin_declaration':
 				return d('mixin', firstOfType(node, 'identifier'), true);
 			case 'enum_declaration':
@@ -46,6 +130,10 @@ const dart: LanguageExtractor = {
 			case 'function_signature':
 				if (node.parent?.type === 'method_signature' || inScope) {
 					return d('method', field(node, 'name'));
+				}
+				if (hasRiverpodAnnotationBefore(node)) {
+					const name = field(node, 'name');
+					return [...d('function', name), ...(name ? d('provider', name, false, generatedProviderName(name.text)) : [])];
 				}
 				return d('function', field(node, 'name'));
 			case 'getter_signature':
@@ -67,7 +155,11 @@ const dart: LanguageExtractor = {
 					if (sib.type === 'const_builtin') constant = true;
 					if (sib.type === ';' || sib.type === '}' || sib.type.endsWith('_builtin')) break;
 				}
-				return d(inScope ? 'field' : constant ? 'constant' : 'variable', firstOfType(node, 'identifier'));
+				const name = firstOfType(node, 'identifier');
+				if (name && initializesProvider(name)) {
+					return d('provider', name);
+				}
+				return d(inScope ? 'field' : constant ? 'constant' : 'variable', name);
 			}
 		}
 		return [];
@@ -249,7 +341,7 @@ export function canExtract(languageId: string): boolean {
 export function extract(languageId: string, root: Node): FileExtract {
 	const extractor = EXTRACTORS[languageId];
 	if (!extractor) {
-		return { symbols: [], dependencies: [] };
+		return { symbols: [], dependencies: [], references: [] };
 	}
 	const symbols: ExtractedSymbol[] = [];
 	const dependencies: ExtractedDependency[] = [];
@@ -294,5 +386,6 @@ export function extract(languageId: string, root: Node): FileExtract {
 		containers.length -= pushed;
 	};
 	visit(root, false);
-	return { symbols, dependencies };
+	const references = languageId === 'dart' && root.text.includes('Provider') ? riverpodReferences(root) : [];
+	return { symbols, dependencies, references };
 }

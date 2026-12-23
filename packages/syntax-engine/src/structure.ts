@@ -1,7 +1,7 @@
 import type { Node } from 'web-tree-sitter';
 import type { OffsetRange } from './types.js';
 
-export type StructureKind = 'function' | 'class' | 'argument';
+export type StructureKind = 'function' | 'class' | 'argument' | 'widget';
 
 /** A structural range; `linewise` when it is best treated as whole lines (multi-line bodies). */
 export interface StructureRange extends OffsetRange {
@@ -21,6 +21,36 @@ export interface StructureSpec {
 	 * Given a node, return the whole function's range and its body node, if the node is part of one.
 	 */
 	readonly splitFunction?: (node: Node) => { range: OffsetRange; body: Node | null } | undefined;
+	/** UI-tree elements (Flutter widgets) for `ax` / `ix` and `]x` / `[x`. */
+	readonly widgets?: {
+		at(root: Node, offset: number): OffsetRange | undefined;
+		starts(root: Node): number[];
+	};
+}
+
+/**
+ * `ix` is the widget expression itself. `ax` adds its trailing comma, and takes whole lines when the
+ * widget is alone on them (`Text('a'),` in a `children` list), so `dax` leaves no gap behind.
+ */
+function widgetObject(range: OffsetRange, text: string, inner: boolean): StructureRange {
+	if (inner) {
+		return range;
+	}
+	const { start, end } = range;
+	const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+	const eol = text.indexOf('\n', end);
+	const lineEnd = eol === -1 ? text.length : eol;
+	if (/^\s*$/.test(text.slice(lineStart, start)) && /^\s*,?\s*$/.test(text.slice(end, lineEnd))) {
+		return { start: lineStart, end: text[lineEnd - 1] === '\r' ? lineEnd - 1 : lineEnd, linewise: true };
+	}
+	let e = end;
+	while (text[e] === ' ' || text[e] === '\t') e++;
+	if (text[e] !== ',') {
+		return range;
+	}
+	e++;
+	while (text[e] === ' ' || text[e] === '\t') e++;
+	return { start, end: e };
 }
 
 interface Found {
@@ -123,6 +153,10 @@ export function structuralObject(
 	inner: boolean,
 	offset: number,
 ): StructureRange | undefined {
+	if (kind === 'widget') {
+		const widget = spec.widgets?.at(root, offset);
+		return widget && widgetObject(widget, text, inner);
+	}
 	const leaf = root.descendantForIndex(offset) ?? root;
 	if (kind === 'argument') {
 		return argumentObject(leaf, text, spec, inner);
@@ -181,6 +215,9 @@ function argumentObject(leaf: Node, text: string, spec: StructureSpec, inner: bo
 
 /** Start offsets of every function / class / argument, in document order. */
 export function structuralStarts(root: Node, spec: StructureSpec, kind: StructureKind): number[] {
+	if (kind === 'widget') {
+		return spec.widgets?.starts(root) ?? [];
+	}
 	const starts: number[] = [];
 	const cursor = root.walk();
 	let done = false;

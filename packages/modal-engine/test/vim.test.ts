@@ -363,6 +363,15 @@ describe('structural text objects', () => {
 	// A fake provider: "functions" are `fn …;` spans.
 	const provider: StructuralProvider = {
 		textObject(kind, inner, text, offset) {
+			if (kind === 'widget') {
+				// "Widgets" are `W(…)` calls; around adds the trailing comma.
+				for (const r of text.matchAll(/W\([^)]*\)(,?)/g)) {
+					if (offset >= r.index && offset < r.index + r[0].length) {
+						return { start: r.index, end: r.index + r[0].length - (inner ? r[1]!.length : 0) };
+					}
+				}
+				return undefined;
+			}
 			if (kind !== 'function') {
 				return undefined;
 			}
@@ -375,7 +384,7 @@ describe('structural text objects', () => {
 			return undefined;
 		},
 		jump(kind, direction, text, offset) {
-			const starts = [...text.matchAll(/fn /g)].map((r) => r.index);
+			const starts = [...text.matchAll(kind === 'widget' ? /W\(/g : /fn /g)].map((r) => r.index);
 			return direction === 1 ? starts.find((s) => s > offset) : starts.reverse().find((s) => s < offset);
 		},
 	};
@@ -387,6 +396,10 @@ describe('structural text objects', () => {
 		['|x fn a; fn b;', '2]f', 'x fn a; |fn b;'],
 		['x fn a; fn |b;', '[f', 'x fn a; |fn b;'],
 		['x fn a|b; y', 'vafd', 'x | y'],
+		['[W(a|), W(b)]', 'cixC(1)', '[C(1)|, W(b)]'],
+		['[W(a|), W(b)]', 'dax', '[| W(b)]'],
+		['|[W(a), W(b)]', '2]x', '[W(a), |W(b)]'],
+		['[W(a), W(b|)]', '[x', '[W(a), |W(b)]'],
 	])('%j + %j → %j', (start, keys, expected) => {
 		expect(vim(start, keys, { structural: provider })).toBe(expected);
 	});

@@ -43,8 +43,8 @@ const SIMPLE_MOTIONS = new Set([
 	'<Down>', '<Home>', '<End>',
 ]);
 const G_MOTIONS = new Set(['g', 'e', 'E', '_', 'j', 'k', '0', '$']);
-const BRACKET_MOTIONS = new Set(['f', 'c', 'a']);
-const OBJECTS = new Set(['w', 'W', 'p', '(', ')', 'b', '{', '}', 'B', '[', ']', '<', '>', '"', "'", '`', 'f', 'c', 'a']);
+const BRACKET_MOTIONS = new Set(['f', 'c', 'a', 'x']);
+const OBJECTS = new Set(['w', 'W', 'p', '(', ')', 'b', '{', '}', 'B', '[', ']', '<', '>', '"', "'", '`', 'f', 'c', 'a', 'x']);
 
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
 const G_OPERATORS = new Set(['~', 'u', 'U']);

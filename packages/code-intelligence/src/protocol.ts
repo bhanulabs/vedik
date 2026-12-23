@@ -1,4 +1,4 @@
-import type { IndexStatus, SearchResult } from './types.js';
+import type { FileProvider, IndexStatus, ProviderUsages, SearchResult } from './types.js';
 import type { Priority, SearchOptions } from './indexer.js';
 
 export interface IndexHostInit {
@@ -22,6 +22,8 @@ export interface IndexMethods {
 	prioritize(paths: readonly string[]): void;
 	rescan(): void;
 	dependencies(path: string): { imports: { specifier: string; kind: string; resolved: string | null; line: number }[]; importedBy: { path: string; line: number }[] };
+	providerUsages(name: string): ProviderUsages;
+	fileProviders(path: string): FileProvider[];
 }
 
 export type IndexMethod = keyof IndexMethods;

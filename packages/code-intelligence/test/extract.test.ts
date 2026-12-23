@@ -15,6 +15,7 @@ async function facts(language: string, text: string) {
 		return {
 			symbols: f.symbols.map((s) => `${s.kind} ${s.container ? s.container + '.' : ''}${s.name}${s.exported ? '' : ' (private)'} @${s.line}:${s.column}`),
 			dependencies: f.dependencies.map((d) => `${d.kind} ${d.specifier}`),
+			...(f.references.length > 0 ? { references: f.references.map((r) => `${r.kind} ${r.name} @${r.line}:${r.column}`) } : {}),
 		};
 	} finally {
 		doc.dispose();
@@ -76,6 +77,52 @@ void main() {}
 			],
 			dependencies: ['import package:flutter/material.dart', 'import ../data/api.dart', 'export src/a.dart', 'part user.g.dart'],
 		});
+	});
+
+	it('indexes Riverpod providers, generated providers and their uses', async () => {
+		const text = `final counterProvider = StateProvider<int>((ref) => 0);
+final userProvider = FutureProvider.autoDispose.family<User, int>((ref, id) => fetch(id));
+const settingsProvider = SettingsProvider._();
+final notAProvider = compute(1);
+
+@riverpod
+Future<User> currentUser(Ref ref) async => fetch();
+
+@Riverpod(keepAlive: true)
+class Counter extends _$Counter {
+  @override
+  int build() => ref.watch(counterProvider);
+}
+
+void f(WidgetRef ref) {
+  final v = ref.watch(counterProvider);
+  ref.read(userProvider(3).notifier).go();
+  ref.listen(currentUserProvider, (a, b) {});
+  ref.invalidate(counterProvider);
+  ref.read(notAProvidr);
+}
+final legacyProvider = AutoDisposeFutureProvider<String>.internal(currentUser);
+`;
+		const f = await facts('dart', text);
+		expect(f.symbols.filter((s) => !s.startsWith('method') && !s.startsWith('variable v'))).toEqual([
+			'provider counterProvider @0:6',
+			'provider userProvider @1:6',
+			'provider settingsProvider @2:6',
+			'variable notAProvider @3:6',
+			'function currentUser @6:13',
+			'provider currentUserProvider @6:13',
+			'provider counterProvider @9:6',
+			'class Counter @9:6',
+			'function f @14:5',
+			'provider legacyProvider @21:6',
+		]);
+		expect(f.references).toEqual([
+			'watch counterProvider @11:27',
+			'watch counterProvider @15:22',
+			'read userProvider @16:11',
+			'listen currentUserProvider @17:13',
+			'invalidate counterProvider @18:17',
+		]);
 	});
 });
 

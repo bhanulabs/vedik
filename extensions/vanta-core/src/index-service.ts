@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { IndexClient, type IndexStatus, type SymbolHit, type SymbolKind } from '@vanta/code-intelligence';
+import { IndexClient, type FileProvider, type IndexStatus, type ProviderUsages, type SymbolHit, type SymbolKind } from '@vanta/code-intelligence';
 
 const SYMBOL_ICONS: Record<SymbolKind, string> = {
 	class: 'symbol-class',
@@ -20,6 +20,7 @@ const SYMBOL_ICONS: Record<SymbolKind, string> = {
 	field: 'symbol-field',
 	variable: 'symbol-variable',
 	constant: 'symbol-constant',
+	provider: 'radio-tower',
 };
 
 /** Debounce window for file events: saves and git checkouts arrive in bursts. */
@@ -38,6 +39,9 @@ export class IndexService implements vscode.Disposable {
 	readonly #deleted = new Set<string>();
 	#flushTimer: NodeJS.Timeout | undefined;
 	#restarts = 0;
+	readonly #updated = new vscode.EventEmitter<void>();
+	/** Fires when the index settles (idle) after changes, so views built on it can refresh. */
+	readonly onDidUpdate = this.#updated.event;
 
 	constructor(
 		private readonly context: vscode.ExtensionContext,
@@ -50,6 +54,7 @@ export class IndexService implements vscode.Disposable {
 		const watcher = vscode.workspace.createFileSystemWatcher('**/*');
 		this.#disposables.push(
 			this.#statusItem,
+			this.#updated,
 			watcher,
 			watcher.onDidCreate((uri) => this.#queue(uri, 'changed')),
 			watcher.onDidChange((uri) => this.#queue(uri, 'changed')),
@@ -140,8 +145,23 @@ export class IndexService implements vscode.Disposable {
 		await picked?.run?.();
 	}
 
+	/** A Riverpod provider's declarations and uses; undefined while the index isn't running. */
+	async providerUsages(name: string): Promise<ProviderUsages | undefined> {
+		const client = this.#client;
+		if (!client) return undefined;
+		await client.ready;
+		return client.call('providerUsages', name);
+	}
+
+	/** Providers declared in a file, with project-wide use counts. */
+	async fileProviders(file: string): Promise<FileProvider[]> {
+		return (await this.#client?.call('fileProviders', file).catch(() => undefined)) ?? [];
+	}
+
 	#onStatus(status: IndexStatus): void {
+		const settled = status.state === 'idle' && this.#status?.state !== 'idle';
 		this.#status = status;
+		if (settled) this.#updated.fire();
 		if (status.state === 'idle') {
 			this.#statusItem.text = '$(database)';
 			this.#statusItem.tooltip = `Project index: ${status.files.toLocaleString()} files, ${status.symbols.toLocaleString()} symbols`;

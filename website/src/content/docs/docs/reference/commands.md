@@ -29,9 +29,11 @@ config with `editor.commands.execute(id)`.
 | `vanta.flutter.createLaunchConfigs` | Flutter: Create Run Configurations | Write `.vscode/launch.json` (debug/profile/release per project) |
 | `vanta.flutter.buildRunner` / `vanta.flutter.buildRunnerWatch` | Flutter: build_runner build / watch | Runs in the active project |
 | `vanta.flutter.analyze` | Flutter: Analyze | `flutter analyze` in the active project |
-| `vanta.flutter.wrap`, `wrapColumn`, `wrapRow`, `wrapPadding`, `wrapCenter`, `wrapBuilder` | Flutter: Wrap with … | Analysis server assist at the cursor |
-| `vanta.flutter.removeWidget`, `moveWidgetUp`, `moveWidgetDown`, `convertToStateful` | Flutter: Remove / Move / Convert widget | Analysis server assist at the cursor |
+| `vanta.flutter.wrap`, `wrapColumn`, `wrapRow`, `wrapPadding`, `wrapCenter`, `wrapBuilder` | Flutter: Wrap with … | Analysis server assist on the widget around the cursor |
+| `vanta.flutter.removeWidget`, `moveWidgetUp`, `moveWidgetDown`, `convertToStateful` | Flutter: Remove / Move / Convert widget | Analysis server assist on the widget around the cursor |
 | `vanta.flutter.widgetActions` | Flutter: Widget Actions… | All Flutter assists at the cursor |
+| `vanta.flutter.selectWidget` | Flutter: Select Widget | Select the widget around the cursor; again for the enclosing one |
+| `vanta.flutter.providerUsages` | Flutter: Find Provider Usages | A Riverpod provider's declarations and `ref.*` uses. Argument: provider name (default: at the cursor) |
 | `vanta.flutter.installExtension` | Flutter: Install Dart-Code Extension | Install `Dart-Code.flutter` from Open VSX |
 | `vanta.vim.toggle` | Toggle Vim Mode | Turn [Vim mode](/docs/editing/hybrid-editing/) on or off (setting `vanta.vim.enabled`) |
 | `vanta.hello` | Hello from Vanta | Installation check |

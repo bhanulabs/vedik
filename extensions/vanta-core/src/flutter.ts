@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { KeymapDefinition } from '@vanta/editor-api';
 import type { KeymapEngine } from '@vanta/editor-core';
+import type { SyntaxService } from './syntax.js';
 
 /** Dart-Code (Open VSX). `Dart-Code.flutter` depends on `Dart-Code.dart-code`, so installing it brings both. */
 export const DART_CODE_FLUTTER = 'Dart-Code.flutter';
@@ -54,6 +55,8 @@ export const FLUTTER_KEYMAP: KeymapDefinition = {
 		'<leader> m w j': 'vanta.flutter.moveWidgetDown',
 		'<leader> m w s': 'vanta.flutter.convertToStateful',
 		'<leader> m w a': 'vanta.flutter.widgetActions',
+		'<leader> m w v': 'vanta.flutter.selectWidget',
+		'<leader> m u': 'vanta.flutter.providerUsages',
 	},
 };
 
@@ -155,6 +158,7 @@ export class FlutterService implements vscode.Disposable {
 		private readonly context: vscode.ExtensionContext,
 		private readonly keymaps: KeymapEngine,
 		private readonly output: vscode.LogOutputChannel,
+		private readonly syntax?: SyntaxService,
 	) {
 		const watcher = vscode.workspace.createFileSystemWatcher('**/pubspec.yaml');
 		const redetect = () => void this.detect();
@@ -376,7 +380,51 @@ export class FlutterService implements vscode.Disposable {
 	/** Apply a Flutter assist from the Dart analysis server at the cursor (e.g. wrap with Column). */
 	async widgetAction(kind: string, apply: 'first' | 'never' = 'first'): Promise<void> {
 		if (!(await this.requireDartCode())) return;
+		// The analysis server's assists act on the widget whose constructor is at the cursor. Put the
+		// cursor there first, so "wrap" and "remove" act on the same widget `ix` selects.
+		if (/^refactor\.flutter\.(wrap|removeWidget|move)/.test(kind)) {
+			await this.#moveToWidget();
+		}
 		await vscode.commands.executeCommand('editor.action.codeAction', { kind, apply });
+	}
+
+	/** The widget around an offset (the `ix` text object), via the syntax engine. */
+	async widgetRange(document: vscode.TextDocument, offset: number): Promise<vscode.Range | undefined> {
+		if (!this.syntax || document.languageId !== 'dart') return undefined;
+		const doc = await this.syntax.get(document);
+		const range = doc?.textObject('widget', true, offset);
+		return range && new vscode.Range(document.positionAt(range.start), document.positionAt(range.end));
+	}
+
+	/** Select the widget around the cursor; again to grow to the widget around that one. */
+	async selectWidget(): Promise<void> {
+		const editor = vscode.window.activeTextEditor;
+		if (!editor) return;
+		const document = editor.document;
+		let range = await this.widgetRange(document, document.offsetAt(editor.selection.active));
+		if (range && !editor.selection.isEmpty && editor.selection.contains(range)) {
+			// The widget is already selected: the enclosing one contains the character before it.
+			const before = document.offsetAt(editor.selection.start) - 1;
+			const parent = before >= 0 ? await this.widgetRange(document, before) : undefined;
+			range = parent?.contains(editor.selection) ? parent : undefined;
+		}
+		if (!range) {
+			vscode.window.setStatusBarMessage('No widget at the cursor', 2000);
+			return;
+		}
+		editor.selection = new vscode.Selection(range.start, range.end);
+		editor.revealRange(range);
+	}
+
+	async #moveToWidget(): Promise<void> {
+		const editor = vscode.window.activeTextEditor;
+		if (!editor || !editor.selection.isEmpty) return;
+		const range = await this.widgetRange(editor.document, editor.document.offsetAt(editor.selection.active));
+		if (!range) return;
+		// `const Text(…)`: the assists want the type name, not the keyword.
+		const head = /^(?:const|new)\s+/.exec(editor.document.getText(new vscode.Range(range.start, range.start.translate(0, 8))));
+		const position = range.start.translate(0, head?.[0].length ?? 0);
+		editor.selection = new vscode.Selection(position, position);
 	}
 
 	/** Pick from every action the preset offers. */

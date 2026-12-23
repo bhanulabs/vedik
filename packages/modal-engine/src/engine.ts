@@ -97,7 +97,7 @@ const CHANGE_COMMANDS = new Set([
 	'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', 'gJ', 'r', '~', 'i', 'a', 'I', 'A', 'o', 'O', '<C-a>',
 	'<C-x>', '&', 'gp', 'gP', '<Del>',
 ]);
-const STRUCTURAL: Record<string, StructuralKind> = { f: 'function', c: 'class', a: 'argument' };
+const STRUCTURAL: Record<string, StructuralKind> = { f: 'function', c: 'class', a: 'argument', x: 'widget' };
 const BRACKET_OPEN: Record<string, string> = {
 	'(': '(', ')': '(', b: '(', '{': '{', '}': '{', B: '{', '[': '[', ']': '[', '<': '<', '>': '<',
 };
@@ -975,7 +975,9 @@ export class VimEngine {
 			case ']c':
 			case '[c':
 			case ']a':
-			case '[a': {
+			case '[a':
+			case ']x':
+			case '[x': {
 				const kind = STRUCTURAL[spec.name[1]!]!;
 				const direction = spec.name[0] === ']' ? 1 : -1;
 				let p: number | undefined = from;
@@ -1026,6 +1028,7 @@ export class VimEngine {
 			case 'f':
 			case 'c':
 			case 'a':
+			case 'x':
 				return this.#structural?.textObject(STRUCTURAL[spec.name]!, !spec.around, m.text, pos);
 		}
 		const open = BRACKET_OPEN[spec.name];

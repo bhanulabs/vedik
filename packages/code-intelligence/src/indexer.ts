@@ -6,8 +6,20 @@ import { canExtract } from './extract.js';
 import { fuzzyMatch, fuzzyMatchPath, isSubsequence } from './fuzzy.js';
 import { pubspecName, resolveDependency, type ResolveContext } from './resolve.js';
 import { InlineParser, WorkerParser, type Parser } from './parse-pool.js';
-import { IndexStore, initialsOf } from './store.js';
-import type { ExtractedDependency, ExtractedSymbol, FileHit, IndexStatus, SearchResult, SymbolHit, SymbolKind } from './types.js';
+import { IndexStore, initialsOf, type RefRow } from './store.js';
+import type {
+	ExtractedDependency,
+	ExtractedReference,
+	ExtractedSymbol,
+	FileHit,
+	FileProvider,
+	IndexStatus,
+	Location,
+	ProviderUsages,
+	SearchResult,
+	SymbolHit,
+	SymbolKind,
+} from './types.js';
 
 export interface IndexerOptions {
 	readonly dbPath: string;
@@ -47,6 +59,7 @@ const KIND_BOOST: Partial<Record<SymbolKind, number>> = {
 	enumMember: -1,
 	field: -1,
 	variable: -1,
+	provider: 2,
 };
 
 const BATCH = 64;
@@ -59,7 +72,12 @@ interface ParsedFile {
 	readonly hash: string;
 	readonly symbols: ExtractedSymbol[];
 	readonly dependencies: (ExtractedDependency & { resolved: string | undefined })[];
+	readonly references: ExtractedReference[];
 	readonly error: boolean;
+}
+
+function toLocation(r: RefRow): Location {
+	return { path: r.path, relativePath: r.relPath, line: r.line, column: r.col, generated: r.generated === 1 };
 }
 
 /**
@@ -274,7 +292,7 @@ export class Indexer {
 			buffer = [];
 			this.#store.transaction(() => {
 				for (const r of results) {
-					this.#store.replaceFacts(r.fileId, r.path, r.hash, r.symbols, r.dependencies, r.error);
+					this.#store.replaceFacts(r.fileId, r.path, r.hash, r.symbols, r.dependencies, r.references, r.error);
 				}
 			});
 			this.#emitStatus(false);
@@ -321,7 +339,7 @@ export class Indexer {
 		if (outcome.status !== 'parsed' || this.#disposed) return undefined;
 		const ctx: ResolveContext = { files: this.#fileSet(), root: info.root, dartPackages: this.#dartPackages };
 		const dependencies = outcome.dependencies.map((d) => ({ ...d, resolved: resolveDependency(ctx, language, path, d) }));
-		return { fileId: file.id, path, hash: outcome.hash, symbols: outcome.symbols, dependencies, error: outcome.error };
+		return { fileId: file.id, path, hash: outcome.hash, symbols: outcome.symbols, dependencies, references: outcome.references, error: outcome.error };
 	}
 
 	#fileSetCache: { size: number; set: Set<string> } | undefined;
@@ -413,5 +431,24 @@ export class Indexer {
 	dependencies(path: string): { imports: ReturnType<IndexStore['dependenciesOf']>; importedBy: ReturnType<IndexStore['dependentsOf']> } {
 		const p = normalize(path);
 		return { imports: this.#store.dependenciesOf(p), importedBy: this.#store.dependentsOf(p) };
+	}
+
+	/** Where a Riverpod provider is declared, and every `ref.watch/read/listen/…` of it. */
+	providerUsages(name: string): ProviderUsages {
+		return {
+			name,
+			definitions: this.#store.definitions(name, 'provider').map(toLocation),
+			usages: this.#store.referencesTo(name).map((r) => ({ ...toLocation(r), kind: r.kind })),
+		};
+	}
+
+	/** Providers declared in a file (generated `@riverpod` ones included), with project-wide use counts. */
+	fileProviders(path: string): FileProvider[] {
+		return this.#store.symbolsInFile(normalize(path), 'provider').map((s) => ({
+			name: s.name,
+			line: s.line,
+			column: s.col,
+			counts: Object.fromEntries(this.#store.referenceCounts(s.name).map((c) => [c.kind, Number(c.n)])),
+		}));
 	}
 }

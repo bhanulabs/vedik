@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import type { ExtractedDependency, ExtractedSymbol, SymbolKind } from './types.js';
+import type { ExtractedDependency, ExtractedReference, ExtractedSymbol, ReferenceKind, SymbolKind } from './types.js';
 
-export const SCHEMA_VERSION = 1;
+/** Bump on any schema or extraction change: an index with another version is rebuilt from scratch. */
+export const SCHEMA_VERSION = 2;
 
 /** Search structures; dropped during a bulk load and rebuilt once at the end (4x faster cold index). */
 const SEARCH_STRUCTURES = `
@@ -59,6 +60,16 @@ CREATE TABLE IF NOT EXISTS dependencies (
 );
 CREATE INDEX IF NOT EXISTS dependencies_file ON dependencies(file_id);
 CREATE INDEX IF NOT EXISTS dependencies_resolved ON dependencies(resolved_path);
+CREATE TABLE IF NOT EXISTS refs (
+	id INTEGER PRIMARY KEY,
+	file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+	name TEXT NOT NULL,
+	kind TEXT NOT NULL,
+	line INTEGER NOT NULL,
+	col INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS refs_name ON refs(name);
+CREATE INDEX IF NOT EXISTS refs_file ON refs(file_id);
 `;
 
 export interface StoredFile {
@@ -76,6 +87,14 @@ export interface SymbolRow {
 	readonly name: string;
 	readonly kind: SymbolKind;
 	readonly container: string | null;
+	readonly line: number;
+	readonly col: number;
+	readonly path: string;
+	readonly relPath: string;
+	readonly generated: number;
+}
+
+export interface RefRow {
 	readonly line: number;
 	readonly col: number;
 	readonly path: string;
@@ -104,7 +123,7 @@ export class IndexStore {
 		this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY; PRAGMA cache_size = -65536;');
 		const version = this.#versionOf();
 		if (version !== undefined && version !== SCHEMA_VERSION) {
-			this.#db.exec('DROP TABLE IF EXISTS symbols_fts; DROP TABLE IF EXISTS dependencies; DROP TABLE IF EXISTS symbols; DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS project_roots; DROP TABLE IF EXISTS index_metadata;');
+			this.#db.exec('DROP TABLE IF EXISTS symbols_fts; DROP TABLE IF EXISTS refs; DROP TABLE IF EXISTS dependencies; DROP TABLE IF EXISTS symbols; DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS project_roots; DROP TABLE IF EXISTS index_metadata;');
 		}
 		this.#db.exec(SCHEMA);
 		this.setMeta('schema_version', String(SCHEMA_VERSION));
@@ -247,10 +266,16 @@ export class IndexStore {
 		hash: string,
 		symbols: readonly ExtractedSymbol[],
 		dependencies: readonly (ExtractedDependency & { resolved?: string | undefined })[],
+		references: readonly ExtractedReference[],
 		parseError: boolean,
 	): void {
 		this.#stmt("DELETE FROM symbols WHERE file_id = ? AND source = 'syntax'").run(fileId);
 		this.#stmt('DELETE FROM dependencies WHERE file_id = ?').run(fileId);
+		this.#stmt('DELETE FROM refs WHERE file_id = ?').run(fileId);
+		const insertRef = this.#stmt('INSERT INTO refs(file_id, name, kind, line, col) VALUES (?, ?, ?, ?, ?)');
+		for (const r of references) {
+			insertRef.run(fileId, r.name, r.kind, r.line, r.column);
+		}
 		const insertSymbol = this.#stmt(
 			'INSERT INTO symbols(file_id, stable_id, name, kind, container, start, end, line, col, exported, initials) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
 		);
@@ -317,6 +342,32 @@ export class IndexStore {
 		return this.#stmt(
 			'SELECT d.specifier, d.kind, d.resolved_path AS resolved, d.line FROM dependencies d JOIN files f ON f.id = d.file_id WHERE f.path = ? ORDER BY d.line',
 		).all(path) as { specifier: string; kind: string; resolved: string | null; line: number }[];
+	}
+
+	/** Declarations of a symbol by exact name and kind. */
+	definitions(name: string, kind: SymbolKind): RefRow[] {
+		return this.#stmt(
+			'SELECT s.line, s.col, f.path, f.rel_path AS relPath, f.generated FROM symbols s JOIN files f ON f.id = s.file_id WHERE s.name = ? AND s.kind = ? ORDER BY f.generated, f.rel_path',
+		).all(name, kind) as unknown as RefRow[];
+	}
+
+	/** Uses of a name recorded by the structural pass. */
+	referencesTo(name: string): (RefRow & { kind: ReferenceKind })[] {
+		return this.#stmt(
+			'SELECT r.kind, r.line, r.col, f.path, f.rel_path AS relPath, f.generated FROM refs r JOIN files f ON f.id = r.file_id WHERE r.name = ? ORDER BY f.generated, f.rel_path, r.line',
+		).all(name) as unknown as (RefRow & { kind: ReferenceKind })[];
+	}
+
+	/** Symbols of one kind declared in a file. */
+	symbolsInFile(path: string, kind: SymbolKind): { name: string; line: number; col: number }[] {
+		return this.#stmt(
+			'SELECT s.name, s.line, s.col FROM symbols s JOIN files f ON f.id = s.file_id WHERE f.path = ? AND s.kind = ? ORDER BY s.line',
+		).all(path, kind) as { name: string; line: number; col: number }[];
+	}
+
+	/** How often each kind of use occurs for a name. */
+	referenceCounts(name: string): { kind: ReferenceKind; n: number }[] {
+		return this.#stmt('SELECT kind, count(*) AS n FROM refs WHERE name = ? GROUP BY kind').all(name) as { kind: ReferenceKind; n: number }[];
 	}
 
 	dependentsOf(path: string): { path: string; line: number }[] {

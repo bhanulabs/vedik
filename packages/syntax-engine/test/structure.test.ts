@@ -181,3 +181,77 @@ def main():
 		expect(await jumps('python', PY, 'function')).toEqual(['@cached', 'def main():']);
 	});
 });
+
+describe('Flutter widgets (Dart)', () => {
+	const UI = `class Home extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Hi')),
+      body: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          children: [
+            Text('a'),
+            ElevatedButton(onPressed: () {}, child: Text('b')),
+            ListView.builder(itemBuilder: (c, i) => Tile(i)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+final style = TextStyle(fontSize: 12);
+`;
+	const widget = (needle: string, inner: boolean) => object('dart', UI, needle, 'widget', inner);
+
+	it('ix selects the widget under the cursor', async () => {
+		expect(await widget("'a'", true)).toEqual({ text: "Text('a')", linewise: false });
+		expect(await widget("'b'", true)).toEqual({ text: "Text('b')", linewise: false });
+		expect(await widget("'Hi'", true)).toEqual({ text: "const Text('Hi')", linewise: false });
+		expect(await widget('Tile', true)).toEqual({ text: 'Tile(i)', linewise: false });
+	});
+
+	it('ix skips non-widget arguments: inside EdgeInsets it selects the Padding', async () => {
+		const r = await widget('all(8)', true);
+		expect(r?.text.startsWith('Padding(\n        padding:')).toBe(true);
+		expect(r?.text.endsWith('      )')).toBe(true);
+	});
+
+	it('ix from inside the arguments selects the enclosing widget', async () => {
+		expect((await widget('onPressed', true))?.text).toBe("ElevatedButton(onPressed: () {}, child: Text('b'))");
+		expect((await widget('itemBuilder', true))?.text).toBe('ListView.builder(itemBuilder: (c, i) => Tile(i))');
+	});
+
+	it('ax takes the whole lines of a widget alone on its lines, with the comma', async () => {
+		expect(await widget("'a'", false)).toEqual({ text: "            Text('a'),", linewise: true });
+	});
+
+	it('ax takes the trailing comma when the widget shares its line', async () => {
+		expect(await widget("'b'", false)).toEqual({ text: "Text('b')", linewise: false });
+		expect(await widget('Column', false)).toEqual({ text: expect.stringMatching(/^Column\([\s\S]*\),$/), linewise: false });
+	});
+
+	it('falls back to the innermost constructor call outside a widget tree', async () => {
+		expect(await widget('fontSize', true)).toEqual({ text: 'TextStyle(fontSize: 12)', linewise: false });
+	});
+
+	it(']x jumps from widget to widget', async () => {
+		expect(await jumps('dart', UI, 'widget')).toEqual([
+			'Scaffold(',
+			"AppBar(title: const Text('Hi')),",
+			"const Text('Hi')),",
+			'Padding(',
+			'Column(',
+			"Text('a'),",
+			"ElevatedButton(onPressed: () {}, child: Text('b')),",
+			"Text('b')),",
+			'ListView.builder(itemBuilder: (c, i) => Tile(i)),',
+			'Tile(i)),',
+		]);
+	});
+
+	it('no widgets in other languages', async () => {
+		expect(await object('typescript', 'const a = Foo(1);\n', 'Foo', 'widget', true)).toBeUndefined();
+	});
+});

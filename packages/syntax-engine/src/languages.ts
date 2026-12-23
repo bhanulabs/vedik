@@ -1,4 +1,5 @@
 import type { Node } from 'web-tree-sitter';
+import { dartWidgetAt, dartWidgetStarts } from './dart-widgets.js';
 import type { StructureSpec } from './structure.js';
 import type { OffsetRange } from './types.js';
 
@@ -69,6 +70,7 @@ const DART_STRUCTURE: StructureSpec = {
 	classes: new Set(['class_definition', 'mixin_declaration', 'enum_declaration', 'extension_declaration', 'extension_type_declaration']),
 	argumentLists: new Set(['arguments', 'formal_parameter_list', 'optional_formal_parameters', 'type_arguments', 'type_parameters']),
 	splitFunction: dartSplitFunction,
+	widgets: { at: dartWidgetAt, starts: dartWidgetStarts },
 };
 
 const TS_STRUCTURE: StructureSpec = {

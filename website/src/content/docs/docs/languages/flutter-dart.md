@@ -46,6 +46,7 @@ written to your project unless you ask.
 | <kbd>m</kbd> <kbd>b</kbd> … | **+build_runner**: <kbd>b</kbd> build, <kbd>w</kbd> watch | | |
 | <kbd>m</kbd> <kbd>p</kbd> … | **+pub**: <kbd>g</kbd> get, <kbd>u</kbd> upgrade, <kbd>o</kbd> outdated | | |
 | <kbd>m</kbd> <kbd>w</kbd> … | **+widget**: see below | | |
+| <kbd>m</kbd> <kbd>u</kbd> | [Riverpod provider usages](#riverpod) | | |
 
 **Widget refactors from the keyboard.** The Dart analysis server's Flutter assists, at the
 cursor, without opening the light bulb menu:
@@ -58,6 +59,11 @@ cursor, without opening the light bulb menu:
 | <kbd>m</kbd> <kbd>w</kbd> <kbd>k</kbd> / <kbd>j</kbd> | Move widget up / down |
 | <kbd>m</kbd> <kbd>w</kbd> <kbd>s</kbd> | Convert to StatefulWidget |
 | <kbd>m</kbd> <kbd>w</kbd> <kbd>a</kbd> | All Flutter widget actions at the cursor |
+| <kbd>m</kbd> <kbd>w</kbd> <kbd>v</kbd> | Select widget (again: the enclosing widget) |
+
+Wrap, remove and move act on the widget around the cursor, the same one the Vim
+[`ix` text object](/docs/editing/text-objects/#flutter-widgets) selects, so the cursor doesn't
+have to be on the constructor name.
 
 **Run.** <kbd>SPC</kbd> <kbd>m</kbd> <kbd>s</kbd> runs the selected `launch.json` configuration if
 you have one (like <kbd>F5</kbd>), otherwise `lib/main.dart` of the project you're editing on the
@@ -76,6 +82,26 @@ else `flutter` on `PATH`). Reference them in `tasks.json` as `{ "type": "vanta-f
 Turn the preset off with the setting `"vanta.flutter.preset": "off"`. Your own `<leader> m …`
 bindings in config always win over the preset's.
 
+## Riverpod
+
+The [project index](/docs/intelligence/project-index/) understands Riverpod providers:
+
+- **Providers are symbols.** `final cartProvider = StateProvider<int>(…)` and every other
+  `…Provider` declaration, plus the providers `riverpod_generator` creates from `@riverpod`
+  functions and classes: `@riverpod Future<User> currentUser(…)` is indexed as
+  `currentUserProvider`, pointing at your function rather than at `*.g.dart`.
+  [Search Everywhere](/docs/intelligence/search-everywhere/) finds them (`#cartProv`).
+- **Uses are indexed.** Every `ref.watch`, `ref.read`, `ref.listen`, `ref.invalidate`,
+  `ref.refresh` and `ref.exists` of a provider, including `ref.read(userProvider(3).notifier)`.
+- **CodeLens** above each provider shows how it is used: `1 watch · 2 read`. Click it for the list.
+- **Vanta: Flutter: Find Provider Usages** (<kbd>SPC</kbd> <kbd>m</kbd> <kbd>u</kbd>) lists a
+  provider's declarations and uses, previewing each as you move through them. Run it on a provider
+  name, or on a `@riverpod` function or class: Dart's own Find References can't get from
+  `currentUser` to the uses of `currentUserProvider`, the index can.
+
+The index is syntactic: it matches names, so two providers with the same name in different
+packages share their uses.
+
 ## Vanta extras
 
 | Feature | Status |
@@ -85,11 +111,11 @@ bindings in config always win over the preset's.
 | Flutter workspace preset: leader bindings, run configs, tasks, Dart-Code setup | <span class="status available">Available</span> |
 | Vim structural text objects (`daf`, `cia`, `]f`) on Dart code | <span class="status available">Available</span> |
 | Wrap/unwrap/move widget from the keyboard | <span class="status available">Available</span> |
-| Widget text object for Vim | <span class="status planned">Planned · M3</span> |
+| Widget text object for Vim (`dax`, `cix`, `]x`) and Select Widget | <span class="status available">Available</span> |
 | Indexing of classes, mixins, extensions, providers; `package:` imports resolved via `pubspec.yaml`; `part`/`part of`, exports | <span class="status available">Available</span> |
 | Indexing of pub dependencies outside the workspace | <span class="status planned">Planned · M3</span> |
 | Generated files (`*.g.dart`, `*.freezed.dart`) linked to their sources | <span class="status planned">Planned · M3</span> |
-| Riverpod providers indexed: definition → every `ref.watch`/`ref.read` | <span class="status planned">Planned · M3</span> |
+| Riverpod providers indexed: definition (including `@riverpod`) → every `ref.watch`/`ref.read`/`ref.listen` | <span class="status available">Available</span> |
 | `go_router` routes as navigable symbols | <span class="status planned">Planned · M3</span> |
 | Debugging from `vanta.config.ts` configurations | <span class="status planned">Planned · M4</span> |
 

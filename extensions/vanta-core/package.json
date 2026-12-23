@@ -148,6 +148,16 @@
 				"category": "Vanta"
 			},
 			{
+				"command": "vanta.flutter.providerUsages",
+				"title": "Flutter: Find Provider Usages",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.flutter.selectWidget",
+				"title": "Flutter: Select Widget",
+				"category": "Vanta"
+			},
+			{
 				"command": "vanta.flutter.widgetActions",
 				"title": "Flutter: Widget Actions…",
 				"category": "Vanta",

@@ -76,6 +76,28 @@ describe('Indexer', () => {
 		expect(names('vendored')).toEqual([]);
 	});
 
+	it('finds Riverpod providers and their uses, updating when a file changes', async () => {
+		write('lib/state.dart', "@riverpod\nFuture<User> currentUser(Ref ref) async => User('');\nfinal cartProvider = StateProvider<int>((ref) => 0);\n");
+		const home = write('lib/home.dart', 'void f(WidgetRef ref) {\n  ref.watch(currentUserProvider);\n  ref.read(cartProvider.notifier).state++;\n}\n');
+		const ix = await indexer();
+		await ix.fullScan();
+		const brief = (name: string) => {
+			const u = ix.providerUsages(name);
+			return { definitions: u.definitions.map((d) => `${d.relativePath}:${d.line}`), usages: u.usages.map((d) => `${d.kind} ${d.relativePath}:${d.line}`) };
+		};
+		expect(brief('currentUserProvider')).toEqual({ definitions: ['lib/state.dart:1'], usages: ['watch lib/home.dart:1'] });
+		expect(ix.fileProviders(join(root, 'lib', 'state.dart'))).toEqual([
+			{ name: 'currentUserProvider', line: 1, column: 13, counts: { watch: 1 } },
+			{ name: 'cartProvider', line: 2, column: 6, counts: { read: 1 } },
+		]);
+		expect(ix.search('cartProv', { files: false }).symbols[0]).toMatchObject({ name: 'cartProvider', symbolKind: 'provider' });
+
+		writeFileSync(home, 'void f(WidgetRef ref) {\n  ref.watch(cartProvider);\n  ref.listen(cartProvider, (a, b) {});\n}\n');
+		await ix.fileChanged(home);
+		expect(brief('cartProvider').usages).toEqual(['watch lib/home.dart:1', 'listen lib/home.dart:2']);
+		expect(brief('currentUserProvider').usages).toEqual([]);
+	});
+
 	it('ranks generated code below hand-written code', async () => {
 		const ix = await indexer();
 		await ix.fullScan();
@@ -163,7 +185,7 @@ describe('IndexStore bulk mode', () => {
 		const rootId = store.setRoots([root]).get(root)!;
 		store.beginBulk();
 		const fileId = store.upsertFile({ path: join(root, 'a.ts'), rootId, relPath: 'a.ts', language: 'typescript', size: 1, mtime: 1, generated: false });
-		store.replaceFacts(fileId, join(root, 'a.ts'), 'h', [{ name: 'createOrderService', kind: 'function', container: undefined, start: 0, end: 1, line: 0, column: 0, exported: true }], [], false);
+		store.replaceFacts(fileId, join(root, 'a.ts'), 'h', [{ name: 'createOrderService', kind: 'function', container: undefined, start: 0, end: 1, line: 0, column: 0, exported: true }], [], [], false);
 		expect(store.inBulk).toBe(true);
 		expect(store.symbolCandidates('OrderServ', 10)).toEqual([]); // no substring index while loading
 		store.close(); // "crash" before endBulk

@@ -19,7 +19,7 @@ export interface Range {
 	readonly linewise?: boolean;
 }
 
-export type StructuralKind = 'function' | 'class' | 'argument';
+export type StructuralKind = 'function' | 'class' | 'argument' | 'widget';
 
 /** Supplies syntax-aware ranges (Tree-sitter in Vanta). */
 export interface StructuralProvider {

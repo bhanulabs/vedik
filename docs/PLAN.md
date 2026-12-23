@@ -263,11 +263,11 @@ Flutter daemon (devices, emulators) and the Dart Debug Adapter (DAP).
 - **Vanta adds on top** (no fork of Dart-Code):
   - Its commands and debug sessions exposed as Vanta commands, so they can be bound to the leader
     key and called from config, plugins and Claude (`SPC f r` hot reload, `SPC f d` select device).
-  - Dart/Flutter tree-sitter text objects: widget (`aw/iw`), build method, named argument.
-    "Wrap/unwrap widget" works as a structural operation.
+  - Dart/Flutter tree-sitter text objects: widget (`ax/ix`, `]x/[x`; `aw/iw` stay Vim's word),
+    build method, named argument. "Wrap/unwrap widget" acts on the same widget. ✓ widget, wrap.
   - Indexer adapter: pubspec packages, `part`/`part of`, exports, generated `*.g.dart` and
     `*.freezed.dart` linked to their sources, **Riverpod providers** (definition → `ref.watch/read`
-    usages) and `go_router` routes as indexed symbols.
+    usages ✓) and `go_router` routes as indexed symbols.
   - A Flutter workspace preset in `vanta.config.ts`: layout, keymaps, run configs, `flutter test` tasks.
 - **Acceptance test (M2):** create, run, hot-reload, debug and test a Flutter app in Vanta with no
   steps that differ from VS Code.
