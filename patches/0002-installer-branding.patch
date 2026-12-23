@@ -1,0 +1,185 @@
+diff --git a/build/win32/code.iss b/build/win32/code.iss
+index 40b35aea..2d2d9d04 100644
+--- a/build/win32/code.iss
++++ b/build/win32/code.iss
+@@ -8,10 +8,10 @@
+ AppId={#AppId}
+ AppName={#NameLong}
+ AppVerName={#NameVersion}
+-AppPublisher=Microsoft Corporation
+-AppPublisherURL=https://code.visualstudio.com/
+-AppSupportURL=https://code.visualstudio.com/
+-AppUpdatesURL=https://code.visualstudio.com/
++AppPublisher=Vanta contributors
++AppPublisherURL=https://github.com/vanta-editor/vanta
++AppSupportURL=https://github.com/vanta-editor/vanta/issues
++AppUpdatesURL=https://github.com/vanta-editor/vanta/releases
+ DefaultGroupName={#NameLong}
+ AllowNoIcons=yes
+ OutputDir={#OutputDir}
+@@ -1390,7 +1390,7 @@ begin
+ 
+   #if "user" == InstallTarget
+     if not WizardSilent() and IsAdmin() then begin
+-      if MsgBox('This User Installer is not meant to be run as an Administrator. If you would like to install VS Code for all users in this system, download the System Installer instead from https://code.visualstudio.com. Are you sure you want to continue?', mbError, MB_OKCANCEL) = IDCANCEL then begin
++      if MsgBox('This User Installer is not meant to be run as an Administrator. If you would like to install {#NameLong} for all users in this system, use the System Installer instead. Are you sure you want to continue?', mbError, MB_OKCANCEL) = IDCANCEL then begin
+         Result := False;
+       end;
+     end;
+diff --git a/build/win32/i18n/messages.de.isl b/build/win32/i18n/messages.de.isl
+index 3a3c7fa6..9af2a8f2 100644
+--- a/build/win32/i18n/messages.de.isl
++++ b/build/win32/i18n/messages.de.isl
+@@ -7,4 +7,4 @@ RunAfter=%1 nach der Installation ausführen
+ Other=Andere:
+ SourceFile=%1-Quelldatei
+ OpenWithCodeContextMenu=Mit %1 öffnen
+-UpdatingVisualStudioCode=Visual Studio Code wird aktualisiert...
+\ No newline at end of file
++UpdatingVisualStudioCode=Vanta wird aktualisiert...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.en.isl b/build/win32/i18n/messages.en.isl
+index e87e4dde..46221459 100644
+--- a/build/win32/i18n/messages.en.isl
++++ b/build/win32/i18n/messages.en.isl
+@@ -14,7 +14,7 @@ RunAfter=Run %1 after installation
+ Other=Other:
+ SourceFile=%1 Source File
+ OpenWithCodeContextMenu=Open w&ith %1
+-UpdatingVisualStudioCode=Updating Visual Studio Code...
++UpdatingVisualStudioCode=Updating Vanta...
+ CopilotCliPageCaption=GitHub Copilot CLI
+ CopilotCliPageDescription=Use GitHub Copilot from any terminal with the copilot command.
+ CopilotCliPrompt=GitHub Copilot CLI isn't installed on this computer. How would you like to set up the copilot command?
+diff --git a/build/win32/i18n/messages.es.isl b/build/win32/i18n/messages.es.isl
+index 7f6f1bd0..36b76d51 100644
+--- a/build/win32/i18n/messages.es.isl
++++ b/build/win32/i18n/messages.es.isl
+@@ -7,4 +7,4 @@ RunAfter=Ejecutar %1 después de la instalación
+ Other=Otros:
+ SourceFile=Archivo de origen %1
+ OpenWithCodeContextMenu=Abrir &con %1
+-UpdatingVisualStudioCode=Actualizando Visual Studio Code...
+\ No newline at end of file
++UpdatingVisualStudioCode=Actualizando Vanta...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.fr.isl b/build/win32/i18n/messages.fr.isl
+index 65ad8f19..fa2a1014 100644
+--- a/build/win32/i18n/messages.fr.isl
++++ b/build/win32/i18n/messages.fr.isl
+@@ -7,4 +7,4 @@ RunAfter=Exécuter %1 après l'installation
+ Other=Autre :
+ SourceFile=Fichier source %1
+ OpenWithCodeContextMenu=Ouvrir avec %1
+-UpdatingVisualStudioCode=Mise à jour de Visual Studio Code...
+\ No newline at end of file
++UpdatingVisualStudioCode=Mise à jour de Vanta...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.hu.isl b/build/win32/i18n/messages.hu.isl
+index 87487f60..ac87a17a 100644
+--- a/build/win32/i18n/messages.hu.isl
++++ b/build/win32/i18n/messages.hu.isl
+@@ -7,4 +7,4 @@ RunAfter=%1 indítása a telepítés után
+ Other=Egyéb:
+ SourceFile=%1 forrásfájl
+ OpenWithCodeContextMenu=Megnyitás a következővel: %1
+-UpdatingVisualStudioCode=A Visual Studio Code frissítése...
+\ No newline at end of file
++UpdatingVisualStudioCode=A Vanta frissítése...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.it.isl b/build/win32/i18n/messages.it.isl
+index ac64aae7..f3f05d5d 100644
+--- a/build/win32/i18n/messages.it.isl
++++ b/build/win32/i18n/messages.it.isl
+@@ -7,4 +7,4 @@ RunAfter=Esegui %1 dopo l'installazione
+ Other=Altro:
+ SourceFile=File di origine %1
+ OpenWithCodeContextMenu=Apri con %1
+-UpdatingVisualStudioCode=Aggiornamento di Visual Studio Code...
+\ No newline at end of file
++UpdatingVisualStudioCode=Aggiornamento di Vanta...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.ja.isl b/build/win32/i18n/messages.ja.isl
+index 76e634fd..f35708fd 100644
+--- a/build/win32/i18n/messages.ja.isl
++++ b/build/win32/i18n/messages.ja.isl
+@@ -7,4 +7,4 @@ RunAfter=インストール後に %1 を実行する
+ Other=その他:
+ SourceFile=%1 ソース ファイル
+ OpenWithCodeContextMenu=%1 で開く
+-UpdatingVisualStudioCode=Visual Studio Code を更新しています...
+\ No newline at end of file
++UpdatingVisualStudioCode=Vanta を更新しています...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.ko.isl b/build/win32/i18n/messages.ko.isl
+index 40abfafa..1f560ce1 100644
+--- a/build/win32/i18n/messages.ko.isl
++++ b/build/win32/i18n/messages.ko.isl
+@@ -7,4 +7,4 @@ RunAfter=설치 후 %1 실행
+ Other=기타:
+ SourceFile=%1 원본 파일
+ OpenWithCodeContextMenu=%1(으)로 열기
+-UpdatingVisualStudioCode=Visual Studio Code 업데이트 중...
+\ No newline at end of file
++UpdatingVisualStudioCode=Vanta 업데이트 중...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.pt-br.isl b/build/win32/i18n/messages.pt-br.isl
+index 08c77290..0330dc91 100644
+--- a/build/win32/i18n/messages.pt-br.isl
++++ b/build/win32/i18n/messages.pt-br.isl
+@@ -7,4 +7,4 @@ RunAfter=Executar %1 após a instalação
+ Other=Outros:
+ SourceFile=Arquivo Fonte %1
+ OpenWithCodeContextMenu=Abrir com %1
+-UpdatingVisualStudioCode=Atualizando o Visual Studio Code...
+\ No newline at end of file
++UpdatingVisualStudioCode=Atualizando o Vanta...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.ru.isl b/build/win32/i18n/messages.ru.isl
+index d4f427a1..8d703369 100644
+--- a/build/win32/i18n/messages.ru.isl
++++ b/build/win32/i18n/messages.ru.isl
+@@ -7,4 +7,4 @@ RunAfter=Запустить %1 после установки
+ Other=Другое:
+ SourceFile=Исходный файл %1
+ OpenWithCodeContextMenu=Открыть с помощью %1
+-UpdatingVisualStudioCode=Обновление Visual Studio Code...
+\ No newline at end of file
++UpdatingVisualStudioCode=Обновление Vanta...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.tr.isl b/build/win32/i18n/messages.tr.isl
+index 7cc65864..7f56e4e7 100644
+--- a/build/win32/i18n/messages.tr.isl
++++ b/build/win32/i18n/messages.tr.isl
+@@ -7,4 +7,4 @@ RunAfter=Kurulumdan sonra %1 uygulamasını çalıştır.
+ Other=Diğer:
+ SourceFile=%1 Kaynak Dosyası
+ OpenWithCodeContextMenu=%1 İle Aç
+-UpdatingVisualStudioCode=Visual Studio Code güncelleniyor...
+\ No newline at end of file
++UpdatingVisualStudioCode=Vanta güncelleniyor...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.zh-cn.isl b/build/win32/i18n/messages.zh-cn.isl
+index 79e9cdbb..1dae726a 100644
+--- a/build/win32/i18n/messages.zh-cn.isl
++++ b/build/win32/i18n/messages.zh-cn.isl
+@@ -7,4 +7,4 @@ RunAfter=安装后运行 %1
+ Other=其他:
+ SourceFile=%1 源文件
+ OpenWithCodeContextMenu=通过 %1 打开
+-UpdatingVisualStudioCode=正在更新 Visual Studio Code...
+\ No newline at end of file
++UpdatingVisualStudioCode=正在更新 Vanta...
+\ No newline at end of file
+diff --git a/build/win32/i18n/messages.zh-tw.isl b/build/win32/i18n/messages.zh-tw.isl
+index d7a95a94..0886a5ae 100644
+--- a/build/win32/i18n/messages.zh-tw.isl
++++ b/build/win32/i18n/messages.zh-tw.isl
+@@ -7,4 +7,4 @@ RunAfter=安裝後執行 %1
+ Other=其他:
+ SourceFile=%1 來源檔案
+ OpenWithCodeContextMenu=以 %1 開啟
+-UpdatingVisualStudioCode=正在更新 Visual Studio Code...
+\ No newline at end of file
++UpdatingVisualStudioCode=正在更新 Vanta...
+\ No newline at end of file

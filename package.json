@@ -13,7 +13,8 @@
 		"product:apply": "node scripts/apply-product.mjs",
 		"product:check": "node scripts/apply-product.mjs --check",
 		"patches:apply": "node scripts/apply-patches.mjs",
-		"test:flutter-acceptance": "node scripts/flutter-acceptance.mjs"
+		"test:flutter-acceptance": "node scripts/flutter-acceptance.mjs",
+		"package:windows": "node scripts/package-windows.mjs"
 	},
 	"devDependencies": {
 		"typescript": "^5.9.0",

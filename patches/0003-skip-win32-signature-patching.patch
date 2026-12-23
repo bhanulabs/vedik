@@ -1,0 +1,15 @@
+diff --git a/build/gulpfile.vscode.ts b/build/gulpfile.vscode.ts
+index e4426991..131fe392 100644
+--- a/build/gulpfile.vscode.ts
++++ b/build/gulpfile.vscode.ts
+@@ -592,7 +592,9 @@ BUILD_TARGETS.forEach(buildTarget => {
+ 			packageTask(platform, arch, sourceFolderName, destinationFolderName, opts),
+ 		];
+ 
+-		if (platform === 'win32') {
++		// Strips and re-stamps signatures of native dependencies for Microsoft's signing pipeline (needs
++		// signtool). Only for Microsoft's builds (quality stable/insider); a fork keeps the originals.
++		if (platform === 'win32' && (product as { quality?: string }).quality) {
+ 			packageTasks.push(patchWin32DependenciesTask(destinationFolderName));
+ 		}
+ 		if (shouldGenerateNodeCompileCache(platform, arch, product)) {

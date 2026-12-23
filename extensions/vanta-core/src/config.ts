@@ -56,7 +56,11 @@ export class ConfigService implements vscode.Disposable {
 
 	#isConfigFile(uri: vscode.Uri): boolean {
 		const rel = path.relative(CONFIG_DIR, uri.fsPath);
-		return !!rel && !rel.startsWith('..') && !path.isAbsolute(rel) && !rel.startsWith(`types${path.sep}`);
+		if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return false;
+		// ~/.vanta is also the app's data folder (product dataFolderName): `argv.json` and installed
+		// `extensions/` live next to the config. Neither is config; nor are the generated `types/`.
+		const top = rel.split(path.sep)[0]!.toLowerCase();
+		return !['types', 'extensions', 'argv.json'].includes(top);
 	}
 
 	/** Watch ~/.vanta. A watcher on a directory that doesn't exist yet never fires, so this is recreated once it does. */

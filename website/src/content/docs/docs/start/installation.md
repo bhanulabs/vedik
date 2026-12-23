@@ -1,12 +1,13 @@
 ---
 title: Installation
-description: Build and run Vanta from source.
+description: Build Vanta from source, run it, and build the Windows installer.
 sidebar:
   order: 2
 ---
 
-There are no installers yet. Vanta is built from source. Signed installers come with the public
-alpha (see the [roadmap](/docs/project/roadmap/)).
+There are no published downloads yet: build Vanta from source, then either run it from the
+checkout or [build the Windows installer](#build-the-windows-installer). Signed installers come
+with the public alpha (see the [roadmap](/docs/project/roadmap/)).
 
 ## Prerequisites (Windows)
 
@@ -43,6 +44,23 @@ pnpm run compile                   # use `pnpm run watch` while developing
 ```
 
 The first Code-OSS compile takes a few minutes. Later builds are incremental with `watch`.
+
+## Build the Windows installer
+
+After the steps above:
+
+```powershell
+pnpm package:windows               # ~20 min; add -- --skip-app to reuse the packaged app
+```
+
+This packages the minified app into `VSCode-win32-x64/` (next to `code-oss/`), adds `vanta-core` to
+it as a built-in extension, and builds the per-user installer
+`dist/installer/VantaUserSetup-x64-<version>.exe` with Inno Setup. `-- --target system` builds the
+all-users installer instead.
+
+The installer isn't code-signed yet, so Windows SmartScreen shows "Windows protected your PC" the
+first time: choose **More info → Run anyway**. The installed app keeps its extensions in
+`~/.vanta/extensions` next to your config, and its settings in `%APPDATA%\Vanta`.
 
 ## Verify
 
