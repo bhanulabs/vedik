@@ -35,6 +35,40 @@ pnpm run compile                     # one-shot build; use `pnpm run watch` whil
 .\scripts\code.bat                   # launch Vanta (dev build)
 ```
 
+## Configuring Vanta
+
+Run **Vanta: Open Config** (or click the ⚙ Vanta status bar item). It creates
+`~/.vanta/config.ts` with typings, so you get completions as you type:
+
+```ts
+import { defineConfig } from 'vanta';
+
+export default defineConfig({
+  leader: 'space',
+  commands: {
+    'user.flutterTest': {
+      title: 'Flutter: run tests',
+      run: (editor) => editor.terminal.run('flutter test', { name: 'Flutter' }),
+    },
+  },
+  keymaps: {
+    leader: { 'u t': 'user.flutterTest', 'u r': 'flutter.hotReload' },
+  },
+  hooks: {
+    afterFileSave: (file, editor) => editor.log(`Saved ${file.path}`),
+  },
+});
+```
+
+- **Saving reloads it instantly.** If it has an error, Vanta keeps running on defaults and
+  points you at the line (recovery mode).
+- The config runs in its own process. It is trusted code, like Emacs' `init.el`.
+- **Leader popup:** `Ctrl+Alt+Space` opens a which-key menu (`f` file, `b` buffer, `w` window,
+  `s` search, `e` syntax, `v` vanta, …). In M2, Vim normal mode reaches it with `Space`.
+- **Structural selection:** in Dart, TypeScript, JavaScript and Python, `Shift+Alt+→` / `←`
+  expand and shrink the selection by syntax node (Tree-sitter), including whole Dart methods.
+- `VANTA_CONFIG_DIR` overrides the config folder.
+
 ## Repository layout
 
 | Path | What |
@@ -44,6 +78,15 @@ pnpm run compile                     # one-shot build; use `pnpm run watch` whil
 | `packages/` | Vanta engines (editor-api, editor-core, modal-engine, …) |
 | `extensions/` | Built-in extensions hosting the engines in the workbench |
 | `docs/` | Plan, ADRs, fork patch list |
+| `website/` | Landing page and user docs (Astro + Starlight) |
+
+## Website
+
+```powershell
+. .\scripts\dev-env.ps1
+pnpm --filter @vanta/website dev     # http://localhost:4321
+pnpm --filter @vanta/website build   # static site in website/dist
+```
 
 ## License
 

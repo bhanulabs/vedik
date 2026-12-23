@@ -1,0 +1,68 @@
+/* Vanta docs theme: near-black surfaces, warm off-white text, amber accent. */
+
+:root {
+	--sl-font: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
+	--sl-font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', monospace;
+}
+
+:root[data-theme='dark'] {
+	--sl-color-accent-low: #3a2a0d;
+	--sl-color-accent: #ffb547;
+	--sl-color-accent-high: #ffe2b0;
+	--sl-color-white: #f2efe8;
+	--sl-color-gray-1: #e9e6df;
+	--sl-color-gray-2: #c4c1ba;
+	--sl-color-gray-3: #8e8c87;
+	--sl-color-gray-4: #55544f;
+	--sl-color-gray-5: #2b2b29;
+	--sl-color-gray-6: #17181b;
+	--sl-color-black: #0b0c0f;
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #ffe9c4;
+	--sl-color-accent: #a35f00;
+	--sl-color-accent-high: #4d2c00;
+	--sl-color-white: #121316;
+	--sl-color-gray-1: #24252a;
+	--sl-color-gray-2: #3a3b41;
+	--sl-color-gray-3: #66676d;
+	--sl-color-gray-4: #9c9da2;
+	--sl-color-gray-5: #d7d7d4;
+	--sl-color-gray-6: #eeede9;
+	--sl-color-gray-7: #f7f6f2;
+	--sl-color-black: #fdfcf9;
+}
+
+.sl-markdown-content kbd {
+	font-family: var(--sl-font-mono);
+	font-size: 0.85em;
+	padding: 0.1em 0.45em;
+	border: 1px solid var(--sl-color-gray-4);
+	border-bottom-width: 2px;
+	border-radius: 5px;
+	background: var(--sl-color-gray-6);
+}
+
+/* Status labels used across the docs. */
+.status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4em;
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	padding: 0.15em 0.6em;
+	border-radius: 999px;
+	border: 1px solid currentColor;
+}
+.status::before {
+	content: '';
+	width: 0.45em;
+	height: 0.45em;
+	border-radius: 50%;
+	background: currentColor;
+}
+.status.available { color: #4fd1a5; }
+.status.progress { color: #ffb547; }
+.status.planned { color: #9aa0ad; }

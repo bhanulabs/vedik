@@ -1,0 +1,23 @@
+---
+title: Roadmap
+description: Milestones from foundation to public beta.
+sidebar:
+  order: 1
+---
+
+Vanta is built in milestones. Each ends with something you can use every day. Two tracks run in
+parallel: **platform & editing**, and **code intelligence**.
+
+| Milestone | Platform & editing | Code intelligence | Status |
+|---|---|---|---|
+| **M0 Foundation** | Code-OSS 1.151 fork, branding, Open VSX, Windows build | Tree-sitter and SQLite spikes | <span class="status available">Done</span> |
+| **M1 Programmable core** | Commands, events, hooks, keymaps; `config.ts` runtime with hot reload and recovery; which-key | Syntax engine: incremental Tree-sitter, structural selection (Dart, TS, JS, Python) | <span class="status progress">In progress</span> |
+| **M2 Daily driver (MVP)** | Vim modal engine; structural text objects; Flutter preset | File and symbol index; **Search Everywhere** | <span class="status planned">Planned</span> |
+| **M3 Project intelligence** | Onboarding, settings UI, installers | References and LSP enrichment; **Find Usages**; call and type hierarchy | <span class="status planned">Planned</span> |
+| **M4 Debug & refactor** | `editor.debug` API, TS debug configs, Smart Step Into | Refactoring surface, Safe Delete, dependency graph, unused-code detection | <span class="status planned">Planned</span> |
+| **M5 Plugins** | Native plugin API with permissions | Index queries for plugins | <span class="status planned">Planned</span> |
+| **M6 AI** | Claude agent tools, approvals, diff preview, audit log | Context engine over index and syntax; impact analysis | <span class="status planned">Planned</span> |
+| **M7 Ecosystem** | Extension compatibility suite, auto-update, signing, presets | Go, Rust, Java adapters | <span class="status planned">Public beta</span> |
+
+The detailed plan, with exit criteria for each milestone, lives in
+[`docs/PLAN.md`](https://github.com/vanta-editor/vanta/blob/main/docs/PLAN.md).

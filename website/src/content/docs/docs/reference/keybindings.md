@@ -1,0 +1,32 @@
+---
+title: Keybindings
+description: Every keybinding Vanta adds.
+sidebar:
+  order: 1
+---
+
+Vanta keeps **all standard VS Code keybindings**. These are the ones it adds.
+
+## Global
+
+| Keys | Command | When |
+|---|---|---|
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> | Leader key popup (`vanta.leader`) | Always |
+| <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>→</kbd> | Expand selection (syntax) | Editor focused, language supported by Tree-sitter |
+| <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>←</kbd> | Shrink selection (syntax) | Editor focused, language supported by Tree-sitter |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> | Hello from Vanta (installation check) | Always |
+
+On macOS: <kbd>Cmd</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> for the leader, and
+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>→</kbd> / <kbd>←</kbd> for expand and shrink.
+
+In languages without a Tree-sitter grammar, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>→</kbd> / <kbd>←</kbd>
+keep their usual VS Code meaning (Smart Select).
+
+## Leader sequences
+
+See the full table on [Leader key & which-key](/docs/editing/leader-key/#default-bindings).
+
+## Changing keybindings
+
+- Workbench shortcuts: **Preferences: Open Keyboard Shortcuts**, or `keybindings.json`, as in VS Code.
+- Leader and mode bindings: [`keymaps` in your config](/docs/config/keymaps/).

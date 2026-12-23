@@ -1,0 +1,73 @@
+---
+title: Leader key & which-key
+description: Reach any command with short, mnemonic key sequences.
+sidebar:
+  order: 2
+---
+
+<span class="status available">Available</span>
+
+A **leader key** starts a short sequence of mnemonic keys: <kbd>f</kbd> <kbd>s</kbd> for
+*file → save*, <kbd>w</kbd> <kbd>v</kbd> for *window → vertical split*. The **which-key popup**
+shows what each next key does, so you discover bindings instead of memorizing them.
+
+## Opening the popup
+
+| Mode | How |
+|---|---|
+| Traditional editing (today) | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, or **Vanta: Leader Key (Which-Key)** |
+| Vim normal mode <span class="status planned">M2</span> | <kbd>Space</kbd> |
+
+Type the next key, or pick an entry with the arrow keys and <kbd>Enter</kbd>. Entries starting
+with `+` are groups that open more keys. <kbd>Esc</kbd> closes the popup. If you type a key with
+no binding, the status bar shows `Vanta: no binding for …` and the popup closes.
+
+## Default bindings
+
+| Keys | Action |
+|---|---|
+| <kbd>SPC</kbd> | Command palette |
+| <kbd>f</kbd> <kbd>f</kbd> | Find file |
+| <kbd>f</kbd> <kbd>s</kbd> / <kbd>f</kbd> <kbd>S</kbd> | Save / save all |
+| <kbd>f</kbd> <kbd>r</kbd> | Recent |
+| <kbd>f</kbd> <kbd>n</kbd> | New file |
+| <kbd>b</kbd> <kbd>b</kbd> | Switch buffer (open editors) |
+| <kbd>b</kbd> <kbd>d</kbd> | Close buffer |
+| <kbd>b</kbd> <kbd>n</kbd> / <kbd>b</kbd> <kbd>p</kbd> | Next / previous buffer |
+| <kbd>w</kbd> <kbd>v</kbd> / <kbd>w</kbd> <kbd>s</kbd> | Split right / down |
+| <kbd>w</kbd> <kbd>w</kbd> | Other window |
+| <kbd>w</kbd> <kbd>d</kbd> | Close window (editor group) |
+| <kbd>s</kbd> <kbd>s</kbd> | Search project |
+| <kbd>s</kbd> <kbd>S</kbd> | Go to symbol in file |
+| <kbd>g</kbd> <kbd>s</kbd> | Git (Source Control view) |
+| <kbd>t</kbd> <kbd>t</kbd> | Toggle terminal |
+| <kbd>e</kbd> <kbd>e</kbd> / <kbd>e</kbd> <kbd>s</kbd> | Expand / shrink selection (syntax) |
+| <kbd>e</kbd> <kbd>i</kbd> | Inspect syntax node at cursor |
+| <kbd>v</kbd> <kbd>c</kbd> | Open config |
+| <kbd>v</kbd> <kbd>r</kbd> | Reload config |
+| <kbd>v</kbd> <kbd>l</kbd> | Show config log |
+| <kbd>v</kbd> <kbd>k</kbd> | List Vanta commands |
+
+Keys are case-sensitive: <kbd>f</kbd> <kbd>S</kbd> (Shift+S) is different from <kbd>f</kbd> <kbd>s</kbd>.
+
+## Adding your own
+
+Add bindings under `keymaps.leader` in your [config](/docs/config/keymaps/). Your bindings take
+precedence over the defaults, and any command id works: Vanta commands, built-in workbench
+commands, and commands from extensions.
+
+```ts
+keymaps: {
+	leader: {
+		'u r': 'flutter.hotReload',        // from the Flutter extension
+		'f s': 'workbench.action.files.saveAll', // override a default
+	},
+},
+```
+
+## Context-aware bindings
+
+The popup passes the active editor's language to the keymap engine (`languageId:dart`,
+`languageId:python`, …), and the engine supports `when` conditions. So keymaps can be limited
+to where they apply, such as Flutter bindings only in Dart files. Setting `when` from `config.ts`
+and from [plugins](/docs/extensions/native-plugins/) is <span class="status planned">Planned</span>.
