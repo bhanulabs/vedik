@@ -34,11 +34,11 @@ Two principles drive the design:
 |---|---|---|
 | `@vanta/editor-api` | Public, versioned types | <span class="status available">Available</span> |
 | `@vanta/editor-core` | Command registry, event bus, hooks, layered keymap engine | <span class="status available">Available</span> |
-| `@vanta/syntax-engine` | web-tree-sitter, incremental documents, structural selection | <span class="status available">Available</span> |
+| `@vanta/syntax-engine` | web-tree-sitter, incremental documents, structural selection and text objects | <span class="status available">Available</span> |
 | `@vanta/config` | `defineConfig` and the config types | <span class="status available">Available</span> |
 | `@vanta/config-runtime` | Bundles `config.ts` (esbuild), runs it in its own process, typed RPC | <span class="status available">Available</span> |
 | `vanta-core` (built-in extension) | Hosts all of the above in the workbench | <span class="status available">Available</span> |
-| `modal-engine` | Vim modes, motions, operators, text objects | <span class="status planned">M2</span> |
+| `@vanta/modal-engine` | Headless Vim engine: modes, motions, operators, text objects, registers, macros | <span class="status available">Available</span> |
 | `code-intelligence` | Indexer, storage, graphs, search | <span class="status planned">M2–M3</span> |
 | `language-engine` | LSP enrichment, refactoring | <span class="status planned">M3–M4</span> |
 | `debug-engine` | Debug API over Code-OSS's DAP | <span class="status planned">M4</span> |

@@ -6,7 +6,7 @@ sidebar:
 ---
 
 <span class="status available">Leader bindings: available</span>
-<span class="status planned">Mode bindings: active from M2</span>
+<span class="status available">Vim mode bindings: available</span>
 
 ```ts
 export default defineConfig({
@@ -16,7 +16,7 @@ export default defineConfig({
 			'u t': 'user.flutterTest',
 			'u r': 'flutter.hotReload',
 		},
-		normal: {               // Vim normal mode (M2)
+		normal: {               // Vim normal mode
 			'g d': 'editor.action.revealDefinition',
 		},
 	},
@@ -42,7 +42,7 @@ Modifiers: `ctrl`, `alt` (`option`), `shift`, `meta` (`cmd`, `super`, `win`), co
 | Section | Applies to |
 |---|---|
 | `leader` | Keys after the leader. Written without `<leader>`: `'f s'`, not `'<leader> f s'` |
-| `normal`, `insert`, `visual`, `traditional`, … | That editing mode only. Used by the modal engine from M2 |
+| `normal`, `visual` | [Vim mode](/docs/editing/hybrid-editing/) only. Checked before Vim's own keys, so `g d` here wins over Vim's `gd` |
 
 ## Precedence
 
@@ -51,8 +51,10 @@ layer, the most recent keymap wins. So you can override any default leader bindi
 same keys.
 
 Avoid binding a sequence that is also the start of a longer one (say `u` when you also have
-`u t`). In the leader popup the longer bindings win, so `u` alone can't be reached. In Vim mode
-(M2), such a binding runs after a short timeout if no further key arrives, like Vim's `timeoutlen`.
+`u t`): the longer bindings win, so `u` alone can't be reached. Vanta doesn't use timeouts.
+
+In Vim mode a sequence that matches no keymap falls through to Vim: with `g d` bound, `g g`
+still goes to the top of the file.
 
 ## The leader key
 

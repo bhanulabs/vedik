@@ -34,7 +34,7 @@ export default defineConfig({
 	commands: { /* id → { title, run } */ },
 	keymaps: {
 		leader: { /* 'keys': 'command.id' */ },
-		normal: { /* Vim normal-mode bindings (used from M2) */ },
+		normal: { /* Vim normal-mode bindings */ },
 	},
 	hooks: { /* afterFileSave, onConfigLoaded */ },
 });

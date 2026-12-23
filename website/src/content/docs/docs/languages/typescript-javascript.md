@@ -16,7 +16,7 @@ Debugging Node.js uses the built-in JavaScript debugger.
 | Feature | Status |
 |---|---|
 | Tree-sitter structural selection (`.ts`, `.tsx`, `.js`, `.jsx`) | <span class="status available">Available</span> |
-| Structural text objects in Vim mode | <span class="status planned">Planned · M2</span> |
+| Structural text objects in Vim mode | <span class="status available">Available</span> |
 | Project index: symbols, imports, `tsconfig` paths | <span class="status planned">Planned · M2</span> |
 | Semantic Find Usages, call/type hierarchy from the index | <span class="status planned">Planned · M3</span> |
 

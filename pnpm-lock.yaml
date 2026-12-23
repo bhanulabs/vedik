@@ -212,6 +212,9 @@ importers:
       '@vanta/editor-core':
         specifier: workspace:*
         version: link:../../packages/editor-core
+      '@vanta/modal-engine':
+        specifier: workspace:*
+        version: link:../../packages/modal-engine
       '@vanta/syntax-engine':
         specifier: workspace:*
         version: link:../../packages/syntax-engine
@@ -241,6 +244,8 @@ importers:
       '@vanta/editor-api':
         specifier: workspace:*
         version: link:../editor-api
+
+  packages/modal-engine: {}
 
   packages/syntax-engine:
     dependencies:

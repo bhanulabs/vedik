@@ -22,6 +22,12 @@ On macOS: <kbd>Cmd</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> for the leader, and
 In languages without a Tree-sitter grammar, <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>→</kbd> / <kbd>←</kbd>
 keep their usual VS Code meaning (Smart Select).
 
+## Vim mode
+
+With [Vim mode](/docs/editing/hybrid-editing/) on, Vim's keys apply in normal and visual mode,
+<kbd>Space</kbd> opens the leader popup, and <kbd>Esc</kbd> leaves insert mode. The full list,
+including Vanta's additions (`gd`, `gr`, `K`, `gcc`, folds), is on the Vim mode page.
+
 ## Leader sequences
 
 See the full table on [Leader key & which-key](/docs/editing/leader-key/#default-bindings).

@@ -61,6 +61,17 @@ export class SyntaxService implements vscode.Disposable {
 		return doc;
 	}
 
+	/** Synchronous variant of `get()`: undefined while the first parse is still running. */
+	peek(document: vscode.TextDocument): SyntaxDocument | undefined {
+		const tracked = this.#track(document);
+		if (!tracked?.doc) return undefined;
+		if (tracked.version !== document.version) {
+			tracked.doc.setText(document.getText());
+			tracked.version = document.version;
+		}
+		return tracked.doc;
+	}
+
 	async expandSelection(): Promise<void> {
 		const editor = vscode.window.activeTextEditor;
 		if (!editor) return;

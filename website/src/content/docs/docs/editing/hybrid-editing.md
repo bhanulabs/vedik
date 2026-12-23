@@ -1,46 +1,104 @@
 ---
 title: Hybrid editing & Vim mode
-description: Traditional editing by default; a real modal engine when you want it.
+description: Traditional editing by default; a real Vim engine when you want it.
 sidebar:
   order: 1
-  badge:
-    text: M2
-    variant: note
 ---
 
 <span class="status available">Traditional editing: available</span>
-<span class="status planned">Vim mode: planned · M2</span>
+<span class="status available">Vim mode: available</span>
 
 Vanta starts in **traditional mode**: the editing you know from VS Code, with the same keyboard
 shortcuts, mouse behavior and multi-cursor. Nothing to learn.
 
-**Vim mode** is an opt-in modal engine, built into Vanta rather than added as an extension.
+**Vim mode** is an opt-in modal engine built into Vanta, not an extension you install.
 
-## Design
+## Turning it on
 
-| Mode | Purpose |
+Any of these works:
+
+- **Vanta: Toggle Vim Mode** in the command palette
+- Leader <kbd>v</kbd> <kbd>v</kbd>
+- The setting `"vanta.vim.enabled": true`
+
+The status bar then shows `-- NORMAL --`, `-- INSERT --`, `-- VISUAL --` or `-- VISUAL LINE --`,
+plus any pending keys and the command line. Click it to turn Vim mode off. The cursor is a block in
+normal and visual mode and a line in insert mode.
+
+:::caution[Other Vim extensions]
+Only one extension can handle typing. Disable VSCodeVim or similar before turning on Vanta's Vim
+mode. Vanta tells you if another extension already has it.
+:::
+
+## What's supported
+
+| Area | Keys |
 |---|---|
-| `traditional` | Default. Familiar editor behavior. |
-| `normal` | Motions and operators (`w`, `b`, `dd`, `ciw`, `3j`…). <kbd>Space</kbd> is the leader. |
-| `insert` | Typing. VS Code keybindings stay active. |
-| `visual` / `visual-line` / `visual-block` | Selection modes. |
-| `command` | `:w`, `:s/…/…/`, and more. |
-| `operator-pending` | After `d`, `c`, `y`… while waiting for a motion or text object. |
+| **Modes** | normal, insert, visual (`v`), visual line (`V`), command line (`:`), search (`/`, `?`) |
+| **Motions** | `h j k l` `w W b B e E ge gE` `0 ^ $ g_ \|` `gg G` `f F t T ; ,` `%` `{ }` `H M L` `+ - _ <CR>` `n N * #` |
+| **Structural motions** | `]f [f` (function), `]c [c` (class), `]a [a` (argument) |
+| **Operators** | `d c y > <` `gu gU g~`, with counts (`d3w`, `2dd`) and doubled forms (`dd`, `cc`, `>>`, `gUU`) |
+| **Text objects** | `iw aw iW aW` `ip ap` `i( a( ib` `i{ a{ iB` `i[ a[` `i< a<` `i" a"` `i' a'` `` i` a` `` |
+| **Structural text objects** | `if af` (function), `ic ac` (class), `ia aa` (argument), from [Tree-sitter](/docs/editing/text-objects/) |
+| **Editing** | `x X D C s S Y` `p P gp gP` `J gJ` `r` `~` `i a I A o O gi` `Ctrl+A` / `Ctrl+X` |
+| **Visual** | operators on the selection, `o` to swap ends, `p` to replace, `r`, `J`, `u`/`U`/`~`, `I`/`A`, `gv` |
+| **Repeat & undo** | `.` (with a new count, e.g. `3.`), `u`, `Ctrl+R` (through the editor's undo stack) |
+| **Registers** | `"a`–`"z` (uppercase appends), `"0` yank, `"1`–`"9` deletes, `"-`, `"_` black hole, `"+` / `"*` clipboard |
+| **Macros** | `qa … q`, `@a`, `@@`, counts (`5@a`), `@:` repeats the last `:` command |
+| **Scrolling** | `Ctrl+D Ctrl+U Ctrl+F Ctrl+B Ctrl+E Ctrl+Y`, `zz zt zb` |
+| **Ex commands** | `:w :q :q! :wq :x :wa :qa :sp :vs :noh`, `:{n}`, `:{range}d`, `:{range}y`, `:{range}>` / `<`, `:{range}j`, `:s///` with `g` and `i` flags, `:&` and `&` |
 
-- **Composable grammar:** `[count][register][operator][count][motion | text object]`, with
-  `.` repeat, registers and macros.
-- **No stuck beginners:** a configurable passthrough list (<kbd>Ctrl</kbd>+<kbd>P</kbd>,
-  <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, …) always reaches the workbench, even in normal mode.
-- **Per workspace and per language:** e.g. Vim in code, traditional in Markdown.
-- **Fast input path:** because Vanta owns the fork, the modal engine handles keys directly instead
-  of intercepting every keystroke the way editor extensions have to. That means no input lag and
-  no keybinding conflicts.
-- **Programmable:** register your own motions and operators from config.
-- **Tested against Vim:** behavior is specified as buffer tests (`hello world` + `ciw goodbye` →
-  `goodbye world`).
+Ranges: `%`, `.`, `$`, `'<,'>` (the visual selection), numbers, and offsets like `.,.+3`.
+Patterns in `/` and `:s` are **JavaScript regular expressions** (`\d`, `(…)`, `\b`), not Vim's
+dialect. Search is case-insensitive unless the pattern has an uppercase letter (smartcase).
+Replacements accept `&`, `\0`–`\9` and `\n`.
 
-Mode-specific bindings you put in `keymaps.normal`, `keymaps.visual`, etc. are already accepted by
-the [config runtime](/docs/config/keymaps/). They take effect when the modal engine ships.
+## Vanta bindings in Vim mode
 
-See [ADR 0004](https://github.com/vanta-editor/vanta/blob/main/docs/adr/0004-modal-input-precedence.md)
-for the input-precedence design.
+These sit on top of Vim's keys. Your `keymaps.normal` and `keymaps.visual` override them.
+
+| Keys | Action |
+|---|---|
+| <kbd>Space</kbd> | [Leader popup](/docs/editing/leader-key/) |
+| `gd` / `gD` / `gy` / `gI` | Go to definition / declaration / type definition / implementation |
+| `gr` | References |
+| `K`, `gh` | Hover |
+| `gcc` (normal), `gc` (visual) | Toggle line comment |
+| `gt` / `gT` | Next / previous editor tab |
+| `za zc zo zM zR` | Folding |
+| `]d` / `[d` | Next / previous problem |
+| `Ctrl+O` / `Ctrl+I` | Navigate back / forward |
+
+## Never stuck
+
+- <kbd>Ctrl</kbd>+<kbd>P</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>,
+  <kbd>Ctrl</kbd>+<kbd>V</kbd> and the other workbench shortcuts keep working in every mode.
+- In insert mode all your normal keybindings, completions and snippets work: Vanta only takes
+  <kbd>Esc</kbd>. If a completion list or a snippet is active, <kbd>Esc</kbd> closes it first.
+- If Vim's Ctrl keys get in your way, set `"vanta.vim.useCtrlKeys": false`.
+
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| `vanta.vim.enabled` | `false` | Vim mode on or off |
+| `vanta.vim.useSystemClipboard` | `false` | Yanks, deletes and pastes use the system clipboard (like `clipboard=unnamedplus`) |
+| `vanta.vim.useCtrlKeys` | `true` | Vim handles `Ctrl+R/D/U/E/Y/F/B/A/X/O/I` in normal and visual mode |
+
+## Not yet supported
+
+Visual block mode (`Ctrl+V`), marks (`m`, `` ` ``, `'`), replace mode (`R`), `gq` and `=`,
+`Ctrl+O` in insert mode, search highlighting, operators with a search motion (`d/foo`), and
+turning Vim on per language or per workspace. These are tracked for upcoming releases.
+
+## How it works
+
+The engine (`@vanta/modal-engine`) is a headless TypeScript library: given the text, the
+selections and a key, it returns one edit, the new selections and the mode. Every change is a
+single undo step. Its behavior is specified by about 200 buffer tests (`hello |world` + `ciwthere<Esc>` →
+`hello ther|e`), and it runs against real documents in an end-to-end suite.
+
+Today keys reach the engine through the editor's `type` command and mode-scoped keybindings, the
+same route Vim extensions use. A direct path in Vanta's input layer
+([ADR 0004](https://github.com/vanta-editor/vanta/blob/main/docs/adr/0004-modal-input-precedence.md))
+is planned as an optimization.

@@ -1,0 +1,183 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { SyntaxEngine, type StructureKind } from '../src/index.js';
+import { nodeWasmResolver } from '../src/node-resolver.js';
+
+let engine: SyntaxEngine;
+
+beforeAll(async () => {
+	engine = await SyntaxEngine.create(nodeWasmResolver());
+});
+
+async function object(language: string, text: string, needle: string, kind: StructureKind, inner: boolean) {
+	const doc = await engine.open(language, text);
+	try {
+		const offset = text.indexOf(needle);
+		if (offset < 0) throw new Error(`needle not found: ${needle}`);
+		const r = doc.textObject(kind, inner, offset);
+		return r && { text: text.slice(r.start, r.end), linewise: r.linewise ?? false };
+	} finally {
+		doc.dispose();
+	}
+}
+
+async function jumps(language: string, text: string, kind: StructureKind): Promise<string[]> {
+	const doc = await engine.open(language, text);
+	try {
+		const out: string[] = [];
+		for (let p: number | undefined = -1; ; ) {
+			p = doc.jump(kind, 1, p);
+			if (p === undefined) break;
+			out.push(text.slice(p, text.indexOf('\n', p) === -1 ? undefined : text.indexOf('\n', p)).trim());
+		}
+		return out;
+	} finally {
+		doc.dispose();
+	}
+}
+
+const DART = `class UserRepository {
+  UserRepository(this.api);
+
+  Future<User> fetchUser(String id, {bool cache = true}) async {
+    final user = await api.getUser(id, cache);
+    return user;
+  }
+
+  int get count => 1;
+}
+
+void main() {
+  run(() => print('hi'));
+}
+`;
+
+describe('Dart', () => {
+	it('af selects a whole method, signature and body, as lines', async () => {
+		expect(await object('dart', DART, 'await api', 'function', false)).toEqual({
+			text: '  Future<User> fetchUser(String id, {bool cache = true}) async {\n    final user = await api.getUser(id, cache);\n    return user;\n  }',
+			linewise: true,
+		});
+	});
+
+	it('if selects the lines inside the method body', async () => {
+		expect(await object('dart', DART, 'return user', 'function', true)).toEqual({
+			text: '    final user = await api.getUser(id, cache);\n    return user;',
+			linewise: true,
+		});
+	});
+
+	it('if on an arrow function selects its expression', async () => {
+		expect(await object('dart', DART, "print('hi')", 'function', true)).toEqual({ text: "print('hi')", linewise: false });
+	});
+
+	it('af from the signature finds the method', async () => {
+		const r = await object('dart', DART, 'fetchUser', 'function', false);
+		expect(r?.text).toContain('return user;');
+	});
+
+	it('ac and ic select the class', async () => {
+		const ac = await object('dart', DART, 'return user', 'class', false);
+		expect(ac?.text.startsWith('class UserRepository {')).toBe(true);
+		expect(ac?.text.endsWith('}')).toBe(true);
+		const ic = await object('dart', DART, 'return user', 'class', true);
+		expect(ic?.linewise).toBe(true);
+		expect(ic?.text.startsWith('  UserRepository(this.api);')).toBe(true);
+	});
+
+	it('ia / aa select arguments and parameters with separators', async () => {
+		expect(await object('dart', DART, 'cache);', 'argument', true)).toEqual({ text: 'cache', linewise: false });
+		expect(await object('dart', DART, 'cache);', 'argument', false)).toEqual({ text: ', cache', linewise: false });
+		expect(await object('dart', DART, 'id, cache)', 'argument', false)).toEqual({ text: 'id, ', linewise: false });
+		expect(await object('dart', DART, 'String id', 'argument', true)).toEqual({ text: 'String id', linewise: false });
+	});
+
+	it(']f visits every function in order', async () => {
+		expect(await jumps('dart', DART, 'function')).toEqual([
+			'UserRepository(this.api);',
+			'Future<User> fetchUser(String id, {bool cache = true}) async {',
+			'int get count => 1;',
+			'void main() {',
+			"() => print('hi'));",
+		]);
+	});
+});
+
+describe('TypeScript', () => {
+	const TS = `export class Service {
+  load(id: string, opts = {}) {
+    return fetch(id, opts);
+  }
+}
+
+export function helper(a: number) { return a * 2; }
+const f = (x: number) => x + 1;
+`;
+
+	it('af includes the export keyword', async () => {
+		expect(await object('typescript', TS, 'a * 2', 'function', false)).toEqual({
+			text: 'export function helper(a: number) { return a * 2; }',
+			linewise: true,
+		});
+	});
+
+	it('if on a one-line body selects inside the braces', async () => {
+		expect(await object('typescript', TS, 'a * 2', 'function', true)).toEqual({ text: 'return a * 2;', linewise: false });
+	});
+
+	it('if on an arrow selects its expression body', async () => {
+		expect(await object('typescript', TS, 'x + 1', 'function', true)).toEqual({ text: 'x + 1', linewise: false });
+	});
+
+	it('ac selects the exported class as lines', async () => {
+		const r = await object('typescript', TS, 'fetch(', 'class', false);
+		expect(r?.linewise).toBe(true);
+		expect(r?.text.split('\n')).toHaveLength(5);
+	});
+
+	it('aa on the last argument takes the preceding comma', async () => {
+		expect(await object('typescript', TS, 'opts);', 'argument', false)).toEqual({ text: ', opts', linewise: false });
+	});
+
+	it(']c and ]f jump to definitions', async () => {
+		expect(await jumps('typescript', TS, 'class')).toEqual(['export class Service {']);
+		expect(await jumps('typescript', TS, 'function')).toEqual([
+			'load(id: string, opts = {}) {',
+			'export function helper(a: number) { return a * 2; }',
+			'(x: number) => x + 1;',
+		]);
+	});
+});
+
+describe('Python', () => {
+	const PY = `class Api:
+    @cached
+    def get(self, path, retries=3):
+        value = fetch(path)
+        return value
+
+def main():
+    pass
+`;
+
+	it('af includes decorators, as lines', async () => {
+		expect(await object('python', PY, 'return value', 'function', false)).toEqual({
+			text: '    @cached\n    def get(self, path, retries=3):\n        value = fetch(path)\n        return value',
+			linewise: true,
+		});
+	});
+
+	it('if selects the indented body lines', async () => {
+		expect(await object('python', PY, 'return value', 'function', true)).toEqual({
+			text: '        value = fetch(path)\n        return value',
+			linewise: true,
+		});
+	});
+
+	it('ia selects a parameter', async () => {
+		expect(await object('python', PY, 'retries', 'argument', true)).toEqual({ text: 'retries=3', linewise: false });
+	});
+
+	it(']f jumps to the decorated definition start', async () => {
+		expect(await jumps('python', PY, 'function')).toEqual(['@cached', 'def main():']);
+	});
+});

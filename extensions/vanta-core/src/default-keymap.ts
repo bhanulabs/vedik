@@ -34,6 +34,7 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> v r': 'vanta.config.reload',
 		'<leader> v l': 'vanta.config.showLog',
 		'<leader> v k': 'vanta.listCommands',
+		'<leader> v v': 'vanta.vim.toggle',
 	},
 };
 
@@ -73,4 +74,45 @@ export const PREFIX_LABELS: Readonly<Record<string, string>> = {
 	e: '+syntax',
 	v: '+vanta',
 	u: '+user',
+};
+
+/**
+ * Vim-mode bindings layered over the built-in Vim keys (`g d`, `K`, folds…). The bare leader
+ * (`space`) opens the which-key popup. User `keymaps.normal` / `keymaps.visual` override these.
+ */
+export const DEFAULT_VIM_KEYMAP: KeymapDefinition = {
+	id: 'vanta.default.vim',
+	layer: 'default',
+	modes: ['normal', 'visual'],
+	bindings: {
+		'g d': 'editor.action.revealDefinition',
+		'g D': 'editor.action.revealDeclaration',
+		'g r': 'editor.action.goToReferences',
+		'g I': 'editor.action.goToImplementation',
+		'g y': 'editor.action.goToTypeDefinition',
+		'g h': 'editor.action.showHover',
+		K: 'editor.action.showHover',
+		'g c c': 'editor.action.commentLine',
+		'g t': 'workbench.action.nextEditor',
+		'g T': 'workbench.action.previousEditor',
+		'z a': 'editor.toggleFold',
+		'z c': 'editor.fold',
+		'z o': 'editor.unfold',
+		'z M': 'editor.foldAll',
+		'z R': 'editor.unfoldAll',
+		'] d': 'editor.action.marker.next',
+		'[ d': 'editor.action.marker.prev',
+		'ctrl+o': 'workbench.action.navigateBack',
+		'ctrl+i': 'workbench.action.navigateForward',
+	},
+};
+
+/** Visual-mode extras. */
+export const DEFAULT_VIM_VISUAL_KEYMAP: KeymapDefinition = {
+	id: 'vanta.default.vim.visual',
+	layer: 'default',
+	modes: ['visual'],
+	bindings: {
+		'g c': 'editor.action.commentLine',
+	},
 };

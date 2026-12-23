@@ -2,8 +2,9 @@ import * as vscode from 'vscode';
 import type { CommandDefinition, Disposable } from '@vanta/editor-api';
 import { DefaultCommandRegistry, DefaultEventBus, HookRegistry, KeymapEngine } from '@vanta/editor-core';
 import { ConfigService } from './config.js';
-import { COMMAND_LABELS, DEFAULT_LEADER_KEYMAP } from './default-keymap.js';
+import { COMMAND_LABELS, DEFAULT_LEADER_KEYMAP, DEFAULT_VIM_KEYMAP, DEFAULT_VIM_VISUAL_KEYMAP } from './default-keymap.js';
 import { SyntaxService } from './syntax.js';
+import { VimService } from './vim.js';
 import { showWhichKey } from './which-key.js';
 
 /**
@@ -23,7 +24,11 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	hooks.define({ name: 'beforeFileSave', cancellable: true });
 	hooks.define({ name: 'afterFileSave', cancellable: false });
-	context.subscriptions.push(keymaps.add(DEFAULT_LEADER_KEYMAP));
+	context.subscriptions.push(
+		keymaps.add(DEFAULT_LEADER_KEYMAP),
+		keymaps.add(DEFAULT_VIM_KEYMAP),
+		keymaps.add(DEFAULT_VIM_VISUAL_KEYMAP),
+	);
 
 	events.on('command.executed', ({ id, source, durationMs }) =>
 		output.trace(`${id} (${source}) ${durationMs.toFixed(1)}ms`),
@@ -65,6 +70,13 @@ export async function activate(context: vscode.ExtensionContext) {
 		output.error('Syntax engine failed to start; structural selection falls back to built-in smart select', error);
 	}
 
+	const vim = new VimService({ keymaps, syntax, output, executeAny });
+	context.subscriptions.push(
+		vim,
+		// Internal: keybindings for non-printable keys in Vim mode (not shown in the palette).
+		vscode.commands.registerCommand('vanta.vim.key', (key: string) => vim.key(key)),
+	);
+
 	const disposables: Disposable[] = [
 		register({
 			id: 'vanta.hello',
@@ -90,13 +102,20 @@ export async function activate(context: vscode.ExtensionContext) {
 			id: 'vanta.leader',
 			title: 'Leader Key (Which-Key)',
 			category: 'Vanta',
-			execute: () =>
+			execute: (_ctx, args?: { mode?: string }) =>
 				showWhichKey({
 					keymaps,
 					label,
 					run: (id) => executeAny(id, [], 'keyboard'),
 					leader: () => keymaps.leader,
+					...(args?.mode ? { mode: args.mode } : {}),
 				}),
+		}),
+		register({
+			id: 'vanta.vim.toggle',
+			title: 'Toggle Vim Mode',
+			category: 'Vanta',
+			execute: () => vim.toggle(),
 		}),
 		register({
 			id: 'vanta.syntax.expandSelection',
@@ -135,8 +154,8 @@ export async function activate(context: vscode.ExtensionContext) {
 	await config.reload();
 	output.info(`Vanta core active: ${commands.list().length} commands`);
 
-	// Exposed for other built-in Vanta extensions (modal engine in M2).
-	return { commands, events, hooks, keymaps, syntax, executeAny };
+	// Exposed for other built-in Vanta extensions.
+	return { commands, events, hooks, keymaps, syntax, vim, executeAny };
 }
 
 export function deactivate() {}

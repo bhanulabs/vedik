@@ -14,20 +14,21 @@ export interface WhichKeyDeps {
 	run(commandId: string): Promise<unknown>;
 	/** The leader as normalized chords, e.g. ['space']. */
 	leader(): readonly string[];
+	/** Editing mode whose keymaps apply: `traditional`, or `normal`/`visual` from Vim mode. */
+	readonly mode?: string;
 }
 
 const DISPLAY: Record<string, string> = { space: 'SPC', escape: 'ESC', enter: 'RET', tab: 'TAB' };
 const display = (key: string) => DISPLAY[key] ?? key;
 
 /**
- * Leader-key popup: until M2's modal engine owns key dispatch, the leader is reached through
- * this popup (default `Ctrl+Alt+Space`). Typing keys walks the keymap; the popup lists what
- * comes next, Doom/Spacemacs style.
+ * Leader-key popup, opened by `Ctrl+Alt+Space` or by the leader key in Vim normal mode.
+ * Typing keys walks the keymap; the popup lists what comes next, Doom/Spacemacs style.
  */
 export function showWhichKey(deps: WhichKeyDeps): void {
 	const editor = vscode.window.activeTextEditor;
 	const context: KeymapContext = {
-		mode: 'traditional',
+		mode: deps.mode ?? 'traditional',
 		keys: new Set(editor ? [`languageId:${editor.document.languageId}`, 'editorFocus'] : []),
 	};
 

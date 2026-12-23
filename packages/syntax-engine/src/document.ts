@@ -1,5 +1,6 @@
 import { Edit, type Node, type Parser, type Point, type Tree } from 'web-tree-sitter';
 import type { LanguageAdapter } from './languages.js';
+import { structuralObject, structuralStarts, type StructureKind, type StructureRange } from './structure.js';
 import type { OffsetRange, TextChange } from './types.js';
 
 const OPEN_BRACKETS: Record<string, string> = { '(': ')', '[': ']', '{': '}', '<': '>' };
@@ -130,6 +131,24 @@ export class SyntaxDocument {
 		this.#assertLive();
 		const node = this.#tree.rootNode.namedDescendantForIndex(offset) ?? this.#tree.rootNode;
 		return { type: node.type, range: { start: node.startIndex, end: node.endIndex } };
+	}
+
+	/** Structural text object (`af`/`if`, `ac`/`ic`, `aa`/`ia`) at an offset. */
+	textObject(kind: StructureKind, inner: boolean, offset: number): StructureRange | undefined {
+		this.#assertLive();
+		const spec = this.adapter.structure;
+		return spec ? structuralObject(this.#tree.rootNode, this.#text, spec, kind, inner, offset) : undefined;
+	}
+
+	/** Start of the next (`direction` 1) or previous (-1) function / class / argument. */
+	jump(kind: StructureKind, direction: 1 | -1, offset: number): number | undefined {
+		this.#assertLive();
+		const spec = this.adapter.structure;
+		if (!spec) {
+			return undefined;
+		}
+		const starts = structuralStarts(this.#tree.rootNode, spec, kind);
+		return direction === 1 ? starts.find((s) => s > offset) : starts.reverse().find((s) => s < offset);
 	}
 
 	dispose(): void {

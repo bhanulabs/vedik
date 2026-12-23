@@ -52,5 +52,5 @@ packages (installed in `~/.vanta`) all work directly.
 ## Coming next
 
 The API grows with each milestone. Planned additions include `editor.buffers` and
-`editor.selections` (M2), `editor.syntax` queries (M2), `editor.index` (M2–M3) and `editor.debug`
+`editor.selections`, `editor.syntax` queries, `editor.motion.register` for custom Vim motions, `editor.index` (M2–M3) and `editor.debug`
 (M4). See the [roadmap](/docs/project/roadmap/).

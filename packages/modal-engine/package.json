@@ -1,0 +1,19 @@
+{
+	"name": "@vanta/modal-engine",
+	"version": "0.0.1",
+	"description": "Headless Vim engine for Vanta: modes, motions, operators, text objects, registers, repeat, macros.",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"typecheck": "tsc -b --noEmit false"
+	}
+}

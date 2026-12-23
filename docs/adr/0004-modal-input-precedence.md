@@ -32,3 +32,21 @@ service, which causes input latency and conflicts. As a fork, we can do better.
 - One workbench patch (input path), recorded in `docs/fork-patches.md`.
 - `KeymapEngine` must stay environment-neutral (no Node APIs), because it runs in the sandboxed
   renderer. Hooks, which are Node-only, run elsewhere.
+
+## Implementation status (M2, 2026-12-23)
+
+- The engine shipped as `@vanta/modal-engine`: headless, with no Node or VS Code APIs. It takes
+  `(key, text, selections)` and returns one minimal edit, the new selections, the mode and
+  workbench commands. ~200 buffer tests specify it.
+- **Interim input path:** keys reach the engine through the `type` command override and
+  `vanta.vim.key` keybindings scoped by the `vanta.vim.mode` context key, in the `vanta-core`
+  extension host, the same route VSCodeVim uses. This needed no fork patch and made the engine
+  usable now. The renderer input patch stays the target once latency measurements justify it.
+  Until then the dispatch order above holds, except that Vanta's Escape yields to open widgets
+  (suggest, snippets, find).
+- Structural objects use per-language node-type specs in `@vanta/syntax-engine`
+  (`StructureSpec`) instead of `textobjects` query files. Dart's split signature/body nodes need
+  code rather than a query. Query packs remain an option for user-defined objects.
+- Keymap lookup runs before Vim's own keys whenever no Vim command is pending. A sequence that
+  matches no keymap is replayed into Vim, so `g d` (keymap) and `g g` (Vim) both work. There are
+  no timeouts.

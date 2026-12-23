@@ -25,6 +25,6 @@ in `.venv` and you're set.
 | Feature | Status |
 |---|---|
 | Tree-sitter structural selection | <span class="status available">Available</span> |
-| Structural text objects in Vim mode | <span class="status planned">Planned · M2</span> |
+| Structural text objects in Vim mode | <span class="status available">Available</span> |
 | Project index for `pyproject.toml` projects | <span class="status planned">Planned · M3</span> |
 | FastAPI routes as indexed, navigable symbols | <span class="status planned">Planned · M3</span> |

@@ -1,7 +1,7 @@
 {
 	"name": "vanta-core",
 	"displayName": "Vanta Core",
-	"description": "Hosts the Vanta programmable environment: commands, keymaps, hooks, config runtime and syntax engine.",
+	"description": "Hosts the Vanta programmable environment: commands, keymaps, hooks, config runtime, syntax engine and Vim mode.",
 	"version": "0.0.1",
 	"publisher": "vanta",
 	"license": "MIT",
@@ -9,24 +9,76 @@
 	"engines": {
 		"vscode": "^1.100.0"
 	},
-	"categories": ["Other"],
-	"activationEvents": ["onStartupFinished"],
+	"categories": [
+		"Other"
+	],
+	"activationEvents": [
+		"onStartupFinished"
+	],
 	"main": "./dist/extension.js",
 	"contributes": {
 		"commands": [
-			{ "command": "vanta.hello", "title": "Hello from Vanta", "category": "Vanta" },
-			{ "command": "vanta.listCommands", "title": "List Vanta Commands", "category": "Vanta" },
-			{ "command": "vanta.leader", "title": "Leader Key (Which-Key)", "category": "Vanta" },
-			{ "command": "vanta.syntax.expandSelection", "title": "Expand Selection (Syntax)", "category": "Vanta" },
-			{ "command": "vanta.syntax.shrinkSelection", "title": "Shrink Selection (Syntax)", "category": "Vanta" },
-			{ "command": "vanta.syntax.inspect", "title": "Inspect Syntax Node at Cursor", "category": "Vanta" },
-			{ "command": "vanta.config.open", "title": "Open Config", "category": "Vanta" },
-			{ "command": "vanta.config.reload", "title": "Reload Config", "category": "Vanta" },
-			{ "command": "vanta.config.showLog", "title": "Show Config Log", "category": "Vanta" }
+			{
+				"command": "vanta.hello",
+				"title": "Hello from Vanta",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.listCommands",
+				"title": "List Vanta Commands",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.leader",
+				"title": "Leader Key (Which-Key)",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.syntax.expandSelection",
+				"title": "Expand Selection (Syntax)",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.syntax.shrinkSelection",
+				"title": "Shrink Selection (Syntax)",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.syntax.inspect",
+				"title": "Inspect Syntax Node at Cursor",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.config.open",
+				"title": "Open Config",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.config.reload",
+				"title": "Reload Config",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.config.showLog",
+				"title": "Show Config Log",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.vim.toggle",
+				"title": "Toggle Vim Mode",
+				"category": "Vanta"
+			}
 		],
 		"keybindings": [
-			{ "command": "vanta.hello", "key": "ctrl+alt+v" },
-			{ "command": "vanta.leader", "key": "ctrl+alt+space", "mac": "cmd+alt+space" },
+			{
+				"command": "vanta.hello",
+				"key": "ctrl+alt+v"
+			},
+			{
+				"command": "vanta.leader",
+				"key": "ctrl+alt+space",
+				"mac": "cmd+alt+space"
+			},
 			{
 				"command": "vanta.syntax.expandSelection",
 				"key": "shift+alt+right",
@@ -38,8 +90,166 @@
 				"key": "shift+alt+left",
 				"mac": "ctrl+shift+cmd+left",
 				"when": "editorTextFocus && vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "escape",
+				"args": "<Esc>",
+				"when": "editorTextFocus && vanta.vim.active && !suggestWidgetVisible && !parameterHintsVisible && !findWidgetVisible && !inSnippetMode && !renameInputVisible"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+[",
+				"args": "<Esc>",
+				"when": "editorTextFocus && vanta.vim.active && !suggestWidgetVisible && !parameterHintsVisible && !findWidgetVisible && !inSnippetMode && !renameInputVisible"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "enter",
+				"args": "<CR>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && !suggestWidgetVisible"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "backspace",
+				"args": "<BS>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert'"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "delete",
+				"args": "<Del>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert'"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "up",
+				"args": "<Up>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && !suggestWidgetVisible"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "down",
+				"args": "<Down>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && !suggestWidgetVisible"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "left",
+				"args": "<Left>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert'"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "right",
+				"args": "<Right>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert'"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "home",
+				"args": "<Home>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert'"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "end",
+				"args": "<End>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert'"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "tab",
+				"args": "<Tab>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && !suggestWidgetVisible"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+r",
+				"args": "<C-r>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+d",
+				"args": "<C-d>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+u",
+				"args": "<C-u>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+y",
+				"args": "<C-y>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+e",
+				"args": "<C-e>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+f",
+				"args": "<C-f>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+b",
+				"args": "<C-b>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+a",
+				"args": "<C-a>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+x",
+				"args": "<C-x>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+o",
+				"args": "<C-o>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
+			},
+			{
+				"command": "vanta.vim.key",
+				"key": "ctrl+i",
+				"args": "<C-i>",
+				"when": "editorTextFocus && vanta.vim.active && vanta.vim.mode != 'insert' && vanta.vim.ctrlKeys"
 			}
-		]
+		],
+		"configuration": {
+			"title": "Vanta",
+			"properties": {
+				"vanta.vim.enabled": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Use Vim modal editing (normal, insert, visual). Off by default: Vanta starts with traditional editing."
+				},
+				"vanta.vim.useSystemClipboard": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Yanks, deletes and pastes use the system clipboard, as with Vim's `clipboard=unnamedplus`."
+				},
+				"vanta.vim.useCtrlKeys": {
+					"type": "boolean",
+					"default": true,
+					"markdownDescription": "Let Vim handle `Ctrl+R`, `Ctrl+D`, `Ctrl+U`, `Ctrl+E`, `Ctrl+Y`, `Ctrl+F`, `Ctrl+B`, `Ctrl+A`, `Ctrl+X`, `Ctrl+O` and `Ctrl+I` in normal and visual mode. `Ctrl+P`, `Ctrl+Shift+P`, `Ctrl+C` and `Ctrl+V` always keep their usual meaning."
+				}
+			}
+		}
 	},
 	"scripts": {
 		"build": "node build.mjs",
@@ -50,6 +260,7 @@
 		"@vanta/config-runtime": "workspace:*",
 		"@vanta/editor-api": "workspace:*",
 		"@vanta/editor-core": "workspace:*",
+		"@vanta/modal-engine": "workspace:*",
 		"@vanta/syntax-engine": "workspace:*",
 		"esbuild": "^0.28.0"
 	},

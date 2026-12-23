@@ -16,7 +16,7 @@ shows what each next key does, so you discover bindings instead of memorizing th
 | Mode | How |
 |---|---|
 | Traditional editing (today) | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>, or **Vanta: Leader Key (Which-Key)** |
-| Vim normal mode <span class="status planned">M2</span> | <kbd>Space</kbd> |
+| [Vim mode](/docs/editing/hybrid-editing/) (normal and visual) | <kbd>Space</kbd> |
 
 Type the next key, or pick an entry with the arrow keys and <kbd>Enter</kbd>. Entries starting
 with `+` are groups that open more keys. <kbd>Esc</kbd> closes the popup. If you type a key with
@@ -47,6 +47,7 @@ no binding, the status bar shows `Vanta: no binding for …` and the popup close
 | <kbd>v</kbd> <kbd>r</kbd> | Reload config |
 | <kbd>v</kbd> <kbd>l</kbd> | Show config log |
 | <kbd>v</kbd> <kbd>k</kbd> | List Vanta commands |
+| <kbd>v</kbd> <kbd>v</kbd> | Toggle Vim mode |
 
 Keys are case-sensitive: <kbd>f</kbd> <kbd>S</kbd> (Shift+S) is different from <kbd>f</kbd> <kbd>s</kbd>.
 

@@ -25,12 +25,12 @@ explorer, `Ctrl+P`, `Ctrl+S`. Power is layered on progressively:
 
 1. **Beginner:** click, type, use the familiar shortcuts.
 2. **Power user:** the [leader key](/docs/editing/leader-key/) popup, structural selection, and
-   (soon) Vim mode.
+   Vim mode.
 3. **Advanced:** write commands, keymaps and hooks in [TypeScript](/docs/config/overview/).
 
 ## What works today
 
-Vanta is in **early development** (milestone M1). This documentation covers everything planned, and
+Vanta is in **early development** (milestone M2). This documentation covers everything planned, and
 each page carries a status label:
 
 - <span class="status available">Available</span> works in the current build.
@@ -44,7 +44,7 @@ each page carries a status label:
 | TypeScript config with hot reload and recovery mode | <span class="status available">Available</span> |
 | Leader key / which-key popup | <span class="status available">Available</span> |
 | Tree-sitter structural selection (Dart, TS, JS, Python) | <span class="status available">Available</span> |
-| Vim modal engine and structural text objects | <span class="status planned">Planned · M2</span> |
+| Vim mode and structural text objects | <span class="status available">Available</span> |
 | Project index, Search Everywhere | <span class="status planned">Planned · M2</span> |
 | Find Usages, call and type hierarchy | <span class="status planned">Planned · M3</span> |
 | Vanta debug API, Smart Step Into | <span class="status planned">Planned · M4</span> |

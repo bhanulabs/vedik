@@ -18,6 +18,7 @@ config with `editor.commands.execute(id)`.
 | `vanta.config.open` | Open Config | Open `~/.vanta/config.ts`, creating it with typings if needed |
 | `vanta.config.reload` | Reload Config | Reload the config now |
 | `vanta.config.showLog` | Show Config Log | Show the **Vanta Config** output (config logs and errors) |
+| `vanta.vim.toggle` | Toggle Vim Mode | Turn [Vim mode](/docs/editing/hybrid-editing/) on or off (setting `vanta.vim.enabled`) |
 | `vanta.hello` | Hello from Vanta | Installation check |
 
 ## Output channels

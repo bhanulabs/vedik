@@ -29,7 +29,8 @@ the test runner.
 | Structural selection in Dart, including whole methods | <span class="status available">Available</span> |
 | Bind Flutter commands to leader keys from config | <span class="status available">Available</span> |
 | Flutter workspace preset (layout, keymaps, run configs) | <span class="status planned">Planned · M2</span> |
-| Widget text objects (`aw`/`iw`) and wrap/unwrap widget | <span class="status planned">Planned · M2</span> |
+| Vim structural text objects (`daf`, `cia`, `]f`) on Dart code | <span class="status available">Available</span> |
+| Widget text object and wrap/unwrap widget | <span class="status planned">Planned · M2</span> |
 | Indexing of pubspec packages, `part`/`part of`, exports | <span class="status planned">Planned · M2–M3</span> |
 | Generated files (`*.g.dart`, `*.freezed.dart`) linked to their sources | <span class="status planned">Planned · M3</span> |
 | Riverpod providers indexed: definition → every `ref.watch`/`ref.read` | <span class="status planned">Planned · M3</span> |

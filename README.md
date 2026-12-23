@@ -64,7 +64,10 @@ export default defineConfig({
   points you at the line (recovery mode).
 - The config runs in its own process. It is trusted code, like Emacs' `init.el`.
 - **Leader popup:** `Ctrl+Alt+Space` opens a which-key menu (`f` file, `b` buffer, `w` window,
-  `s` search, `e` syntax, `v` vanta, …). In M2, Vim normal mode reaches it with `Space`.
+  `s` search, `e` syntax, `v` vanta, …). In Vim mode, `Space` opens it.
+- **Vim mode:** run *Vanta: Toggle Vim Mode* (or set `vanta.vim.enabled`). Motions, operators,
+  text objects, registers, `.` repeat, macros, `/` search and `:s`, plus Tree-sitter objects such as
+  `daf`, `cia` and `]f`.
 - **Structural selection:** in Dart, TypeScript, JavaScript and Python, `Shift+Alt+→` / `←`
   expand and shrink the selection by syntax node (Tree-sitter), including whole Dart methods.
 - `VANTA_CONFIG_DIR` overrides the config folder.

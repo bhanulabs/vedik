@@ -28,7 +28,7 @@ One search box for everything, inspired by JetBrains' *Search Everywhere*:
   monorepos, and it works before the semantic pass finishes.
 
 Planned bindings: double <kbd>Shift</kbd> (JetBrains-style, optional), and leader <kbd>SPC</kbd>
-<kbd>SPC</kbd> in Vim mode.
+<kbd>SPC</kbd> in Vim mode (today that opens the command palette).
 
 Until then, <kbd>Ctrl</kbd>+<kbd>P</kbd> (files) and <kbd>Ctrl</kbd>+<kbd>T</kbd> (workspace
 symbols from language servers) work as in VS Code.
