@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import type { ExtractedDependency, ExtractedReference, ExtractedSymbol, ReferenceKind, SymbolKind } from './types.js';
+import type { ExtractedDependency, ExtractedReference, ExtractedSymbol, ReferenceKind, SupertypeRelation, SymbolKind } from './types.js';
 
 /** Bump on any schema or extraction change: an index with another version is rebuilt from scratch. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
+
+const DECLARATION_COLUMNS = 's.name, s.kind, s.container, s.line, s.col, s.start, s.end, f.path, f.rel_path AS relPath, f.generated, f.language';
 
 /** Search structures; dropped during a bulk load and rebuilt once at the end (4x faster cold index). */
 const SEARCH_STRUCTURES = `
@@ -79,6 +81,15 @@ CREATE TABLE IF NOT EXISTS idents (
 	name_id INTEGER NOT NULL,
 	PRIMARY KEY (file_id, name_id)
 ) WITHOUT ROWID;
+-- Type hierarchy: what each class, interface, mixin or enum extends, implements or mixes in (by name).
+CREATE TABLE IF NOT EXISTS supertypes (
+	file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+	symbol_id INTEGER NOT NULL,
+	name TEXT NOT NULL,
+	relation TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS supertypes_file ON supertypes(file_id);
+CREATE INDEX IF NOT EXISTS supertypes_name ON supertypes(name);
 `;
 
 export interface StoredFile {
@@ -101,6 +112,13 @@ export interface SymbolRow {
 	readonly path: string;
 	readonly relPath: string;
 	readonly generated: number;
+}
+
+/** A declaration with its extent (UTF-16 offsets), for hierarchies. */
+export interface DeclarationRow extends SymbolRow {
+	readonly start: number;
+	readonly end: number;
+	readonly language: string | null;
 }
 
 export interface RefRow {
@@ -289,6 +307,7 @@ export class IndexStore {
 		this.#stmt("DELETE FROM symbols WHERE file_id = ? AND source = 'syntax'").run(fileId);
 		this.#stmt('DELETE FROM dependencies WHERE file_id = ?').run(fileId);
 		this.#stmt('DELETE FROM refs WHERE file_id = ?').run(fileId);
+		this.#stmt('DELETE FROM supertypes WHERE file_id = ?').run(fileId);
 		const insertRef = this.#stmt('INSERT INTO refs(file_id, name, kind, line, col) VALUES (?, ?, ?, ?, ?)');
 		for (const r of references) {
 			insertRef.run(fileId, r.name, r.kind, r.line, r.column);
@@ -296,8 +315,12 @@ export class IndexStore {
 		const insertSymbol = this.#stmt(
 			'INSERT INTO symbols(file_id, stable_id, name, kind, container, start, end, line, col, exported, initials) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
 		);
+		const insertSupertype = this.#stmt('INSERT INTO supertypes(file_id, symbol_id, name, relation) VALUES (?, ?, ?, ?)');
 		for (const s of symbols) {
-			insertSymbol.run(fileId, stableId(path, s.kind, s.container, s.name), s.name, s.kind, s.container ?? null, s.start, s.end, s.line, s.column, s.exported ? 1 : 0, initialsOf(s.name));
+			const { lastInsertRowid } = insertSymbol.run(fileId, stableId(path, s.kind, s.container, s.name), s.name, s.kind, s.container ?? null, s.start, s.end, s.line, s.column, s.exported ? 1 : 0, initialsOf(s.name));
+			for (const t of s.supertypes ?? []) {
+				insertSupertype.run(fileId, lastInsertRowid, t.name, t.relation);
+			}
 		}
 		const insertDep = this.#stmt('INSERT INTO dependencies(file_id, specifier, kind, resolved_path, line) VALUES (?, ?, ?, ?, ?)');
 		for (const d of dependencies) {
@@ -392,6 +415,38 @@ export class IndexStore {
 	/** How often each kind of use occurs for a name. */
 	referenceCounts(name: string): { kind: ReferenceKind; n: number }[] {
 		return this.#stmt('SELECT kind, count(*) AS n FROM refs WHERE name = ? GROUP BY kind').all(name) as { kind: ReferenceKind; n: number }[];
+	}
+
+	/** Declarations with this exact name, of the given kinds. */
+	declarationsNamed(name: string, kinds: readonly SymbolKind[]): DeclarationRow[] {
+		return this.#stmt(
+			`SELECT ${DECLARATION_COLUMNS} FROM symbols s JOIN files f ON f.id = s.file_id
+			WHERE s.name = ? AND s.kind IN (SELECT value FROM json_each(?)) ORDER BY f.generated, f.rel_path, s.line LIMIT 200`,
+		).all(name, JSON.stringify(kinds)) as unknown as DeclarationRow[];
+	}
+
+	/** The innermost declaration of the given kinds whose extent contains an offset of a file. */
+	enclosingDeclaration(path: string, offset: number, kinds: readonly SymbolKind[]): DeclarationRow | undefined {
+		return this.#stmt(
+			`SELECT ${DECLARATION_COLUMNS} FROM symbols s JOIN files f ON f.id = s.file_id
+			WHERE f.path = ? AND s.start <= ? AND s.end > ? AND s.kind IN (SELECT value FROM json_each(?)) ORDER BY s.end - s.start LIMIT 1`,
+		).get(path, offset, offset, JSON.stringify(kinds)) as unknown as DeclarationRow | undefined;
+	}
+
+	/** Supertypes named in the header of the declaration whose name is at a position. */
+	supertypesOf(path: string, line: number, column: number): { name: string; relation: SupertypeRelation }[] {
+		return this.#stmt(
+			`SELECT t.name, t.relation FROM supertypes t JOIN symbols s ON s.id = t.symbol_id JOIN files f ON f.id = s.file_id
+			WHERE f.path = ? AND s.line = ? AND s.col = ? ORDER BY t.rowid`,
+		).all(path, line, column) as { name: string; relation: SupertypeRelation }[];
+	}
+
+	/** Declarations that name `name` as a supertype. */
+	subtypesOf(name: string): (DeclarationRow & { relation: SupertypeRelation })[] {
+		return this.#stmt(
+			`SELECT ${DECLARATION_COLUMNS}, t.relation FROM supertypes t JOIN symbols s ON s.id = t.symbol_id JOIN files f ON f.id = s.file_id
+			WHERE t.name = ? ORDER BY f.generated, f.rel_path, s.line`,
+		).all(name) as unknown as (DeclarationRow & { relation: SupertypeRelation })[];
 	}
 
 	dependentsOf(path: string): { path: string; line: number }[] {

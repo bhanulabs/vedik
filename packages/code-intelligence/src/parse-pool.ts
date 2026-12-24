@@ -1,13 +1,14 @@
 import { Worker } from 'node:worker_threads';
 import type { SyntaxEngine } from '@vanta/syntax-engine';
-import { occurrencesIn, parseFile, type OccurrenceJob, type ParseJob, type ParseOutcome } from './parse.js';
-import type { Occurrence } from './types.js';
+import { callsIn, occurrencesIn, parseFile, type CallsJob, type OccurrenceJob, type ParseJob, type ParseOutcome } from './parse.js';
+import type { CallOccurrence, Occurrence } from './types.js';
 
 export interface Parser {
 	/** Jobs worth keeping in flight. */
 	readonly concurrency: number;
 	parse(job: ParseJob): Promise<ParseOutcome>;
 	occurrences(job: Omit<OccurrenceJob, 'op'>): Promise<Occurrence[]>;
+	calls(job: Omit<CallsJob, 'op'>): Promise<CallOccurrence[]>;
 	dispose(): void;
 }
 
@@ -22,6 +23,10 @@ export class InlineParser implements Parser {
 
 	occurrences(job: Omit<OccurrenceJob, 'op'>): Promise<Occurrence[]> {
 		return occurrencesIn(this.engine, { ...job, op: 'occurrences' });
+	}
+
+	calls(job: Omit<CallsJob, 'op'>): Promise<CallOccurrence[]> {
+		return callsIn(this.engine, { ...job, op: 'calls' });
 	}
 
 	dispose(): void {}
@@ -64,7 +69,7 @@ export class WorkerParser implements Parser {
 		}
 	}
 
-	#run<T>(job: ParseJob | OccurrenceJob): Promise<T> {
+	#run<T>(job: ParseJob | OccurrenceJob | CallsJob): Promise<T> {
 		const owner = this.#workers.reduce((a, b) => (b.busy < a.busy ? b : a));
 		const id = ++this.#nextId;
 		owner.busy++;
@@ -80,6 +85,10 @@ export class WorkerParser implements Parser {
 
 	occurrences(job: Omit<OccurrenceJob, 'op'>): Promise<Occurrence[]> {
 		return this.#run({ ...job, op: 'occurrences' });
+	}
+
+	calls(job: Omit<CallsJob, 'op'>): Promise<CallOccurrence[]> {
+		return this.#run({ ...job, op: 'calls' });
 	}
 
 	dispose(): void {

@@ -1,6 +1,6 @@
 import type { Node } from 'web-tree-sitter';
 import { collectIdentifiers } from './usages.js';
-import type { DependencyKind, ExtractedDependency, ExtractedReference, ExtractedSymbol, FileExtract, ReferenceKind, SymbolKind } from './types.js';
+import type { DependencyKind, ExtractedDependency, ExtractedReference, ExtractedSymbol, FileExtract, ReferenceKind, Supertype, SupertypeRelation, SymbolKind } from './types.js';
 
 interface Declaration {
 	readonly kind: SymbolKind;
@@ -327,6 +327,91 @@ function pythonImports(node: Node): string[] {
 		.filter(Boolean);
 }
 
+// ---------------------------------------------------------------- Supertypes
+
+/** The simple name a type expression refers to: `Base` for `Base<T>`, `ns.Base`, `mod.Base`, `Generic[T]`. */
+function typeName(node: Node): string | undefined {
+	switch (node.type) {
+		case 'identifier':
+		case 'type_identifier':
+			return node.text;
+		case 'generic_type':
+		case 'subscript':
+			return node.firstNamedChild ? typeName(node.firstNamedChild) : undefined;
+		case 'nested_type_identifier':
+		case 'member_expression':
+		case 'attribute':
+			return node.lastNamedChild ? typeName(node.lastNamedChild) : undefined;
+		case 'property_identifier':
+			return node.text;
+		default:
+			return undefined;
+	}
+}
+
+/** Types named directly under a clause node (type arguments skipped). */
+function clauseTypes(clause: Node, relation: SupertypeRelation, out: Supertype[]): void {
+	for (const child of clause.namedChildren) {
+		const name = child && typeName(child);
+		if (name) out.push({ name, relation });
+	}
+}
+
+/**
+ * Where a declaration ends. A Dart function or method's body is the signature's next sibling,
+ * not its child: the extent runs to the end of the body.
+ */
+function endOf(languageId: string, node: Node): number {
+	if (languageId !== 'dart') return node.endIndex;
+	const signature = node.parent?.type === 'method_signature' ? node.parent : node;
+	const next = signature.nextNamedSibling;
+	return next?.type === 'function_body' ? next.endIndex : node.endIndex;
+}
+
+const TYPE_KINDS: ReadonlySet<SymbolKind> = new Set(['class', 'interface', 'mixin', 'enum']);
+
+/** What a class, interface, mixin or enum declaration extends, implements or mixes in. */
+function supertypesOf(languageId: string, node: Node): Supertype[] {
+	const out: Supertype[] = [];
+	for (const child of node.namedChildren) {
+		if (!child) continue;
+		switch (child.type) {
+			// Dart: `extends B<int> with M, N` (mixins nest inside the superclass node), `implements I`, `mixin M on Base`
+			case 'superclass':
+				for (const c of child.namedChildren) {
+					if (c?.type === 'mixins') clauseTypes(c, 'with', out);
+					else if (c?.type === 'type_identifier') out.push({ name: c.text, relation: 'extends' });
+				}
+				break;
+			case 'mixins':
+				clauseTypes(child, 'with', out);
+				break;
+			case 'interfaces':
+			case 'implements_clause':
+				clauseTypes(child, 'implements', out);
+				break;
+			case 'type_identifier':
+				if (languageId === 'dart' && node.type === 'mixin_declaration') out.push({ name: child.text, relation: 'on' });
+				break;
+			// TypeScript: `class A extends B implements I`, `interface K extends I, J`
+			case 'class_heritage':
+				for (const c of child.namedChildren) {
+					if (c?.type === 'extends_clause') clauseTypes(c, 'extends', out);
+					else if (c?.type === 'implements_clause') clauseTypes(c, 'implements', out);
+				}
+				break;
+			case 'extends_type_clause':
+				clauseTypes(child, 'extends', out);
+				break;
+			// Python: `class A(B, mod.C, Generic[T], metaclass=M)` (keyword arguments aren't bases)
+			case 'argument_list':
+				if (languageId === 'python') clauseTypes(child, 'extends', out);
+				break;
+		}
+	}
+	return out;
+}
+
 const EXTRACTORS: Record<string, LanguageExtractor> = {
 	dart,
 	typescript,
@@ -368,10 +453,11 @@ export function extract(languageId: string, root: Node, options: { identifiers?:
 				kind: decl.kind,
 				container: containers.length > 0 ? containers.join('.') : undefined,
 				start: node.startIndex,
-				end: node.endIndex,
+				end: endOf(languageId, node),
 				line: decl.nameNode.startPosition.row,
 				column: decl.nameNode.startPosition.column,
 				exported: decl.exported ?? true,
+				...(TYPE_KINDS.has(decl.kind) ? { supertypes: supertypesOf(languageId, node) } : {}),
 			});
 			if (decl.scope && pushed === 0) {
 				containers.push(decl.name);

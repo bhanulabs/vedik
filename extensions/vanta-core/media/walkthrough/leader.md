@@ -8,6 +8,7 @@ It's `Ctrl+Alt+Space`, or `Space` in Vim mode.
 | `SPC SPC` | Search Everywhere |
 | `SPC f f` | Go to file |
 | `SPC s y` / `SPC s u` | Go to symbol / Find Usages |
+| `SPC s c` / `SPC s t` | Call / type hierarchy |
 | `SPC e e` | Expand selection (syntax) |
 | `SPC m` | Flutter actions (in Flutter projects) |
 | `SPC v c` | Open your config |

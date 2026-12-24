@@ -42,14 +42,14 @@ class Repo extends Base<Foo> {
 			'read 2:18 Repo.foo',
 			'type 4:2 Repo.load',
 			'type 4:11 Repo.load',
-			'call 5:10 Repo',
-			'call 7:17 Repo',
+			'call 5:10 Repo.load',
+			'call 7:17 Repo.load',
 		]);
 		expect(await occurrences('dart', text, 'foo')).toEqual([
 			'declaration 2:12 Repo',
 			'write 3:12 Repo.Repo',
-			'write 5:4 Repo',
-			'read 6:6 Repo',
+			'write 5:4 Repo.load',
+			'read 6:6 Repo.load',
 		]);
 		expect(await occurrences('dart', text, 'load')).toEqual(['declaration 4:6 Repo']);
 	});

@@ -33,6 +33,7 @@ The index merges the layers. Navigation works **immediately** from the structura
 | Files | Paths, languages, sizes, content hashes, generated flag | ✓ |
 | Symbols | Classes, interfaces, enums, mixins, extensions, type aliases, functions, methods, constructors, getters/setters, fields, top-level variables, with container and a stable identity | ✓ Dart, TypeScript/JavaScript, Python |
 | Dependencies | Imports, exports, `part`/`part of`, dynamic `import()`, resolved to files in the workspace (`package:` URIs via `pubspec.yaml`, relative TS/JS paths, Python relative and absolute modules) | ✓ |
+| Supertypes | What each class, interface, mixin and enum extends, implements or mixes in, by name ([type hierarchy](/docs/intelligence/find-usages-and-hierarchies/#type-hierarchy)) | ✓ Dart, TypeScript/JavaScript, Python |
 | Identifiers | Which names occur in which file (a word index). [Find Usages](/docs/intelligence/find-usages-and-hierarchies/) parses only those files and classifies each occurrence | ✓ Dart, TypeScript/JavaScript, Python |
 | Riverpod | Providers and their `ref.watch/read/listen/…` uses | ✓ |
 | Inheritance | Extends, implements, overrides | M3 |
@@ -68,11 +69,11 @@ queue length while it works. Click it, or run **Vanta: Project Index Status** (l
 ## Not yet
 
 - **Unsaved changes:** queries see what's on disk. Unsaved edits are indexed when you save.
-- References, call and type hierarchy, and semantic enrichment from language servers (M3).
+- Semantic enrichment from language servers: resolved references stored in the index (M3).
 - Throttling while you type, and indexing package dependencies outside the workspace.
 
 ## Powered by the index
 
 [Search Everywhere](/docs/intelligence/search-everywhere/) ·
-[Find Usages](/docs/intelligence/find-usages-and-hierarchies/) (available), call & type hierarchy (M3) ·
+[Find Usages, call & type hierarchy](/docs/intelligence/find-usages-and-hierarchies/) (available) ·
 dependency graph · unused code · circular dependencies · [AI context](/docs/ai/claude-agent/)

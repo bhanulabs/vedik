@@ -1,9 +1,9 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { IndexClient, type FileProvider, type IndexStatus, type Overlay, type ProviderUsages, type SymbolHit, type SymbolKind, type UsageResult } from '@vanta/code-intelligence';
+import { IndexClient, type FileProvider, type IndexMethod, type IndexMethods, type IndexStatus, type Overlay, type ProviderUsages, type SymbolHit, type SymbolKind, type UsageResult } from '@vanta/code-intelligence';
 
-const SYMBOL_ICONS: Record<SymbolKind, string> = {
+export const SYMBOL_ICONS: Record<SymbolKind, string> = {
 	class: 'symbol-class',
 	interface: 'symbol-interface',
 	enum: 'symbol-enum',
@@ -160,6 +160,14 @@ export class IndexService implements vscode.Disposable {
 		if (!client) return undefined;
 		await client.ready;
 		return client.call('usages', name, overlays);
+	}
+
+	/** Call the index process once it's ready; undefined while the index isn't running. */
+	async call<M extends IndexMethod>(method: M, ...args: Parameters<IndexMethods[M]>): Promise<ReturnType<IndexMethods[M]> | undefined> {
+		const client = this.#client;
+		if (!client) return undefined;
+		await client.ready;
+		return client.call(method, ...args);
 	}
 
 	async fileProviders(file: string): Promise<FileProvider[]> {

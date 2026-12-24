@@ -1,5 +1,5 @@
 import type { Node } from 'web-tree-sitter';
-import type { ExtractedSymbol, Occurrence, UsageKind } from './types.js';
+import type { CallOccurrence, ExtractedSymbol, Occurrence, UsageKind } from './types.js';
 
 // Find Usages, structural half. The index stores which identifiers each file contains (a word
 // index, as JetBrains does); a query re-parses only the candidate files and classifies each
@@ -204,6 +204,16 @@ const CLASSIFIERS: Readonly<Record<string, (node: Node) => UsageKind>> = {
 
 const MAX_LINE_TEXT = 240;
 
+/** Source line `n` of a text, trimmed at the end and capped. */
+function lineTexts(text: string): (line: number) => string {
+	const lineStarts = [0];
+	for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) lineStarts.push(i + 1);
+	return (line) => {
+		const end = line + 1 < lineStarts.length ? lineStarts[line + 1]! - 1 : text.length;
+		return text.slice(lineStarts[line], Math.min(end, lineStarts[line]! + MAX_LINE_TEXT)).trimEnd();
+	};
+}
+
 /**
  * Every occurrence of `name` in a parsed file, classified. `symbols` (from `extract`) mark the
  * declarations the index knows and give each occurrence its enclosing declaration.
@@ -213,31 +223,59 @@ export function findOccurrences(languageId: string, root: Node, text: string, na
 	const classify = CLASSIFIERS[languageId];
 	if (!types || !classify || !text.includes(name)) return [];
 	const declared = new Set(symbols.map((s) => `${s.line}:${s.column}`));
-	const lineStarts = [0];
-	for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) lineStarts.push(i + 1);
-	const lineText = (line: number) => {
-		const end = line + 1 < lineStarts.length ? lineStarts[line + 1]! - 1 : text.length;
-		return text.slice(lineStarts[line], Math.min(end, lineStarts[line]! + MAX_LINE_TEXT)).trimEnd();
-	};
+	const lineText = lineTexts(text);
 	const out: Occurrence[] = [];
 	forEachLeaf(root, types, (_type, nodeText, cursor) => {
 		if (nodeText !== name) return;
 		const node = cursor.currentNode;
 		const { row, column } = node.startPosition;
 		const kind = declared.has(`${row}:${column}`) ? 'declaration' : classify(node);
-		out.push({ line: row, column, kind, container: containerOf(symbols, node.startIndex, row, column), lineText: lineText(row) });
+		const enclosing = enclosingSymbol(symbols, node.startIndex, row, column);
+		out.push({
+			line: row,
+			column,
+			kind,
+			container: labelOf(enclosing),
+			...(enclosing ? { enclosing: { name: enclosing.name, kind: enclosing.kind, line: enclosing.line, column: enclosing.column } } : {}),
+			lineText: lineText(row),
+		});
 	});
 	return out;
 }
 
-/** Qualified name of the innermost declaration around an offset (not counting the one it names). */
-function containerOf(symbols: readonly ExtractedSymbol[], offset: number, line: number, column: number): string | undefined {
+/**
+ * The calls made in the body of the declaration whose name is at (`line`, `column`), in source
+ * order. Calls in nested functions count: they run when the declaration does.
+ */
+export function findCalls(languageId: string, root: Node, text: string, symbols: readonly ExtractedSymbol[], line: number, column: number): CallOccurrence[] {
+	const types = IDENTIFIER_TYPES[languageId];
+	const classify = CLASSIFIERS[languageId];
+	const owner = symbols.find((s) => s.line === line && s.column === column);
+	if (!types || !classify || !owner) return [];
+	const lineText = lineTexts(text);
+	const out: CallOccurrence[] = [];
+	forEachLeaf(root, types, (_type, nodeText, cursor) => {
+		if (cursor.startIndex < owner.start || cursor.startIndex >= owner.end) return;
+		const node = cursor.currentNode;
+		if (classify(node) !== 'call') return;
+		const { row, column: col } = node.startPosition;
+		out.push({ name: nodeText, line: row, column: col, lineText: lineText(row) });
+	});
+	return out;
+}
+
+/** The innermost declaration around an offset (not counting the one it names). */
+function enclosingSymbol(symbols: readonly ExtractedSymbol[], offset: number, line: number, column: number): ExtractedSymbol | undefined {
 	let best: ExtractedSymbol | undefined;
 	for (const s of symbols) {
 		if (s.start <= offset && offset < s.end && !(s.line === line && s.column === column)) {
 			if (!best || s.end - s.start < best.end - best.start) best = s;
 		}
 	}
-	// A named constructor's name already says its class: `Item.of`, not `Item.Item.of`.
-	return best && (best.container && !best.name.startsWith(`${best.container}.`) ? `${best.container}.${best.name}` : best.name);
+	return best;
+}
+
+/** Qualified name of a declaration. A named constructor's name already says its class: `Item.of`, not `Item.Item.of`. */
+function labelOf(s: ExtractedSymbol | undefined): string | undefined {
+	return s && (s.container && !s.name.startsWith(`${s.container}.`) ? `${s.container}.${s.name}` : s.name);
 }

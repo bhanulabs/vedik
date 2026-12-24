@@ -32,6 +32,11 @@ const methods: { [K in keyof IndexMethods]: (...args: Parameters<IndexMethods[K]
 	providerUsages: (name) => indexer!.providerUsages(name),
 	fileProviders: (path) => indexer!.fileProviders(path),
 	usages: (name, overlays) => indexer!.usages(name, overlays),
+	prepareHierarchy: (kind, path, offset, word) => indexer!.prepareHierarchy(kind, path, offset, word),
+	incomingCalls: (target, overlays) => indexer!.incomingCalls(target, overlays),
+	outgoingCalls: (target, overlays) => indexer!.outgoingCalls(target, overlays),
+	supertypes: (target) => indexer!.supertypes(target),
+	subtypes: (target) => indexer!.subtypes(target),
 };
 
 process.on('message', async (raw) => {

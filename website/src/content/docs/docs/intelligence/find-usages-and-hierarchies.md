@@ -1,6 +1,6 @@
 ---
 title: Find Usages & hierarchies
-description: Every usage of a name across the project, confirmed by the language server; hierarchies next.
+description: Every usage of a name across the project, confirmed by the language server; call and type hierarchy.
 sidebar:
   order: 3
   badge:
@@ -8,7 +8,7 @@ sidebar:
     variant: note
 ---
 
-<span class="status available">Find Usages: available</span> <span class="status planned">Hierarchies, graphs: planned</span>
+<span class="status available">Find Usages, hierarchies: available</span> <span class="status planned">Graphs: planned</span>
 
 ## Find Usages
 
@@ -56,21 +56,58 @@ again (or press refresh in the References view) once it's ready.
 
 `gR` in Vim mode keeps the quick **Peek References** of VS Code.
 
-## Call hierarchy <span class="status planned">Planned</span>
+## Call hierarchy
 
-Who calls this function, and who calls them, as a tree you can expand:
+Put the cursor in a function or on its name and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>
+(or right-click → **Call Hierarchy**, or <kbd>SPC</kbd> <kbd>s</kbd> <kbd>c</kbd>). The
+**References** view shows who calls it and what it calls, and each node expands further:
 
 ```
-fetchUser()
-└─ UserController.load()
-   └─ UserScreen.initState()
-      └─ … 
+Repo.load                     lib/repo.dart
+├─ Called by
+│  ├─ Screen.build            lib/screen.dart · 2 calls
+│  │  └─ Screen.refresh       lib/screen.dart
+│  └─ top                     lib/screen.dart
+└─ Calls
+   ├─ fetch                   lib/repo.dart
+   └─ parse                   lib/repo.dart
+      └─ User                 lib/repo.dart
 ```
+
+Clicking a node opens the call. Hovering it lists every call site.
 
 ## Type hierarchy
 
-Supertypes, subtypes and implementations of a class or interface. Useful for abstract
-repositories with several implementations.
+Put the cursor in a class, interface, mixin or enum, or on its name, and run **Vanta: Type
+Hierarchy** (<kbd>SPC</kbd> <kbd>s</kbd> <kbd>t</kbd>, or right-click → **Type Hierarchy**).
+You get its supertypes and its subtypes, each with how it is related: `extends`, `implements`,
+`with` (Dart mixins) or `on` (Dart mixin constraints). This is useful for an abstract repository with
+several implementations. A supertype the project doesn't declare, such as Flutter's
+`StatelessWidget`, is listed as "not in the project".
+
+## Where the answers come from
+
+A language server that offers a hierarchy answers first, in the References view's own Call or Type
+Hierarchy. Its answer is exact: `load` means *this* `load`. tsserver does this for calls in TypeScript
+and JavaScript, and Dart-Code for both hierarchies in Dart.
+
+Without one, or when it has nothing at the cursor, the [project index](/docs/intelligence/project-index/)
+answers by name, and the view says so ("by name, from the project index"):
+
+| | From the index |
+|---|---|
+| Callers | Every call of the name ([Find Usages](#find-usages)), grouped by the function it's in. Top-level calls are grouped by file |
+| Callees | The calls in the function's body, each matched to the project declaration with that name. Calls into the SDK or dependencies aren't listed |
+| Supertypes | The types named in the declaration's header |
+| Subtypes | The declarations that name it in their headers |
+
+Matching stays within the language family: a Dart `Shape` never matches a TypeScript `Shape`. When
+several declarations share a name, the node says how many others there are ("or 2 others named
+load"), because calls to any of them are listed.
+
+The VS Code extension API uses one hierarchy provider per file, with no fallback. That's why Vanta
+runs its own commands rather than registering the index as a provider, which could hide the
+language server's results.
 
 ## Graphs and analysis
 

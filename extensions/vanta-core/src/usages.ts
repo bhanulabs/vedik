@@ -227,21 +227,39 @@ class UsagesTree implements vscode.TreeDataProvider<Node> {
 }
 
 /** Subset of the references-view extension API (extensions/references-view/src/references-view.d.ts). */
-interface SymbolTreeInput<T> {
+export interface SymbolTreeInput<T> {
 	readonly contextValue: string;
 	readonly title: string;
 	readonly location: vscode.Location;
 	resolve(): vscode.ProviderResult<SymbolTreeModel<T>>;
 	with(location: vscode.Location): SymbolTreeInput<T>;
 }
-interface SymbolTreeModel<T> {
+export interface SymbolTreeModel<T> {
 	provider: vscode.TreeDataProvider<T>;
 	message: string | undefined;
 	navigation?: { nearest(uri: vscode.Uri, position: vscode.Position): T | undefined; next(from: T): T; previous(from: T): T; location(item: T): vscode.Location | undefined };
 	highlights?: { getEditorHighlights(item: T, uri: vscode.Uri): vscode.Range[] | undefined };
 }
-interface SymbolTree {
+export interface SymbolTree {
 	setInput(input: SymbolTreeInput<unknown>): void;
+}
+
+/** The References view's API; undefined if that built-in extension is disabled. */
+export async function referencesView(): Promise<SymbolTree | undefined> {
+	const ext = vscode.extensions.getExtension<SymbolTree>('vscode.references-view');
+	try {
+		return ext ? await ext.activate() : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Unsaved editors, for the index to search instead of the files on disk. */
+export function unsavedOverlays(): Overlay[] {
+	return vscode.workspace.textDocuments
+		.filter((d) => d.isDirty && d.uri.scheme === 'file')
+		.map((d) => ({ path: d.uri.fsPath, text: d.getText() }))
+		.filter((o) => o.text.length <= MAX_OVERLAY_CHARS);
 }
 
 export class FindUsages {
@@ -252,10 +270,7 @@ export class FindUsages {
 
 	/** Find usages of the identifier at a location (the active cursor by default). */
 	async find(name: string, location: vscode.Location): Promise<UsagesOutcome> {
-		const overlays: Overlay[] = vscode.workspace.textDocuments
-			.filter((d) => d.isDirty && d.uri.scheme === 'file')
-			.map((d) => ({ path: d.uri.fsPath, text: d.getText() }))
-			.filter((o) => o.text.length <= MAX_OVERLAY_CHARS);
+		const overlays = unsavedOverlays();
 		const started = Date.now();
 		const [indexed, references] = await Promise.all([
 			this.index.usages(name, overlays).catch((e: Error) => {
@@ -284,7 +299,7 @@ export class FindUsages {
 			void vscode.window.showInformationMessage('Find Usages: put the cursor on a name.');
 			return;
 		}
-		const tree = await this.#referencesView();
+		const tree = await referencesView();
 		if (tree) {
 			tree.setInput(this.#input(new vscode.Location(editor.document.uri, range)));
 			return;
@@ -294,15 +309,6 @@ export class FindUsages {
 			this.find(editor.document.getText(range), new vscode.Location(editor.document.uri, range)),
 		);
 		await this.#pick(outcome);
-	}
-
-	async #referencesView(): Promise<SymbolTree | undefined> {
-		const ext = vscode.extensions.getExtension<SymbolTree>('vscode.references-view');
-		try {
-			return ext ? await ext.activate() : undefined;
-		} catch {
-			return undefined;
-		}
 	}
 
 	#input(location: vscode.Location): SymbolTreeInput<Node> {

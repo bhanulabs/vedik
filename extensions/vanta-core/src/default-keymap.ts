@@ -31,6 +31,8 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> s e': 'vanta.search.everywhere',
 		'<leader> s y': 'vanta.search.symbols',
 		'<leader> s u': 'vanta.findUsages',
+		'<leader> s c': 'vanta.callHierarchy',
+		'<leader> s t': 'vanta.typeHierarchy',
 		'<leader> v i': 'vanta.index.status',
 		'<leader> g s': 'workbench.view.scm',
 		'<leader> t t': 'workbench.action.terminal.toggleTerminal',

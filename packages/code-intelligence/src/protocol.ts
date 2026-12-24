@@ -1,4 +1,4 @@
-import type { FileProvider, IndexStatus, Overlay, ProviderUsages, SearchResult, UsageResult } from './types.js';
+import type { CallGroup, FileProvider, HierarchySymbol, IndexStatus, Overlay, ProviderUsages, SearchResult, TypeLink, UsageResult } from './types.js';
 import type { Priority, SearchOptions } from './indexer.js';
 
 export interface IndexHostInit {
@@ -25,6 +25,11 @@ export interface IndexMethods {
 	providerUsages(name: string): ProviderUsages;
 	fileProviders(path: string): FileProvider[];
 	usages(name: string, overlays?: readonly Overlay[]): UsageResult;
+	prepareHierarchy(kind: 'call' | 'type', path: string, offset: number, word: string | undefined): HierarchySymbol[];
+	incomingCalls(target: HierarchySymbol, overlays?: readonly Overlay[]): CallGroup[];
+	outgoingCalls(target: HierarchySymbol, overlays?: readonly Overlay[]): CallGroup[];
+	supertypes(target: HierarchySymbol): TypeLink[];
+	subtypes(target: HierarchySymbol): TypeLink[];
 }
 
 export type IndexMethod = keyof IndexMethods;

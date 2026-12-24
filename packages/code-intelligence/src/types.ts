@@ -30,6 +30,17 @@ export interface ExtractedSymbol {
 	readonly line: number;
 	readonly column: number;
 	readonly exported: boolean;
+	/** Types a class, interface, mixin or enum extends, implements or mixes in, as written. */
+	readonly supertypes?: Supertype[];
+}
+
+/** How a type names another in its header: Dart `with` (mixins) and `on` (mixin constraints) included. */
+export type SupertypeRelation = 'extends' | 'implements' | 'with' | 'on';
+
+export interface Supertype {
+	/** The simple name: `Base` for `ns.Base<T>`. */
+	readonly name: string;
+	readonly relation: SupertypeRelation;
 }
 
 export type DependencyKind = 'import' | 'export' | 'part' | 'partOf' | 'dynamic';
@@ -71,8 +82,41 @@ export interface Occurrence {
 	readonly kind: UsageKind;
 	/** Qualified name of the enclosing declaration (`Repo.load`), if any. */
 	readonly container: string | undefined;
+	/** The enclosing declaration itself (the caller, for a call). */
+	readonly enclosing?: { readonly name: string; readonly kind: SymbolKind; readonly line: number; readonly column: number };
 	/** The source line, trimmed at the end and capped. */
 	readonly lineText: string;
+}
+
+/** A call in a function body: the name called and where. */
+export interface CallOccurrence {
+	readonly name: string;
+	readonly line: number;
+	readonly column: number;
+	readonly lineText: string;
+}
+
+/** A declaration as a node of a call or type hierarchy. `file` stands for a file's top-level code. */
+export interface HierarchySymbol extends Location {
+	readonly name: string;
+	readonly kind: SymbolKind | 'file';
+	readonly container: string | undefined;
+}
+
+/** Callers of a symbol (incoming) or symbols it calls (outgoing), with the call sites. */
+export interface CallGroup {
+	readonly symbol: HierarchySymbol;
+	/** Positions of the calls: in the caller's file (incoming) or in the symbol's own file (outgoing). */
+	readonly sites: readonly { readonly line: number; readonly column: number; readonly lineText: string }[];
+	/** Other declarations with the same name it could also be (resolution is by name). */
+	readonly alternatives: number;
+}
+
+/** A supertype or subtype. `symbol` is missing when the supertype isn't declared in the project (an SDK class). */
+export interface TypeLink {
+	readonly name: string;
+	readonly relation: SupertypeRelation;
+	readonly symbol: HierarchySymbol | undefined;
 }
 
 export interface Usage extends Location, Occurrence {}

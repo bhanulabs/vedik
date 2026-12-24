@@ -6,6 +6,7 @@ import { COMMAND_LABELS, DEFAULT_LEADER_KEYMAP, DEFAULT_VIM_KEYMAP, DEFAULT_VIM_
 import { FlutterService, WIDGET_ACTIONS } from './flutter.js';
 import { ProviderLensProvider, showProviderUsages } from './riverpod.js';
 import { FindUsages } from './usages.js';
+import { Hierarchies } from './hierarchy.js';
 import { openWalkthrough, setEditingMode, setUpLanguages, showOnFirstStart, type EditingMode } from './onboarding.js';
 import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
 import { SyntaxService } from './syntax.js';
@@ -77,6 +78,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	const index = new IndexService(context, output);
 	const usages = new FindUsages(index, output);
+	const hierarchies = new Hierarchies(index, output);
 	context.subscriptions.push(
 		index,
 		vscode.window.onDidChangeActiveTextEditor((editor) => {
@@ -176,6 +178,9 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vanta.search.files', title: 'Go to File (Project Index)', category: 'Vanta', execute: () => search('files') }),
 		register({ id: 'vanta.search.symbols', title: 'Go to Symbol in Project', category: 'Vanta', execute: () => search('symbols') }),
 		register({ id: 'vanta.findUsages', title: 'Find Usages', category: 'Vanta', execute: () => usages.run() }),
+		// Argument `{ index: true }` skips the language server (tests, comparing results).
+		register({ id: 'vanta.callHierarchy', title: 'Call Hierarchy', category: 'Vanta', execute: (_ctx, options?: { index?: boolean }) => hierarchies.run('call', options) }),
+		register({ id: 'vanta.typeHierarchy', title: 'Type Hierarchy', category: 'Vanta', execute: (_ctx, options?: { index?: boolean }) => hierarchies.run('type', options) }),
 		register({ id: 'vanta.onboarding.open', title: 'Get Started with Vanta', category: 'Vanta', execute: () => openWalkthrough() }),
 		register({
 			id: 'vanta.onboarding.setMode',
@@ -240,7 +245,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	showOnFirstStart(context);
 	// Exposed for other built-in Vanta extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, index, usages, flutter, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, flutter, executeAny };
 }
 
 export function deactivate() {}

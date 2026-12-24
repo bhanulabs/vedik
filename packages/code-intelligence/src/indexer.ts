@@ -1,18 +1,21 @@
 import { readFile, stat } from 'node:fs/promises';
-import { dirname, normalize, relative, sep } from 'node:path';
+import { basename, dirname, normalize, relative, sep } from 'node:path';
 import { SyntaxEngine, type WasmResolver } from '@vanta/syntax-engine';
 import { discover, isExcluded, isGenerated, languageOf } from './discovery.js';
 import { canExtract } from './extract.js';
 import { fuzzyMatch, fuzzyMatchPath, isSubsequence } from './fuzzy.js';
 import { pubspecName, resolveDependency, type ResolveContext } from './resolve.js';
 import { InlineParser, WorkerParser, type Parser } from './parse-pool.js';
-import { IndexStore, initialsOf, type RefRow } from './store.js';
+import { IndexStore, initialsOf, type DeclarationRow, type RefRow } from './store.js';
 import type {
+	CallGroup,
+	CallOccurrence,
 	ExtractedDependency,
 	ExtractedReference,
 	ExtractedSymbol,
 	FileHit,
 	FileProvider,
+	HierarchySymbol,
 	IndexStatus,
 	Location,
 	Overlay,
@@ -20,9 +23,30 @@ import type {
 	SearchResult,
 	SymbolHit,
 	SymbolKind,
+	TypeLink,
 	Usage,
 	UsageResult,
 } from './types.js';
+
+/** Declarations a call hierarchy is about, and those a type hierarchy is about. */
+const CALLABLE_KINDS: readonly SymbolKind[] = ['function', 'method', 'constructor', 'getter', 'setter', 'provider'];
+const TYPE_KINDS: readonly SymbolKind[] = ['class', 'interface', 'mixin', 'enum'];
+
+function toHierarchySymbol(r: DeclarationRow): HierarchySymbol {
+	return { name: r.name, kind: r.kind, container: r.container ?? undefined, path: r.path, relativePath: r.relPath, line: r.line, column: r.col, generated: r.generated === 1 };
+}
+
+/** Languages whose declarations can call or extend each other: a Dart class can't extend a TypeScript one. */
+function familyOf(language: string | null | undefined): string | undefined {
+	if (!language) return undefined;
+	return /^(typescript|javascript)(react)?$/.test(language) ? 'js' : language;
+}
+
+/** Declarations sorted nearest first: in `path` first (the one containing `offset` before all), then by the store's order. */
+function nearestFirst<T extends DeclarationRow>(rows: readonly T[], path: string, offset = -1): T[] {
+	const rank = (r: T) => (r.path !== path ? 2 : r.start <= offset && offset < r.end ? 0 : 1);
+	return rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map(({ r }) => r);
+}
 
 export interface IndexerOptions {
 	readonly dbPath: string;
@@ -476,6 +500,95 @@ export class Indexer {
 		await Promise.all(Array.from({ length: Math.min(this.#parser.concurrency, queue.length) }, work));
 		usages.sort((a, b) => Number(a.generated) - Number(b.generated) || (a.relativePath < b.relativePath ? -1 : a.relativePath > b.relativePath ? 1 : 0) || a.line - b.line || a.column - b.column);
 		return { name, usages, filesSearched: candidates.size, ms: Date.now() - started };
+	}
+
+	/**
+	 * The declarations a call or type hierarchy at a position is about, nearest first: those named
+	 * `word` (the identifier at the cursor) in the file's language family, else the function or type around the cursor.
+	 */
+	prepareHierarchy(kind: 'call' | 'type', rawPath: string, offset: number, word: string | undefined): HierarchySymbol[] {
+		const path = normalize(rawPath);
+		const kinds = kind === 'call' ? CALLABLE_KINDS : TYPE_KINDS;
+		const family = familyOf(this.#languageOf(path));
+		const named = word ? this.#store.declarationsNamed(word, kinds).filter((r) => familyOf(r.language) === family) : [];
+		if (named.length > 0) return nearestFirst(named, path, offset).map(toHierarchySymbol);
+		const around = this.#store.enclosingDeclaration(path, offset, kinds);
+		return around ? [toHierarchySymbol(around)] : [];
+	}
+
+	/** Who calls a declaration, by name: its calls in the project, grouped by the enclosing declaration. */
+	async incomingCalls(target: HierarchySymbol, overlays: readonly Overlay[] = []): Promise<CallGroup[]> {
+		const family = familyOf(this.#languageOf(target.path));
+		const alternatives = Math.max(0, new Set(this.#store.declarationsNamed(target.name, CALLABLE_KINDS).filter((r) => familyOf(r.language) === family).map((r) => r.path)).size - 1);
+		const groups = new Map<string, { symbol: HierarchySymbol; sites: CallGroup['sites'][number][]; alternatives: number }>();
+		for (const u of (await this.usages(target.name, overlays)).usages) {
+			if (u.kind !== 'call' || familyOf(this.#languageOf(u.path)) !== family) continue;
+			const e = u.enclosing;
+			const key = e ? `${u.path}:${e.line}:${e.column}` : u.path;
+			let group = groups.get(key);
+			if (!group) {
+				const symbol: HierarchySymbol = e
+					? { name: e.name, kind: e.kind, container: u.container && u.container !== e.name && u.container.endsWith(`.${e.name}`) ? u.container.slice(0, -e.name.length - 1) : undefined, path: u.path, relativePath: u.relativePath, line: e.line, column: e.column, generated: u.generated }
+					: { name: basename(u.path), kind: 'file', container: undefined, path: u.path, relativePath: u.relativePath, line: 0, column: 0, generated: u.generated };
+				group = { symbol, sites: [], alternatives };
+				groups.set(key, group);
+			}
+			group.sites.push({ line: u.line, column: u.column, lineText: u.lineText });
+		}
+		return [...groups.values()];
+	}
+
+	/** What a declaration calls: the calls in its body, each resolved by name to a project declaration. */
+	async outgoingCalls(target: HierarchySymbol, overlays: readonly Overlay[] = []): Promise<CallGroup[]> {
+		const path = normalize(target.path);
+		const language = this.#languageOf(path);
+		if (!language || !canExtract(language) || target.kind === 'file') return [];
+		const family = familyOf(language);
+		const text = overlays.find((o) => normalize(o.path) === path)?.text;
+		const calls = await this.#parser.calls({ path, language, line: target.line, column: target.column, maxBytes: this.#options.maxParseBytes ?? 1024 * 1024, ...(text !== undefined ? { text } : {}) });
+		const byName = new Map<string, CallOccurrence[]>();
+		for (const c of calls) {
+			const list = byName.get(c.name);
+			if (list) list.push(c);
+			else byName.set(c.name, [c]);
+		}
+		const groups: CallGroup[] = [];
+		for (const [name, sites] of byName) {
+			// `Foo()` constructs a class (Dart, Python): the class is the target.
+			const candidates = this.#store.declarationsNamed(name, [...CALLABLE_KINDS, 'class']).filter((r) => familyOf(r.language) === family);
+			const callee = nearestFirst(candidates, path).sort((a, b) => Number(a.path !== path) - Number(b.path !== path) || Number(a.kind !== 'class') - Number(b.kind !== 'class'))[0];
+			if (!callee) continue; // not declared in the project (SDK, a dependency, a local closure)
+			groups.push({
+				symbol: toHierarchySymbol(callee),
+				sites: sites.map(({ line, column, lineText }) => ({ line, column, lineText })),
+				alternatives: new Set(candidates.map((c) => c.path)).size - 1,
+			});
+		}
+		return groups;
+	}
+
+	/** The types a class, interface, mixin or enum names in its header, resolved by name where the project declares them. */
+	supertypes(target: HierarchySymbol): TypeLink[] {
+		const path = normalize(target.path);
+		const family = familyOf(this.#languageOf(path));
+		return this.#store.supertypesOf(path, target.line, target.column).map((t) => {
+			const decl = nearestFirst(this.#store.declarationsNamed(t.name, TYPE_KINDS).filter((r) => familyOf(r.language) === family), path)[0];
+			return { name: t.name, relation: t.relation, symbol: decl && toHierarchySymbol(decl) };
+		});
+	}
+
+	/** Types that name this one as a supertype (by name). */
+	subtypes(target: HierarchySymbol): TypeLink[] {
+		const family = familyOf(this.#languageOf(target.path));
+		return this.#store
+			.subtypesOf(target.name)
+			.filter((r) => TYPE_KINDS.includes(r.kind) && familyOf(r.language) === family)
+			.map((r) => ({ name: r.name, relation: r.relation, symbol: toHierarchySymbol(r) }));
+	}
+
+	#languageOf(path: string): string | null {
+		const p = normalize(path);
+		return this.#store.fileByPath(p)?.language ?? languageOf(p) ?? null;
 	}
 
 	#relativeToRoot(path: string): string {

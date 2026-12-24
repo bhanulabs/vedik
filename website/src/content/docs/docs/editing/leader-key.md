@@ -44,6 +44,8 @@ no binding, the status bar shows `Vanta: no binding for …` and the popup close
 | <kbd>s</kbd> <kbd>e</kbd> | Search Everywhere |
 | <kbd>s</kbd> <kbd>y</kbd> | Go to symbol in project |
 | <kbd>s</kbd> <kbd>u</kbd> | Find Usages |
+| <kbd>s</kbd> <kbd>c</kbd> | Call Hierarchy |
+| <kbd>s</kbd> <kbd>t</kbd> | Type Hierarchy |
 | <kbd>g</kbd> <kbd>s</kbd> | Git (Source Control view) |
 | <kbd>t</kbd> <kbd>t</kbd> | Toggle terminal |
 | <kbd>e</kbd> <kbd>e</kbd> / <kbd>e</kbd> <kbd>s</kbd> | Expand / shrink selection (syntax) |

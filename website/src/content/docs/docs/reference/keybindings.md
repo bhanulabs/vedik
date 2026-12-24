@@ -15,6 +15,7 @@ Vanta keeps **all standard VS Code keybindings**. These are the ones it adds.
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | [Search Everywhere](/docs/intelligence/search-everywhere/) | Always |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Go to symbol in project | Always |
 | <kbd>Alt</kbd>+<kbd>F7</kbd> | [Find Usages](/docs/intelligence/find-usages-and-hierarchies/) | Editor focused |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd> | [Call Hierarchy](/docs/intelligence/find-usages-and-hierarchies/#call-hierarchy) | Editor focused |
 | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>→</kbd> | Expand selection (syntax) | Editor focused, language supported by Tree-sitter |
 | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>←</kbd> | Shrink selection (syntax) | Editor focused, language supported by Tree-sitter |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> | Hello from Vanta (installation check) | Always |

@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import type { SyntaxEngine } from '@vanta/syntax-engine';
 import { extract } from './extract.js';
-import { findOccurrences } from './usages.js';
-import type { ExtractedDependency, ExtractedReference, ExtractedSymbol, Occurrence } from './types.js';
+import { findCalls, findOccurrences } from './usages.js';
+import type { CallOccurrence, ExtractedDependency, ExtractedReference, ExtractedSymbol, Occurrence } from './types.js';
 
 export interface ParseJob {
 	readonly op?: 'parse';
@@ -21,6 +21,18 @@ export interface OccurrenceJob {
 	readonly language: string;
 	readonly name: string;
 	/** Unsaved editor text, searched instead of the file on disk. */
+	readonly text?: string;
+	readonly maxBytes: number;
+}
+
+/** The calls made by one declaration (outgoing calls of a call hierarchy). */
+export interface CallsJob {
+	readonly op: 'calls';
+	readonly path: string;
+	readonly language: string;
+	/** Position of the declaration's name. */
+	readonly line: number;
+	readonly column: number;
 	readonly text?: string;
 	readonly maxBytes: number;
 }
@@ -63,18 +75,33 @@ export async function parseFile(engine: SyntaxEngine, job: ParseJob): Promise<Pa
 	}
 }
 
+/** A job's text: the overlay, else the file (undefined if missing or too large). */
+async function textOf(job: { path: string; text?: string; maxBytes: number }): Promise<string | undefined> {
+	if (job.text !== undefined) return job.text;
+	try {
+		if ((await stat(job.path)).size > job.maxBytes) return undefined;
+		return await readFile(job.path, 'utf8');
+	} catch {
+		return undefined;
+	}
+}
+
+/** The calls made in a declaration's body. */
+export async function callsIn(engine: SyntaxEngine, job: CallsJob): Promise<CallOccurrence[]> {
+	const text = await textOf(job);
+	if (text === undefined) return [];
+	const doc = await engine.open(job.language, text);
+	try {
+		return findCalls(job.language, doc.rootNode, text, extract(job.language, doc.rootNode, { identifiers: false }).symbols, job.line, job.column);
+	} finally {
+		doc.dispose();
+	}
+}
+
 /** Occurrences of a name in one file. A file that's missing, too large or lacks the name has none. */
 export async function occurrencesIn(engine: SyntaxEngine, job: OccurrenceJob): Promise<Occurrence[]> {
-	let text = job.text;
-	if (text === undefined) {
-		try {
-			if ((await stat(job.path)).size > job.maxBytes) return [];
-			text = await readFile(job.path, 'utf8');
-		} catch {
-			return [];
-		}
-	}
-	if (!text.includes(job.name)) return [];
+	const text = await textOf(job);
+	if (text === undefined || !text.includes(job.name)) return [];
 	const doc = await engine.open(job.language, text);
 	try {
 		return findOccurrences(job.language, doc.rootNode, text, job.name, extract(job.language, doc.rootNode, { identifiers: false }).symbols);

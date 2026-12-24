@@ -229,6 +229,16 @@
 				"category": "Vanta"
 			},
 			{
+				"command": "vanta.callHierarchy",
+				"title": "Call Hierarchy",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.typeHierarchy",
+				"title": "Type Hierarchy",
+				"category": "Vanta"
+			},
+			{
 				"command": "vanta.onboarding.open",
 				"title": "Get Started with Vanta",
 				"category": "Vanta"
@@ -418,6 +428,12 @@
 				"command": "vanta.findUsages",
 				"key": "alt+f7",
 				"when": "editorTextFocus"
+			},
+			{
+				"command": "vanta.callHierarchy",
+				"key": "ctrl+alt+h",
+				"mac": "cmd+alt+h",
+				"when": "editorTextFocus"
 			}
 		],
 		"configuration": {
@@ -485,6 +501,16 @@
 					"command": "vanta.findUsages",
 					"group": "navigation@1.5",
 					"when": "editorTextFocus && resourceScheme == file"
+				},
+				{
+					"command": "vanta.callHierarchy",
+					"group": "navigation@1.6",
+					"when": "editorTextFocus && resourceScheme == file && !editorHasCallHierarchyProvider"
+				},
+				{
+					"command": "vanta.typeHierarchy",
+					"group": "navigation@1.7",
+					"when": "editorTextFocus && resourceScheme == file && !editorHasTypeHierarchyProvider"
 				}
 			]
 		},
