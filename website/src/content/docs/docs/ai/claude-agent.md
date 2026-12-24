@@ -14,6 +14,12 @@ Vanta's AI provider is **Claude**, by Anthropic. The design principle: **Claude 
 same structured APIs that you and your config use**, not by poking at editor internals or only
 reading files and running shell commands.
 
+:::note[GitHub Copilot]
+Code-OSS ships GitHub Copilot's chat and sign-in. Vanta turns them off by default: no sign-in
+dialog, no Chat panel, no Copilot status items. To use Copilot anyway, set
+`"chat.disableAIFeatures": false` in your settings.
+:::
+
 ## Tools Claude gets
 
 | Tool area | Examples |
