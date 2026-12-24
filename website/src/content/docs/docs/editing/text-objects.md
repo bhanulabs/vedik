@@ -5,8 +5,9 @@ sidebar:
   order: 4
 ---
 
-<span class="status available">Available</span> in [Vim mode](/docs/editing/hybrid-editing/) for
-Dart, TypeScript, TSX, JavaScript and Python.
+<span class="status available">Available</span> for Dart, TypeScript, TSX, JavaScript and Python.
+Text objects need [Vim mode](/docs/editing/hybrid-editing/). Jumping by structure works in both modes:
+see [traditional mode](#jumping-in-traditional-mode).
 
 Tree-sitter gives Vanta **structural text objects and motions that work the same way in every
 language**. The grammar supplies the structure, so `daf` deletes a function whether it's a Dart
@@ -34,6 +35,22 @@ Combine them with any operator or with visual mode:
 - `dax`: delete a widget from a `children` list, line and comma included.
 - `cix`: replace the widget under the cursor (`Text('add')` → `Icon(Icons.add)`).
 - `yax` … `p`: copy a widget into another list.
+
+## Jumping in traditional mode
+
+Without Vim mode, the same jumps are commands:
+
+| Keys | Command |
+|---|---|
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>PageDown</kbd> / <kbd>PageUp</kbd> | **Go to Next / Previous Function** |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> <kbd>e</kbd> <kbd>f</kbd> / <kbd>e</kbd> <kbd>F</kbd> | Next / previous function (leader) |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> <kbd>e</kbd> <kbd>c</kbd> / <kbd>e</kbd> <kbd>C</kbd> | Next / previous class |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> <kbd>e</kbd> <kbd>a</kbd> / <kbd>e</kbd> <kbd>A</kbd> | Next / previous argument |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> <kbd>e</kbd> <kbd>x</kbd> / <kbd>e</kbd> <kbd>X</kbd> | Next / previous Flutter widget |
+
+On macOS: <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>. Every cursor moves to the start of its
+declaration: decorators and `export` included. **Select to Next / Previous Function** (command
+palette) extends the selection instead. When there is nothing further, the status bar says so.
 
 ## What counts as what
 

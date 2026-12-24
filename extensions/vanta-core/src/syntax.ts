@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { SyntaxEngine, type SyntaxDocument } from '@vanta/syntax-engine';
+import { SyntaxEngine, type StructureKind, type SyntaxDocument } from '@vanta/syntax-engine';
 
 interface Tracked {
 	doc: SyntaxDocument | undefined;
@@ -109,6 +109,36 @@ export class SyntaxService implements vscode.Disposable {
 		}
 		history.expected = previous;
 		editor.selections = [...previous];
+	}
+
+	/**
+	 * Move each cursor to the start of the next (`direction` 1) or previous (-1) function, class,
+	 * argument or widget. Holding a selection, extend it instead. Returns false when nothing was found.
+	 */
+	async jump(kind: StructureKind, direction: 1 | -1, options: { select?: boolean } = {}): Promise<boolean> {
+		const editor = vscode.window.activeTextEditor;
+		if (!editor) return false;
+		const doc = this.supports(editor.document.languageId) ? await this.get(editor.document) : undefined;
+		if (!doc) {
+			vscode.window.setStatusBarMessage(`No Tree-sitter grammar for ${editor.document.languageId}`, 3000);
+			return false;
+		}
+		const { document } = editor;
+		let moved = false;
+		const after = editor.selections.map((selection) => {
+			const target = doc.jump(kind, direction, document.offsetAt(selection.active));
+			if (target === undefined) return selection;
+			moved = true;
+			const position = document.positionAt(target);
+			return new vscode.Selection(options.select ? selection.anchor : position, position);
+		});
+		if (!moved) {
+			vscode.window.setStatusBarMessage(`No ${direction === 1 ? 'next' : 'previous'} ${kind}`, 3000);
+			return false;
+		}
+		editor.selections = after;
+		editor.revealRange(after[0]!, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+		return true;
 	}
 
 	async inspect(): Promise<void> {

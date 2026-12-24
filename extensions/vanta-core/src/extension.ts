@@ -7,6 +7,7 @@ import { FlutterService, WIDGET_ACTIONS } from './flutter.js';
 import { ProviderLensProvider, showProviderUsages } from './riverpod.js';
 import { FindUsages } from './usages.js';
 import { Hierarchies } from './hierarchy.js';
+import { JUMPS } from './jumps.js';
 import { openWalkthrough, setEditingMode, setUpLanguages, showOnFirstStart, type EditingMode } from './onboarding.js';
 import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
 import { SyntaxService } from './syntax.js';
@@ -163,6 +164,9 @@ export async function activate(context: vscode.ExtensionContext) {
 			category: 'Vanta',
 			execute: () => (syntax ? syntax.shrinkSelection() : vscode.commands.executeCommand('editor.action.smartSelect.shrink')),
 		}),
+		...JUMPS.map(({ id, title, kind, direction, select }) =>
+			register({ id, title, category: 'Vanta', execute: () => syntax?.jump(kind, direction, { select }) }),
+		),
 		register({
 			id: 'vanta.syntax.inspect',
 			title: 'Inspect Syntax Node at Cursor',

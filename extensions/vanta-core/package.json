@@ -44,6 +44,66 @@
 				"category": "Vanta"
 			},
 			{
+				"command": "vanta.syntax.nextFunction",
+				"title": "Go to Next Function",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousFunction",
+				"title": "Go to Previous Function",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextClass",
+				"title": "Go to Next Class",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousClass",
+				"title": "Go to Previous Class",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextArgument",
+				"title": "Go to Next Argument",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousArgument",
+				"title": "Go to Previous Argument",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextWidget",
+				"title": "Go to Next Widget",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousWidget",
+				"title": "Go to Previous Widget",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.selectToNextFunction",
+				"title": "Select to Next Function",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.selectToPreviousFunction",
+				"title": "Select to Previous Function",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
 				"command": "vanta.syntax.inspect",
 				"title": "Inspect Syntax Node at Cursor",
 				"category": "Vanta"
@@ -274,6 +334,18 @@
 				"command": "vanta.syntax.shrinkSelection",
 				"key": "shift+alt+left",
 				"mac": "ctrl+shift+cmd+left",
+				"when": "editorTextFocus && vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextFunction",
+				"key": "ctrl+alt+pagedown",
+				"mac": "cmd+alt+pagedown",
+				"when": "editorTextFocus && vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousFunction",
+				"key": "ctrl+alt+pageup",
+				"mac": "cmd+alt+pageup",
 				"when": "editorTextFocus && vanta.syntaxSupported"
 			},
 			{
