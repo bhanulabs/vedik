@@ -82,7 +82,7 @@ These sit on top of Vim's keys. Your `keymaps.normal` and `keymaps.visual` overr
 | Setting | Default | |
 |---|---|---|
 | `vedik.vim.enabled` | `false` | Vim mode on or off |
-| `vedik.vim.useSystemClipboard` | `false` | Yanks, deletes and pastes use the system clipboard (like `clipboard=unnamedplus`) |
+| `vedik.vim.useSystemClipboard` | `true` | Yanks, deletes and pastes use the system clipboard (like `clipboard=unnamedplus`). Off: only `"+` / `"*` use it |
 | `vedik.vim.useCtrlKeys` | `true` | Vim handles `Ctrl+R/D/U/E/Y/F/B/A/X/O/I` in normal and visual mode |
 
 ## Not yet supported

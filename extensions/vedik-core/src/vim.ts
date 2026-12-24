@@ -135,7 +135,7 @@ export class VimService implements vscode.Disposable {
 				keymap: this.#keymapResolver(document),
 				structural: this.#structural(document),
 				structuralKeys: this.#structuralKeys,
-				useSystemClipboard: vscode.workspace.getConfiguration('vedik.vim').get<boolean>('useSystemClipboard', false),
+				useSystemClipboard: vscode.workspace.getConfiguration('vedik.vim').get<boolean>('useSystemClipboard', true),
 			});
 			this.#engines.set(key, engine);
 		}
@@ -232,8 +232,8 @@ export class VimService implements vscode.Disposable {
 		}
 		const doc = editor.document;
 		const engine = this.#engineFor(doc);
-		const config = vscode.workspace.getConfiguration('vedik.vim');
-		const wantsClipboard = (key === 'p' || key === 'P') && config.get<boolean>('useSystemClipboard', false);
+		// Any put may read the clipboard: the unnamed register with useSystemClipboard, and `"+p` always.
+		const wantsClipboard = key === 'p' || key === 'P';
 		const visible = editor.visibleRanges[0];
 		const tabSize = typeof editor.options.tabSize === 'number' ? editor.options.tabSize : 4;
 		const out = engine.handleKey(key, {

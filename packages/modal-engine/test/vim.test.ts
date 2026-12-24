@@ -452,6 +452,26 @@ describe('clipboard', () => {
 		s.keys('jp');
 		expect(s.view).toBe('a\nb\n|a');
 	});
+
+	it('without the option, only "+ and "* use the clipboard', () => {
+		const s = session('|foo bar');
+		s.keys('yiw');
+		expect(s.last!.clipboardWrite).toBeUndefined();
+		s.keys('"+yiw');
+		expect(s.last!.clipboardWrite).toBe('foo');
+		s.extra = { clipboard: 'XY' };
+		s.keys('$p');
+		expect(s.view).toBe('foo barfo|o');
+		s.keys('"+p');
+		expect(s.view).toBe('foo barfooX|Y');
+	});
+
+	it('puts in visual mode from the clipboard', () => {
+		const s = session('|foo bar', { useSystemClipboard: true });
+		s.extra = { clipboard: 'XY' };
+		s.keys('viwp');
+		expect(s.view).toBe('X|Y bar');
+	});
 });
 
 describe('status and modes', () => {

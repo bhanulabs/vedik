@@ -242,7 +242,7 @@ export async function buildState(deps: SettingsPageDeps): Promise<PageState> {
 	return {
 		editing: {
 			vim: setting('vedik.vim.enabled', false),
-			clipboard: setting('vedik.vim.useSystemClipboard', false),
+			clipboard: setting('vedik.vim.useSystemClipboard', true),
 			ctrlKeys: setting('vedik.vim.useCtrlKeys', true),
 			leader: {
 				setting: setting('vedik.leader', 'space'),

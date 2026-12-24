@@ -613,8 +613,8 @@
 				},
 				"vedik.vim.useSystemClipboard": {
 					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Yanks, deletes and pastes use the system clipboard, as with Vim's `clipboard=unnamedplus`."
+					"default": true,
+					"markdownDescription": "Yanks, deletes and pastes use the system clipboard, as with Vim's `clipboard=unnamedplus`: `yy` in Vedik, then Ctrl+V anywhere. Turn off to keep Vim's registers separate from the clipboard (`\"+y` and `\"+p` still use it)."
 				},
 				"vedik.vim.useCtrlKeys": {
 					"type": "boolean",
