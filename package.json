@@ -11,6 +11,7 @@
 		"test": "vitest run",
 		"typecheck": "pnpm -r typecheck",
 		"product:apply": "node scripts/apply-product.mjs",
+		"website:deploy": "node scripts/deploy-website.mjs",
 		"product:check": "node scripts/apply-product.mjs --check",
 		"patches:apply": "node scripts/apply-patches.mjs",
 		"test:flutter-acceptance": "node scripts/flutter-acceptance.mjs",
