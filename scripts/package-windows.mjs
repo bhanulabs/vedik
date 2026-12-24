@@ -59,6 +59,7 @@ cpSync(join(coreDir, 'package.json'), join(target, 'package.json'));
 cpSync(join(root, 'LICENSE'), join(target, 'LICENSE'));
 cpSync(join(coreDir, 'dist'), join(target, 'dist'), { recursive: true, filter: (src) => !src.endsWith('.map') });
 cpSync(join(coreDir, 'media'), join(target, 'media'), { recursive: true });
+cpSync(join(coreDir, 'themes'), join(target, 'themes'), { recursive: true });
 // esbuild stays external to the bundle (it ships a native binary): copy it and the Windows binary package.
 const fromCore = createRequire(join(coreDir, 'package.json'));
 const esbuildDir = realpathSync(dirname(fromCore.resolve('esbuild/package.json')));
