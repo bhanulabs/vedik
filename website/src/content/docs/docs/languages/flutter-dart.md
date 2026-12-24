@@ -113,10 +113,9 @@ packages share their uses.
 | Wrap/unwrap/move widget from the keyboard | <span class="status available">Available</span> |
 | Widget text object for Vim (`dax`, `cix`, `]x`) and Select Widget | <span class="status available">Available</span> |
 | Indexing of classes, mixins, extensions, providers; `package:` imports resolved via `pubspec.yaml`; `part`/`part of`, exports | <span class="status available">Available</span> |
-| Indexing of pub dependencies outside the workspace | <span class="status planned">Planned · M3</span> |
-| Generated files (`*.g.dart`, `*.freezed.dart`) linked to their sources | <span class="status planned">Planned · M3</span> |
+| Indexing of pub dependencies outside the workspace (pub cache, Flutter SDK) from `.dart_tool/package_config.json` | <span class="status available">Available · M3</span> |
+| Generated files (`*.g.dart`, `*.freezed.dart`) linked to their sources: **Go to Generated File or Source** (leader <kbd>f</kbd> <kbd>g</kbd>) | <span class="status available">Available · M3</span> |
 | Riverpod providers indexed: definition (including `@riverpod`) → every `ref.watch`/`ref.read`/`ref.listen` | <span class="status available">Available</span> |
-| `go_router` routes as navigable symbols | <span class="status planned">Planned · M3</span> |
 | Debugging from `vedik.config.ts` configurations | <span class="status planned">Planned · M4</span> |
 
 ## Customizing the preset

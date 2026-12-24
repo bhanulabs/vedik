@@ -58,10 +58,11 @@ steps follow the code's structure, not words or lines.
 ## 3. Your first config (5 minutes)
 
 Run **Vedik: Open Config** (or press <kbd>v</kbd> <kbd>c</kbd> in the leader popup).
-Vedik creates `~/.vedik/config.ts` with type definitions, so you get completions as you type:
+Vedik creates `~/.vedik/config.ts` with type definitions, so you get completions as you type. It
+starts full of commented examples to uncomment and try. A small one:
 
 ```ts
-import { defineConfig } from 'vedik';
+import { defineConfig, commands } from 'vedik';
 
 export default defineConfig({
 	commands: {
@@ -69,21 +70,37 @@ export default defineConfig({
 			title: 'Flutter: run tests',
 			run: (editor) => editor.terminal.run('flutter test', { name: 'Flutter' }),
 		},
+		'user.todo': {
+			title: 'Insert a TODO',
+			run: (editor) => editor.text.insert('// TODO: '),
+		},
 	},
 	keymaps: {
-		leader: { 'u t': 'user.flutterTest' },
+		leader: {
+			'u t': 'user.flutterTest',
+			'u i': 'user.todo',
+			'u z': commands.workbench.action.toggleZenMode,
+		},
 	},
 });
 ```
 
 Save. The config reloads immediately. Now <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>
-<kbd>u</kbd> <kbd>t</kbd> runs your tests.
+<kbd>u</kbd> <kbd>t</kbd> runs your tests, and <kbd>u</kbd> <kbd>i</kbd> writes a TODO at the cursor.
+Type `commands.` to browse every command in your editor, and `editor.` to see what your code can do.
 
 Make a typo on purpose and save: the ⚙ Vedik status bar item turns red, the error appears on the
 right line, and Vedik keeps running on defaults. Fix it and save again.
 [More about configuration →](/docs/config/overview/)
 
-## 4. Bring your extensions (2 minutes)
+## 4. Settings without code (1 minute)
+
+Not everything needs a config. Run **Vedik: Settings** (leader <kbd>v</kbd> <kbd>s</kbd>) for one page
+with the everyday choices: traditional or Vim, the leader key, the system clipboard, theme and
+font, which keys jump to functions and classes, and your languages' setup.
+[More about the settings page →](/docs/config/settings/)
+
+## 5. Bring your extensions (2 minutes)
 
 Open the Extensions view and install what you use: **Flutter** (Dart-Code), ESLint, Prettier,
 GitLens… They come from Open VSX and run in the standard extension host.

@@ -8,7 +8,7 @@ const pillars = [
 	{
 		from: 'Emacs',
 		title: 'Programmable',
-		body: 'Every action is a command. Configure Vedik in TypeScript: commands, keymaps and hooks, hot-reloaded on save.',
+		body: 'Every action is a command. Configure Vedik in TypeScript: commands, keymaps, hooks and a typed editor API, hot-reloaded on save.',
 		status: 'available',
 		statusText: 'Available',
 	},
@@ -22,9 +22,9 @@ const pillars = [
 	{
 		from: 'JetBrains',
 		title: 'Project-aware',
-		body: 'A persistent project index and Search Everywhere today. Find Usages and hierarchies next.',
-		status: 'progress',
-		statusText: 'Index now · Usages in M3',
+		body: 'A persistent project index, Search Everywhere, Find Usages, and call and type hierarchies.',
+		status: 'available',
+		statusText: 'Available',
 	},
 	{
 		from: 'VS Code',
@@ -45,8 +45,8 @@ const pillars = [
 const milestones = [
 	{ id: 'M0', name: 'Foundation', state: 'done' },
 	{ id: 'M1', name: 'Programmable core', state: 'done' },
-	{ id: 'M2', name: 'Vim · Search Everywhere · Flutter', state: 'now' },
-	{ id: 'M3', name: 'Find Usages', state: 'next' },
+	{ id: 'M2', name: 'Vim · Search Everywhere · Flutter', state: 'done' },
+	{ id: 'M3', name: 'Find Usages · settings · installer', state: 'now' },
 	{ id: 'M4', name: 'Debug & refactor', state: 'next' },
 	{ id: 'M5', name: 'Plugins', state: 'next' },
 	{ id: 'M6', name: 'Claude', state: 'next' },
@@ -85,7 +85,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 			<!-- HERO -->
 			<section class="hero">
 				<div class="hero-copy">
-					<p class="eyebrow"><span class="dot"></span> Open source · early development · milestone M2</p>
+					<p class="eyebrow"><span class="dot"></span> Open source · early development · milestone M3</p>
 					<h1>Familiar by default.<br /><em>Powerful by design.</em></h1>
 					<p class="lede">
 						Vedik is an open-source development environment built on Code-OSS. Configure it in TypeScript like Emacs,
@@ -104,7 +104,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 						<span class="tab active">config.ts</span>
 						<span class="tab">user_repository.dart</span>
 					</div>
-					<pre class="code"><code><span class="k">import</span> {'{'} defineConfig {'}'} <span class="k">from</span> <span class="s">'vedik'</span>;
+					<pre class="code"><code><span class="k">import</span> {'{'} defineConfig, commands {'}'} <span class="k">from</span> <span class="s">'vedik'</span>;
 
 <span class="k">export default</span> <span class="f">defineConfig</span>({'{'}
   leader: <span class="s">'space'</span>,
@@ -118,7 +118,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
   keymaps: {'{'}
     leader: {'{'}
       <span class="s">'u t'</span>: <span class="s">'user.flutterTest'</span>,
-      <span class="s">'u r'</span>: <span class="s">'flutter.hotReload'</span>,
+      <span class="s">'u r'</span>: commands.flutter.<span class="f">hotReload</span>,
     {'}'},
   {'}'},
 {'}'});<span class="cursor"></span></code></pre>
@@ -155,12 +155,14 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 					<h2>Your config is code.</h2>
 					<p>
 						<code>~/.vedik/config.ts</code> is a real TypeScript program, with completions and type checking. Define
-						commands, bind keys and react to events. Call any command from the workbench or your extensions.
+						commands, bind keys and react to events. It starts full of commented examples to uncomment and try.
 					</p>
 					<ul>
+						<li><strong>Typed all the way:</strong> <code>commands.</code> completes every command in your editor, and <code>editor.text</code>, <code>editor.cursor</code> and <code>editor.syntax</code> reach into the file you're editing.</li>
 						<li><strong>Hot reload:</strong> save, and it applies in under a second.</li>
 						<li><strong>Recovery mode:</strong> a broken config never breaks the editor. Vedik runs on defaults and points at the line.</li>
 						<li><strong>Isolated:</strong> config runs in its own process, so it can't freeze the UI.</li>
+						<li><strong>No code needed for the basics:</strong> Vim or not, the leader key, theme, fonts and jump keys are on the settings page.</li>
 					</ul>
 					<a class="more" href="/docs/config/overview/">Configuration docs →</a>
 				</div>
@@ -178,17 +180,18 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 			<section class="feature reverse">
 				<div class="feature-copy">
 					<span class="chip available">Available</span>
-					<h2>Selection that understands code.</h2>
+					<h2>Moves and selects by structure.</h2>
 					<p>
 						Press <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>→</kbd> and the selection grows by syntax, not by words or
 						lines. Tree-sitter parses incrementally as you type, in about a millisecond per edit.
 					</p>
 					<ul>
 						<li>Dart, TypeScript, TSX, JavaScript and Python.</li>
+						<li>Jump to the next function, class, block, parameter or Flutter widget: <kbd>SPC</kbd> <kbd>e</kbd> <kbd>f</kbd>, or <kbd>]</kbd><kbd>f</kbd> in Vim, where <kbd>d</kbd><kbd>a</kbd><kbd>f</kbd> and <kbd>c</kbd><kbd>i</kbd><kbd>x</kbd> work too.</li>
 						<li>Selects inside the brackets before the brackets.</li>
 						<li>Whole Dart methods in one step, signature and body together.</li>
 					</ul>
-					<a class="more" href="/docs/editing/structural-selection/">Structural selection →</a>
+					<a class="more" href="/docs/editing/text-objects/">Structural navigation →</a>
 				</div>
 				<div class="panel">
 					<pre class="code dart"><code><span class="k">class</span> <span class="t">UserRepository</span> {'{'}
@@ -217,7 +220,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 						<li><kbd>SPC</kbd> <kbd>m</kbd> <kbd>r</kbd> hot reload, <kbd>SPC</kbd> <kbd>m</kbd> <kbd>t</kbd> <kbd>f</kbd> test file, <kbd>SPC</kbd> <kbd>m</kbd> <kbd>b</kbd> <kbd>b</kbd> build_runner.</li>
 						<li>Wrap with Column, unwrap, move widgets: <kbd>SPC</kbd> <kbd>m</kbd> <kbd>w</kbd> …</li>
 						<li>Run configurations and tasks for every app in a monorepo.</li>
-						<li class="soon">Riverpod providers and <code>go_router</code> routes in the index: <em>M3</em></li>
+						<li>Riverpod providers in the index: from a provider to every <code>ref.watch</code>, <kbd>SPC</kbd> <kbd>m</kbd> <kbd>u</kbd>.</li>
 					</ul>
 					<a class="more" href="/docs/languages/flutter-dart/">Flutter &amp; Dart →</a>
 				</div>
@@ -233,20 +236,52 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 				</div>
 			</section>
 
-			<!-- INTELLIGENCE -->
+			<!-- THEME -->
 			<section class="feature reverse">
 				<div class="feature-copy">
-					<span class="chip available">Index & Search Everywhere available</span>
+					<span class="chip available">Available</span>
+					<h2>A theme for long days.</h2>
+					<p>
+						Vedik's own theme keeps a dim slate background, never black, and gives every syntax color the same
+						brightness, so no token shouts and only the hue tells them apart.
+					</p>
+					<ul>
+						<li>Code text at about 10:1 contrast; every syntax color between 7:1 and 10:1.</li>
+						<li>Italics only where they mean something: comments, parameters, <code>this</code>.</li>
+						<li>Every VS Code theme works too, and Sublime Text's Mariana is built in.</li>
+					</ul>
+					<a class="more" href="/docs/editing/theme/">Color theme →</a>
+				</div>
+				<div class="panel">
+					<pre class="code vedik-theme"><code><span class="vc">// Fetches a user, or null when it's gone.</span>
+<span class="vk">class</span> <span class="vt">UserRepository</span> {'{'}
+  <span class="vt">Future</span>&lt;<span class="vt">User</span>?&gt; <span class="vd">fetchUser</span>(<span class="vt">String</span> <span class="vp">id</span>) <span class="vk">async</span> {'{'}
+    <span class="vk">final</span> response <span class="vo">=</span> <span class="vk">await</span> api.<span class="vf">get</span>(<span class="vs">'/users/$</span><span class="vp">id</span><span class="vs">'</span>);
+    <span class="vk">if</span> (response.status <span class="vo">==</span> <span class="vn">404</span>) <span class="vk">return</span> <span class="vn">null</span>;
+    <span class="vk">return</span> <span class="vt">User</span>.<span class="vf">fromJson</span>(response.body);
+  {'}'}
+{'}'}</code></pre>
+					<div class="swatches">
+						<span style="--c:#cdadf4">keyword</span><span style="--c:#81d8dd">definition</span><span style="--c:#89c5f7">call</span><span style="--c:#e7c681">type</span><span style="--c:#eebeae">parameter</span><span style="--c:#95cf96">string</span><span style="--c:#f5ab77">number</span>
+					</div>
+				</div>
+			</section>
+
+			<!-- INTELLIGENCE -->
+			<section class="feature">
+				<div class="feature-copy">
+					<span class="chip available">Available</span>
 					<h2>Knows your whole project.</h2>
 					<p>
 						A persistent, incremental project index, like JetBrains, built from Tree-sitter on every core and stored
-						in SQLite. 15,000 files index in about 14 seconds, and reopen in about one. Language servers will
-						enrich it in M3.
+						in SQLite. 15,000 files index in about 30 seconds, and reopen in about one. Find Usages confirms
+						what it finds with the language server.
 					</p>
 					<ul>
 						<li><strong>Search Everywhere:</strong> files, classes, symbols and commands from one box. <code>uR</code> finds <code>UserRepository</code>.</li>
-						<li><strong>Find Usages</strong> <em>(M3)</em>: every reference, labeled resolved or approximate.</li>
-						<li><strong>Call and type hierarchy,</strong> dependency graph, unused code, impact analysis.</li>
+						<li><strong>Find Usages:</strong> every reference, labeled resolved or approximate.</li>
+						<li><strong>Call and type hierarchy,</strong> from the language server or the index.</li>
+						<li class="soon">Dependency graph, unused code, impact analysis: <em>M4</em></li>
 					</ul>
 					<a class="more" href="/docs/intelligence/project-index/">Project index →</a>
 				</div>
@@ -261,7 +296,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 			</section>
 
 			<!-- CLAUDE -->
-			<section class="feature">
+			<section class="feature reverse">
 				<div class="feature-copy">
 					<span class="chip planned">Planned · M6</span>
 					<h2>Claude, with real tools.</h2>
@@ -567,6 +602,39 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 		line-height: 1.7;
 		color: #d6d3cb;
 		overflow-x: auto;
+	}
+	.code.vedik-theme {
+		background: #222831;
+		color: #d4dae1;
+		border-radius: 10px;
+	}
+	.vedik-theme .vk { color: #cdadf4; }
+	.vedik-theme .vt { color: #e7c681; }
+	.vedik-theme .vd { color: #81d8dd; }
+	.vedik-theme .vf { color: #89c5f7; }
+	.vedik-theme .vp { color: #eebeae; font-style: italic; }
+	.vedik-theme .vs { color: #95cf96; }
+	.vedik-theme .vn { color: #f5ab77; }
+	.vedik-theme .vo { color: #82c3d3; }
+	.vedik-theme .vc { color: #8a96a7; font-style: italic; }
+	.swatches {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 0.9rem;
+		margin-top: 0.9rem;
+		font-family: var(--mono);
+		font-size: 0.75rem;
+		color: var(--muted);
+	}
+	.swatches span::before {
+		content: '';
+		display: inline-block;
+		width: 0.7rem;
+		height: 0.7rem;
+		margin-right: 0.35rem;
+		border-radius: 3px;
+		background: var(--c);
+		vertical-align: -0.05rem;
 	}
 	.k {
 		color: #ff8f6b;

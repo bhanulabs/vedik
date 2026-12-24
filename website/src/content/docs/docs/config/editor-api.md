@@ -224,5 +224,5 @@ packages (installed in `~/.vedik`) all work directly.
 ## Coming next
 
 The API grows with each milestone. Planned additions include `editor.buffers`,
-`editor.motion.register` for custom Vim motions, `editor.index` (M2–M3) and `editor.debug`
+`editor.motion.register` for custom Vim motions, `editor.index` (queries over the project index) and `editor.debug`
 (M4). See the [roadmap](/docs/project/roadmap/).

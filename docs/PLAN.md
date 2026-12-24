@@ -200,7 +200,7 @@ architecture-violation detection · AI context and impact analysis.
 
 **Language adapters** (ordered by your stack): TypeScript (tsconfig, tsserver), **Dart/Flutter**
 (pubspec, `part`/`part of`, exports, build_runner output, analysis_options, Riverpod providers as
-symbols later), **Python** (pyproject, venv, basedpyright/pylsp; FastAPI routes as symbols later),
+symbols later), **Python** (pyproject, venv, basedpyright/pylsp),
 then Go, Rust, Java/Kotlin.
 
 ### 4.5 Language engine (`language-engine`)
@@ -267,7 +267,8 @@ Flutter daemon (devices, emulators) and the Dart Debug Adapter (DAP).
     build method, named argument. "Wrap/unwrap widget" acts on the same widget. ✓ widget, wrap.
   - Indexer adapter: pubspec packages, `part`/`part of`, exports, generated `*.g.dart` and
     `*.freezed.dart` linked to their sources, **Riverpod providers** (definition → `ref.watch/read`
-    usages ✓) and `go_router` routes as indexed symbols.
+    usages ✓). Not `go_router` or FastAPI routes: dropped from M3 (2026-12-24), the language
+    extensions cover their navigation.
   - A Flutter workspace preset in `vedik.config.ts`: layout, keymaps, run configs, `flutter test` tasks.
 - **Acceptance test (M2):** create, run, hot-reload, debug and test a Flutter app in Vedik with no
   steps that differ from VS Code. ✓ Passed 2026-12-23 (Flutter 3.50.4, Dart-Code 3.150 from Open VSX,

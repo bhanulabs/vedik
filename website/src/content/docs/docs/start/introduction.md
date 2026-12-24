@@ -30,7 +30,7 @@ explorer, `Ctrl+P`, `Ctrl+S`. Power is layered on progressively:
 
 ## What works today
 
-Vedik is in **early development** (milestone M2). This documentation covers everything planned, and
+Vedik is in **early development** (milestone M3, heading for a private alpha). This documentation covers everything planned, and
 each page carries a status label:
 
 - <span class="status available">Available</span> works in the current build.
@@ -45,6 +45,9 @@ each page carries a status label:
 | Leader key / which-key popup | <span class="status available">Available</span> |
 | Tree-sitter structural selection (Dart, TS, JS, Python) | <span class="status available">Available</span> |
 | Vim mode and structural text objects | <span class="status available">Available</span> |
+| Jump to the next function, class, block or widget, in any editing mode | <span class="status available">Available</span> |
+| Config API: typed `commands`, `editor.text`, `editor.cursor`, `editor.syntax` | <span class="status available">Available</span> |
+| Settings page and the Vedik color theme | <span class="status available">Available</span> |
 | Project index (files, symbols, imports), Search Everywhere | <span class="status available">Available</span> |
 | Find Usages, call and type hierarchy | <span class="status available">Available</span> |
 | Vedik debug API, Smart Step Into | <span class="status planned">Planned · M4</span> |

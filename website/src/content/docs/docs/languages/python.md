@@ -27,5 +27,4 @@ in `.venv` and you're set.
 | Tree-sitter structural selection | <span class="status available">Available</span> |
 | Structural text objects in Vim mode | <span class="status available">Available</span> |
 | Project index: classes, functions, methods, module attributes; relative and absolute imports | <span class="status available">Available</span> |
-| `pyproject.toml`-aware import roots and installed packages | <span class="status planned">Planned · M3</span> |
-| FastAPI routes as indexed, navigable symbols | <span class="status planned">Planned · M3</span> |
+| `pyproject.toml`-aware import roots (setuptools, Poetry, Hatch, Pyright `extraPaths`) and declared packages installed in the project's venv | <span class="status available">Available · M3</span> |

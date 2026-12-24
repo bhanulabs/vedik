@@ -53,24 +53,25 @@ rename your `config.ts` and run **Vedik: Open Config** again.
 ## Shape of a config
 
 ```ts
-import { defineConfig } from 'vedik';
+import { defineConfig, commands } from 'vedik';
 
 export default defineConfig({
 	leader: 'space',                 // leader key (see Keymaps)
 	commands: { /* id → { title, run } */ },
 	keymaps: {
-		leader: { /* 'keys': 'command.id' */ },
+		leader: { /* 'keys': commands.some.command, or 'command.id' */ },
 		normal: { /* Vim normal-mode bindings */ },
 	},
 	hooks: { /* afterFileSave, onConfigLoaded */ },
 });
 ```
 
-- [Commands](/docs/config/commands/): add your own actions.
+- [Commands](/docs/config/commands/): add your own actions, and the [`commands` catalog](/docs/config/commands/#the-commands-catalog) of every command in your editor.
 - [Keymaps](/docs/config/keymaps/): bind keys to any command.
 - [Hooks](/docs/config/hooks/): run code when things happen.
 - [Structural navigation](/docs/editing/text-objects/#from-your-config): `editor.syntax.gotoNextFunction()`, `gotoNextBlock()`… in your commands.
-- [Editor API](/docs/config/editor-api/): what your code can do.
+- [Editor API](/docs/config/editor-api/): what your code can do: [write text](/docs/config/editor-api/#editortext), [move the cursor](/docs/config/editor-api/#editorcursor), read the syntax tree, run commands and terminals.
+- [Settings page](/docs/config/settings/): the everyday choices, without code.
 - [Reloading & recovery](/docs/config/reloading-and-recovery/): what happens on save and on errors.
 
 ## Splitting your config

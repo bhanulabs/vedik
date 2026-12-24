@@ -35,12 +35,12 @@ Two principles drive the design:
 | `@vedik/editor-api` | Public, versioned types | <span class="status available">Available</span> |
 | `@vedik/editor-core` | Command registry, event bus, hooks, layered keymap engine | <span class="status available">Available</span> |
 | `@vedik/syntax-engine` | web-tree-sitter, incremental documents, structural selection and text objects | <span class="status available">Available</span> |
-| `@vedik/config` | `defineConfig` and the config types | <span class="status available">Available</span> |
+| `@vedik/config` | `defineConfig`, the `commands` catalog and the config types | <span class="status available">Available</span> |
 | `@vedik/config-runtime` | Bundles `config.ts` (esbuild), runs it in its own process, typed RPC | <span class="status available">Available</span> |
 | `vedik-core` (built-in extension) | Hosts all of the above in the workbench | <span class="status available">Available</span> |
 | `@vedik/modal-engine` | Headless Vim engine: modes, motions, operators, text objects, registers, macros | <span class="status available">Available</span> |
-| `code-intelligence` | Indexer (own process, parse worker threads), SQLite/FTS5 storage, import graph, fuzzy search | <span class="status progress">M2 ✓ · graphs M3</span> |
-| `language-engine` | LSP enrichment, refactoring | <span class="status planned">M3–M4</span> |
+| `code-intelligence` | Indexer (own process, parse worker threads), SQLite/FTS5 storage, import graph, fuzzy search | <span class="status progress">M2–M3 ✓ · graphs M4</span> |
+| `language-engine` | LSP enrichment, refactoring (Find Usages' LSP confirmation is in `vedik-core` today) | <span class="status planned">M4</span> |
 | `debug-engine` | Debug API over Code-OSS's DAP | <span class="status planned">M4</span> |
 | `plugin-runtime` | Native plugins, permissions | <span class="status planned">M5</span> |
 | `ai-engine` | Claude agent tools, context engine | <span class="status planned">M6</span> |

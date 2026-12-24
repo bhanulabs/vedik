@@ -33,6 +33,7 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>f</kbd> <kbd>s</kbd> / <kbd>f</kbd> <kbd>S</kbd> | Save / save all |
 | <kbd>f</kbd> <kbd>r</kbd> | Recent |
 | <kbd>f</kbd> <kbd>n</kbd> | New file |
+| <kbd>f</kbd> <kbd>g</kbd> | Go to generated file or source (`user.dart` ↔ `user.g.dart`) |
 | <kbd>b</kbd> <kbd>b</kbd> | Switch buffer (open editors) |
 | <kbd>b</kbd> <kbd>d</kbd> | Close buffer |
 | <kbd>b</kbd> <kbd>n</kbd> / <kbd>b</kbd> <kbd>p</kbd> | Next / previous buffer |
