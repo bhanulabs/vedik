@@ -19,6 +19,11 @@
 	"contributes": {
 		"themes": [
 			{
+				"label": "Vanta",
+				"uiTheme": "vs-dark",
+				"path": "./themes/vanta-color-theme.json"
+			},
+			{
 				"label": "Mariana",
 				"uiTheme": "vs-dark",
 				"path": "./themes/mariana-color-theme.json"
