@@ -193,6 +193,12 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.settings.open",
+				"title": "Settings",
+				"category": "Vedik",
+				"icon": "$(settings-gear)"
+			},
+			{
 				"command": "vedik.config.open",
 				"title": "Open Config",
 				"category": "Vedik"
@@ -600,6 +606,11 @@
 					"default": false,
 					"markdownDescription": "Use Vim modal editing (normal, insert, visual). Off by default: Vedik starts with traditional editing."
 				},
+				"vedik.leader": {
+					"type": "string",
+					"default": "space",
+					"markdownDescription": "Leader key for `<leader>` bindings in Vim normal and visual mode, e.g. `space` or `,`. In traditional editing, `Ctrl+Alt+Space` opens the leader popup. A `leader` in `~/.vedik/config.ts` wins over this setting."
+				},
 				"vedik.vim.useSystemClipboard": {
 					"type": "boolean",
 					"default": false,
@@ -622,6 +633,17 @@
 						"Never turn the Flutter preset on."
 					],
 					"markdownDescription": "Flutter workspace preset: `<leader> m` bindings, run configurations, build_runner/analyze tasks and widget refactors. Needs the Dart-Code extension for the analyzer, devices, hot reload and debugging."
+				},
+				"vedik.syntax.keys": {
+					"type": "object",
+					"default": {},
+					"additionalProperties": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"markdownDescription": "Vim mode: which key means which kind for `a<key>` / `i<key>` and `]<key>` / `[<key>`, over the defaults (`f` function, `c` class, `a` parameter, `k` block, `v` variable, `i` conditional, `l` loop, `/` comment, `x` widget). `null` removes a key. Edit it in **Vedik: Settings**. `syntax.keys` in `~/.vedik/config.ts` wins over this setting."
 				}
 			}
 		},

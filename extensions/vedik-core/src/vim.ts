@@ -3,8 +3,10 @@ import type { KeymapContext } from '@vedik/editor-api';
 import type { KeymapEngine } from '@vedik/editor-core';
 import {
 	Registers,
-	BUILTIN_OBJECT_KEYS,
 	DEFAULT_STRUCTURAL_KEYS,
+	resolveStructuralKeys,
+	type KeyLayer,
+	type ResolvedStructuralKeys,
 	VimEngine,
 	type EngineOutput,
 	type KeymapResolver,
@@ -48,6 +50,7 @@ export class VimService implements vscode.Disposable {
 	readonly #engines = new Map<string, VimEngine>();
 	/** Structural keys (`f` → function…): the defaults with the user's `syntax.keys` over them. */
 	#structuralKeys: Readonly<Record<string, string>> = DEFAULT_STRUCTURAL_KEYS;
+	#keyLayers: { settings?: KeyLayer | undefined; config?: KeyLayer | undefined } = {};
 	readonly #subscriptions: vscode.Disposable[] = [];
 	readonly #status: vscode.StatusBarItem;
 	#typeOverride: vscode.Disposable | undefined;
@@ -140,19 +143,21 @@ export class VimService implements vscode.Disposable {
 	}
 
 	/**
-	 * Apply the user's `syntax.keys` (key → kind, null removes a default) over the defaults.
-	 * Returns the keys refused because they are Vim's own text objects.
+	 * Set one layer of Vim's structural keys (key → kind, `null` removes a key): `settings` from the
+	 * `vedik.syntax.keys` setting, `config` from config.ts `syntax.keys`, which wins. Returns the
+	 * keys of that layer that were refused (Vim's own text objects, or longer than one character).
 	 */
-	setStructuralKeys(user: Readonly<Record<string, string | null>> | undefined): string[] {
-		const merged: Record<string, string> = { ...DEFAULT_STRUCTURAL_KEYS };
-		for (const [key, kind] of Object.entries(user ?? {})) {
-			if (kind === null) delete merged[key];
-			else merged[key] = kind;
-		}
-		const usable = (key: string) => [...key].length === 1 && !BUILTIN_OBJECT_KEYS.has(key);
-		this.#structuralKeys = Object.fromEntries(Object.entries(merged).filter(([key]) => usable(key)));
+	setStructuralKeyLayer(source: 'settings' | 'config', keys: KeyLayer | undefined): string[] {
+		this.#keyLayers = { ...this.#keyLayers, [source]: keys };
+		const resolved = resolveStructuralKeys(this.#keyLayers);
+		this.#structuralKeys = resolved.keys;
 		for (const engine of this.#engines.values()) engine.setStructuralKeys(this.#structuralKeys);
-		return Object.keys(merged).filter((key) => !usable(key));
+		return resolved.refused.filter((r) => r.source === source).map((r) => r.key);
+	}
+
+	/** The structural keys in effect and where each comes from. */
+	get structuralKeys(): ResolvedStructuralKeys {
+		return resolveStructuralKeys(this.#keyLayers);
 	}
 
 	#keymapResolver(document: vscode.TextDocument): KeymapResolver {

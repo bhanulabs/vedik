@@ -11,6 +11,8 @@ import { SyntaxApiHost } from './syntax-api.js';
 import { JUMPS, type JumpArgs, type SelectArgs } from './jumps.js';
 import { openWalkthrough, setEditingMode, setUpLanguages, showOnFirstStart, type EditingMode } from './onboarding.js';
 import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
+import { Preferences } from './preferences.js';
+import { SettingsPage } from './settings-page.js';
 import { SyntaxService } from './syntax.js';
 import { VimService } from './vim.js';
 import { showWhichKey } from './which-key.js';
@@ -81,9 +83,11 @@ export async function activate(context: vscode.ExtensionContext) {
 		get tree() {
 			return tree;
 		},
+		setLeader: (leader) => preferences.setConfigLeader(leader),
 		applySyntax: async (settings) => {
 			const problems = (await syntax?.setTextObjectOverrides(settings?.textObjects ?? {})) ?? [];
-			const refused = vim.setStructuralKeys(settings?.keys);
+			const refused = vim.setStructuralKeyLayer('config', settings?.keys);
+			preferences.notifyChanged();
 			return [...problems, ...refused.map((key) => `syntax.keys: "${key}" is one of Vim's own text objects and can't be remapped`)];
 		},
 	});
@@ -127,8 +131,11 @@ export async function activate(context: vscode.ExtensionContext) {
 	);
 
 	const vim = new VimService({ keymaps, syntax, output, executeAny });
+	// The vedik.leader and vedik.syntax.keys settings, under what config.ts sets.
+	const preferences = new Preferences({ keymaps, vim, output });
 	context.subscriptions.push(
 		vim,
+		preferences,
 		// Internal: keybindings for non-printable keys in Vim mode (not shown in the palette).
 		vscode.commands.registerCommand('vedik.vim.key', (key: string) => vim.key(key)),
 	);
@@ -263,6 +270,7 @@ export async function activate(context: vscode.ExtensionContext) {
 		).map(([action, title]) =>
 			register({ id: `vedik.flutter.${action}`, title: `Flutter: ${title}`, category: 'Vedik', execute: () => flutter.widgetAction(WIDGET_ACTIONS[action]) }),
 		),
+		register({ id: 'vedik.settings.open', title: 'Settings', category: 'Vedik', execute: () => void SettingsPage.open({ context, config, preferences, vim, output }) }),
 		register({ id: 'vedik.config.open', title: 'Open Config', category: 'Vedik', execute: () => config.open() }),
 		register({ id: 'vedik.config.reload', title: 'Reload Config', category: 'Vedik', execute: () => config.reload() }),
 		register({ id: 'vedik.config.showLog', title: 'Show Config Log', category: 'Vedik', execute: () => config.showLog() }),

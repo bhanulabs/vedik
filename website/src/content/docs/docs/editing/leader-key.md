@@ -57,6 +57,7 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>e</kbd> <kbd>v</kbd> / <kbd>e</kbd> <kbd>V</kbd> | Next / previous variable |
 | <kbd>e</kbd> <kbd>l</kbd> / <kbd>e</kbd> <kbd>L</kbd> | Next / previous loop |
 | <kbd>e</kbd> <kbd>x</kbd> / <kbd>e</kbd> <kbd>X</kbd> | Next / previous Flutter widget |
+| <kbd>v</kbd> <kbd>s</kbd> | [Settings](/docs/config/settings/) |
 | <kbd>v</kbd> <kbd>c</kbd> | Open config |
 | <kbd>v</kbd> <kbd>r</kbd> | Reload config |
 | <kbd>v</kbd> <kbd>l</kbd> | Show config log |
@@ -68,6 +69,10 @@ In a Flutter workspace, <kbd>m</kbd> opens the **+flutter** group (run, hot relo
 tests, build_runner, pub, widget refactors). See [Flutter & Dart](/docs/languages/flutter-dart/#the-flutter-preset).
 
 Keys are case-sensitive: <kbd>f</kbd> <kbd>S</kbd> (Shift+S) is different from <kbd>f</kbd> <kbd>s</kbd>.
+
+## Changing the leader
+
+The leader is <kbd>SPC</kbd> in Vim mode. Change it on the [settings page](/docs/config/settings/) (`vedik.leader`), or with `leader` in config.ts, which wins. In traditional editing, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> opens the popup.
 
 ## Adding your own
 

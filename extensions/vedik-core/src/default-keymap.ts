@@ -53,6 +53,7 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> e L': 'vedik.syntax.previousLoop',
 		'<leader> e x': 'vedik.syntax.nextWidget',
 		'<leader> e X': 'vedik.syntax.previousWidget',
+		'<leader> v s': 'vedik.settings.open',
 		'<leader> v c': 'vedik.config.open',
 		'<leader> v r': 'vedik.config.reload',
 		'<leader> v l': 'vedik.config.showLog',

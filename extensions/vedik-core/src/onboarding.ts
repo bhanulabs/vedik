@@ -12,7 +12,7 @@ const SHOWN_KEY = 'vedik.onboarding.shown';
 
 export type EditingMode = 'traditional' | 'vim';
 
-interface LanguageSupport {
+export interface LanguageSupport {
 	readonly label: string;
 	readonly extensionId: string;
 	readonly detail: string;
@@ -63,15 +63,27 @@ export async function setEditingMode(mode: EditingMode | undefined): Promise<voi
 	);
 }
 
-/** Language extensions for this workspace: detected ones pre-selected, installed ones left out. */
-export async function setUpLanguages(): Promise<void> {
-	const candidates = await Promise.all(
+export interface LanguageStatus {
+	readonly language: LanguageSupport;
+	readonly installed: boolean;
+	/** The workspace contains files of this language. */
+	readonly detected: boolean;
+}
+
+/** Each language Vedik offers support for: installed, and used in this workspace. */
+export function languageStatus(): Promise<LanguageStatus[]> {
+	return Promise.all(
 		LANGUAGES.map(async (language) => ({
 			language,
 			installed: vscode.extensions.getExtension(language.extensionId) !== undefined,
 			detected: (vscode.workspace.workspaceFolders?.length ?? 0) > 0 && (await vscode.workspace.findFiles(language.detect, EXCLUDE, 1)).length > 0,
 		})),
 	);
+}
+
+/** Language extensions for this workspace: detected ones pre-selected, installed ones left out. */
+export async function setUpLanguages(): Promise<void> {
+	const candidates = await languageStatus();
 	const available = candidates.filter((c) => !c.installed);
 	if (available.length === 0) {
 		void vscode.window.showInformationMessage('Language support is already installed.');

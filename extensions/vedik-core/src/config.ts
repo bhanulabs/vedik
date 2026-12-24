@@ -37,9 +37,11 @@ export interface ConfigServiceDeps {
 	};
 	/** `editor.syntax.nodeAt/root/query` and `editor.selections`. */
 	tree?: SyntaxApiHost;
+	/** config.ts `leader`, or undefined when it sets none. It wins over the `vedik.leader` setting. */
+	setLeader?(leader: string | undefined): void;
 }
 
-type State = { kind: 'none' } | { kind: 'loading' } | { kind: 'ok'; manifest: ConfigManifest } | { kind: 'error'; message: string };
+export type ConfigState = { kind: 'none' } | { kind: 'loading' } | { kind: 'ok'; manifest: ConfigManifest } | { kind: 'error'; message: string };
 
 /**
  * Loads `~/.vedik/config.ts` into an isolated process (ADR 0003), registers what it declares,
@@ -55,7 +57,10 @@ export class ConfigService implements vscode.Disposable {
 	#process: ConfigProcess | undefined;
 	#reloadTimer: ReturnType<typeof setTimeout> | undefined;
 	#generation = 0;
-	#state: State = { kind: 'none' };
+	#state: ConfigState = { kind: 'none' };
+	readonly #stateChanged = new vscode.EventEmitter<ConfigState>();
+	/** Fires when config.ts loads, fails or goes away. */
+	readonly onDidChangeState = this.#stateChanged.event;
 
 	constructor(private readonly deps: ConfigServiceDeps) {
 		this.#status.name = 'Vedik Config';
@@ -89,7 +94,7 @@ export class ConfigService implements vscode.Disposable {
 		return watcher;
 	}
 
-	get state(): State {
+	get state(): ConfigState {
 		return this.#state;
 	}
 
@@ -194,6 +199,7 @@ export class ConfigService implements vscode.Disposable {
 		this.#diagnostics.dispose();
 		this.#status.dispose();
 		this.#log.dispose();
+		this.#stateChanged.dispose();
 	}
 
 	#register(proc: ConfigProcess, manifest: ConfigManifest): void {
@@ -201,9 +207,15 @@ export class ConfigService implements vscode.Disposable {
 		const regs: Disposable[] = [];
 
 		if (manifest.leader) {
-			const previous = keymaps.leader.join(' ');
-			keymaps.setLeader(manifest.leader);
-			regs.push({ dispose: () => keymaps.setLeader(previous) });
+			const setLeader = this.deps.setLeader;
+			if (setLeader) {
+				setLeader(manifest.leader);
+				regs.push({ dispose: () => setLeader(undefined) });
+			} else {
+				const previous = keymaps.leader.join(' ');
+				keymaps.setLeader(manifest.leader);
+				regs.push({ dispose: () => keymaps.setLeader(previous) });
+			}
 		}
 
 		for (const command of manifest.commands) {
@@ -305,8 +317,9 @@ export class ConfigService implements vscode.Disposable {
 			});
 	}
 
-	#setState(state: State): void {
+	#setState(state: ConfigState): void {
 		this.#state = state;
+		this.#stateChanged.fire(state);
 		switch (state.kind) {
 			case 'none':
 				this.#status.text = '$(gear) Vedik';

@@ -234,6 +234,8 @@ gives `]r`, `[r`, `ar` and `ir`. `null` removes a default (`i: null` frees `ai`/
 `]i`/`[i`). Keys are one character, and Vim's own text objects (`w W p b B ( ) { } [ ] < > " '`
 and backtick) can't be taken.
 
+To just move a built-in kind to another key, use the **Navigation** section of the [settings page](/docs/config/settings/) instead; `syntax.keys` in config.ts wins over it, key by key.
+
 In traditional mode, reach a kind of your own with `editor.syntax.gotoNext('return')` in a
 command.
 

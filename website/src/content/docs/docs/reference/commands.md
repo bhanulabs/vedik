@@ -19,6 +19,7 @@ config with `editor.commands.execute(id)`.
 | `vedik.syntax.select` | Select Text Object | Selects the kind around each cursor. Argument `{ "kind": "function", "inner": false }` |
 | `vedik.syntax.selectToNextFunction` / `selectToPreviousFunction` | Select to Next / Previous Function | Extend the selection to the next / previous function |
 | `vedik.syntax.inspect` | Inspect Syntax Node at Cursor | Show the Tree-sitter node type and range at the cursor |
+| `vedik.settings.open` | Settings | Open the [settings page](/docs/config/settings/): editing mode, leader, theme, fonts, navigation keys, languages |
 | `vedik.config.open` | Open Config | Open `~/.vedik/config.ts`, creating it with typings if needed |
 | `vedik.config.reload` | Reload Config | Reload the config now |
 | `vedik.config.showLog` | Show Config Log | Show the **Vedik Config** output (config logs and errors) |

@@ -236,3 +236,30 @@ export class KeymapEngine {
 			);
 	}
 }
+
+/** Where the leader comes from. `config` (config.ts) wins over `settings` (the settings UI). */
+export type LeaderSource = 'default' | 'settings' | 'config';
+
+export interface ResolvedLeader {
+	readonly leader: string;
+	readonly source: LeaderSource;
+	/** Layers whose leader isn't a valid key sequence, with the reason. They are skipped. */
+	readonly invalid: readonly { readonly source: Exclude<LeaderSource, 'default'>; readonly message: string }[];
+}
+
+/** The leader in effect: config.ts, else the `vedik.leader` setting, else `space`. */
+export function resolveLeader(layers: { readonly settings?: string | undefined; readonly config?: string | undefined }): ResolvedLeader {
+	const invalid: { source: 'settings' | 'config'; message: string }[] = [];
+	for (const source of ['config', 'settings'] as const) {
+		const value = layers[source]?.trim();
+		if (!value) continue;
+		try {
+			const chords = parseSequence(value, []);
+			if (chords.some((chord) => chord === '<leader>')) throw new Error('The leader can\'t contain <leader>');
+			return { leader: chords.join(' '), source, invalid };
+		} catch (error) {
+			invalid.push({ source, message: (error as Error).message });
+		}
+	}
+	return { leader: 'space', source: 'default', invalid };
+}
