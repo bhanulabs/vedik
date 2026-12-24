@@ -1,8 +1,10 @@
 name: CI
 
+# Not on every push for now: run it from the Actions tab (Run workflow) or with
+# `gh workflow run ci.yml`. To run on pushes to main again, add:
+#   push:
+#     branches: [main]
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 

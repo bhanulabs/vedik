@@ -34,7 +34,7 @@ Full build instructions: [Installation](/docs/start/installation/).
 
 ## Continuous integration
 
-Every push to `main` and every pull request runs [`.github/workflows/ci.yml`](https://github.com/bhanulabs/vedik/blob/main/.github/workflows/ci.yml):
+Every pull request runs [`.github/workflows/ci.yml`](https://github.com/bhanulabs/vedik/blob/main/.github/workflows/ci.yml), and you can run it by hand from the Actions tab (or `gh workflow run ci.yml`). For now it does not run on pushes to `main`:
 
 - **Packages**, on Windows and Linux: build, typecheck and unit tests. On Linux it also regenerates the theme with `pnpm theme`, which fails if a color leaves its contrast range or the committed theme is out of date.
 - **Code-OSS patches:** every patch in `patches/` still applies to the pinned Code-OSS tag, and the product overlay merges.
