@@ -17,6 +17,13 @@ export interface StructureSpec {
 	/** Wrapper nodes that belong to their child definition (e.g. Python decorators). */
 	readonly wrappers?: ReadonlySet<string>;
 	/**
+	 * Function nodes without a name of their own (arrows, closures, lambdas). They are functions
+	 * for `af` / `if`, but `]f` / `[f` skip them unless a `namingParents` node names them
+	 * (`const f = () => …`): callbacks passed as arguments aren't places to jump to.
+	 */
+	readonly anonymousFunctions?: ReadonlySet<string>;
+	readonly namingParents?: ReadonlySet<string>;
+	/**
 	 * Grammars that split one function into sibling nodes (Dart: signature + body).
 	 * Given a node, return the whole function's range and its body node, if the node is part of one.
 	 */
@@ -214,7 +221,18 @@ function argumentObject(leaf: Node, text: string, spec: StructureSpec, inner: bo
 }
 
 /** Start offsets of every function / class / argument, in document order. */
-export function structuralStarts(root: Node, spec: StructureSpec, kind: StructureKind): number[] {
+/** Start of the line's text: where `const f = () => …` begins. */
+function lineTextStart(text: string, offset: number): number {
+	let start = text.lastIndexOf('\n', offset - 1) + 1;
+	while (start < offset && (text[start] === ' ' || text[start] === '\t')) start++;
+	return start;
+}
+
+/**
+ * Where `]f` / `[f` land, in order. Anonymous functions count only when named by their parent,
+ * and then the jump lands where that line's text starts (`text` given) or on the parent.
+ */
+export function structuralStarts(root: Node, spec: StructureSpec, kind: StructureKind, text?: string): number[] {
 	if (kind === 'widget') {
 		return spec.widgets?.starts(root) ?? [];
 	}
@@ -227,6 +245,11 @@ export function structuralStarts(root: Node, spec: StructureSpec, kind: Structur
 			if (kind === 'argument') {
 				if (node.parent && spec.argumentLists.has(node.parent.type) && node.type !== 'comment') {
 					starts.push(node.startIndex);
+				}
+			} else if (kind === 'function' && spec.anonymousFunctions?.has(node.type)) {
+				const parent = node.parent;
+				if (parent && spec.namingParents?.has(parent.type)) {
+					starts.push(text === undefined ? parent.startIndex : lineTextStart(text, parent.startIndex));
 				}
 			} else {
 				const found = definitionAt(node, kind, spec);

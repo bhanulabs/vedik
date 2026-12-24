@@ -70,6 +70,8 @@ const DART_STRUCTURE: StructureSpec = {
 	classes: new Set(['class_definition', 'mixin_declaration', 'enum_declaration', 'extension_declaration', 'extension_type_declaration']),
 	argumentLists: new Set(['arguments', 'formal_parameter_list', 'optional_formal_parameters', 'type_arguments', 'type_parameters']),
 	splitFunction: dartSplitFunction,
+	anonymousFunctions: new Set(['function_expression']),
+	namingParents: new Set(['static_final_declaration', 'initialized_identifier', 'initialized_variable_definition']),
 	widgets: { at: dartWidgetAt, starts: dartWidgetStarts },
 };
 
@@ -92,6 +94,8 @@ const TS_STRUCTURE: StructureSpec = {
 	]),
 	argumentLists: new Set(['arguments', 'formal_parameters', 'type_arguments', 'type_parameters', 'array', 'object']),
 	wrappers: new Set(['export_statement']),
+	anonymousFunctions: new Set(['arrow_function', 'function_expression', 'function', 'generator_function']),
+	namingParents: new Set(['variable_declarator', 'public_field_definition', 'field_definition', 'pair', 'assignment_expression']),
 };
 
 const PYTHON_STRUCTURE: StructureSpec = {
@@ -99,6 +103,8 @@ const PYTHON_STRUCTURE: StructureSpec = {
 	classes: new Set(['class_definition']),
 	argumentLists: new Set(['argument_list', 'parameters', 'lambda_parameters']),
 	wrappers: new Set(['decorated_definition']),
+	anonymousFunctions: new Set(['lambda']),
+	namingParents: new Set(['assignment']),
 };
 
 /** VS Code language id → adapter. */

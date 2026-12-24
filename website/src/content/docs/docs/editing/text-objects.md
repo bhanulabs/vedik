@@ -36,6 +36,12 @@ Combine them with any operator or with visual mode:
 - `cix`: replace the widget under the cursor (`Text('add')` → `Icon(Icons.add)`).
 - `yax` … `p`: copy a widget into another list.
 
+**Which functions are jump targets.** `]f` and `[f` stop at declared functions and methods, and at
+anonymous functions that are given a name: `const f = () => …`, a class field, an object key,
+`obj.f = …`, Dart `final f = () {}`, Python `f = lambda: …`. They land where that line starts.
+Callbacks passed to a call, like `.map((i) => i + 1)`, `onPressed: () {…}` or `key=lambda x: x`,
+are skipped: `af` still selects them, but they aren't places to jump to.
+
 ## Jumping in traditional mode
 
 Without Vim mode, the same jumps are commands:

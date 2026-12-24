@@ -97,8 +97,18 @@ describe('Dart', () => {
 			'Future<User> fetchUser(String id, {bool cache = true}) async {',
 			'int get count => 1;',
 			'void main() {',
-			"() => print('hi'));",
+			// The closure passed to a call isn't a place to jump to.
 		]);
+	});
+
+	it(']f stops at named closures, not at callbacks', async () => {
+		const text = `final format = (int x) => '$x';
+class Counter {
+  final onTap = () {};
+  Widget build() => Button(onPressed: () { count++; });
+}
+`;
+		expect(await jumps('dart', text, 'function')).toEqual(["final format = (int x) => '$x';", 'final onTap = () {};', 'Widget build() => Button(onPressed: () { count++; });']);
 	});
 });
 
@@ -143,8 +153,37 @@ const f = (x: number) => x + 1;
 		expect(await jumps('typescript', TS, 'function')).toEqual([
 			'load(id: string, opts = {}) {',
 			'export function helper(a: number) { return a * 2; }',
-			'(x: number) => x + 1;',
+			'const f = (x: number) => x + 1;',
 		]);
+	});
+
+	it(']f skips callbacks but stops at named arrow functions', async () => {
+		const text = `export function fuzzyMatchPath(query: string, path: string) {
+	if (query) {
+		return { matches: onName.matches.map((i) => i + slash + 1) };
+	}
+	return items.filter(function (x) { return x; });
+}
+class A {
+	handler = () => 1;
+}
+const o = {
+	m: () => 1,
+	n() {},
+};
+obj.k = async () => 2;
+`;
+		expect(await jumps('typescript', text, 'function')).toEqual([
+			'export function fuzzyMatchPath(query: string, path: string) {',
+			'handler = () => 1;',
+			'm: () => 1,',
+			'n() {},',
+			'obj.k = async () => 2;',
+		]);
+	});
+
+	it('af still selects a callback', async () => {
+		expect(await object('typescript', 'xs.map((i) => i + 1);', 'i + 1', 'function', false)).toEqual({ text: '(i) => i + 1', linewise: false });
 	});
 });
 
@@ -179,6 +218,7 @@ def main():
 
 	it(']f jumps to the decorated definition start', async () => {
 		expect(await jumps('python', PY, 'function')).toEqual(['@cached', 'def main():']);
+		expect(await jumps('python', 'f = lambda: 0\nxs.sort(key=lambda x: x)\n', 'function')).toEqual(['f = lambda: 0']);
 	});
 });
 

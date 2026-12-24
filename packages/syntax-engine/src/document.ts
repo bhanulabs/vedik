@@ -147,7 +147,7 @@ export class SyntaxDocument {
 		if (!spec) {
 			return undefined;
 		}
-		const starts = structuralStarts(this.#tree.rootNode, spec, kind);
+		const starts = structuralStarts(this.#tree.rootNode, spec, kind, this.#text);
 		return direction === 1 ? starts.find((s) => s > offset) : starts.reverse().find((s) => s < offset);
 	}
 
