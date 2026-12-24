@@ -1,5 +1,7 @@
 # Vedik
 
+[![CI](https://github.com/bhanulabs/vedik/actions/workflows/ci.yml/badge.svg)](https://github.com/bhanulabs/vedik/actions/workflows/ci.yml)
+
 **Familiar by default. Powerful by design.**
 
 Vedik is an open-source, programmable development environment built on Code-OSS:

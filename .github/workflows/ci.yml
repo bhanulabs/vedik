@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Vedik's packages and the vedik-core extension: build, typecheck, unit tests. Windows is the
+  # platform Vedik ships on; Linux keeps the packages portable.
+  packages:
+    name: Packages (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r --filter "!@vedik/website" build
+      - run: pnpm -r --filter "!@vedik/website" typecheck
+      - run: pnpm test
+      - name: Theme is generated from scripts/build-theme.mjs and meets its contrast ranges
+        if: runner.os == 'Linux'
+        run: |
+          pnpm theme
+          git diff --exit-code -- extensions/vedik-core/themes
+
+  # Every patch in patches/ still applies to the pinned Code-OSS tag, and the product overlay merges.
+  fork:
+    name: Code-OSS patches
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/apply-patches.mjs
+      - run: node scripts/apply-product.mjs && node scripts/apply-product.mjs --check
+
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @vedik/website build
