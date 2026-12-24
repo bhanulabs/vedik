@@ -68,14 +68,86 @@
 				"enablement": "vanta.syntaxSupported"
 			},
 			{
-				"command": "vanta.syntax.nextArgument",
-				"title": "Go to Next Argument",
+				"command": "vanta.syntax.nextParameter",
+				"title": "Go to Next Parameter",
 				"category": "Vanta",
 				"enablement": "vanta.syntaxSupported"
 			},
 			{
-				"command": "vanta.syntax.previousArgument",
-				"title": "Go to Previous Argument",
+				"command": "vanta.syntax.previousParameter",
+				"title": "Go to Previous Parameter",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextBlock",
+				"title": "Go to Next Block",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousBlock",
+				"title": "Go to Previous Block",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextVariable",
+				"title": "Go to Next Variable",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousVariable",
+				"title": "Go to Previous Variable",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextConditional",
+				"title": "Go to Next Conditional",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousConditional",
+				"title": "Go to Previous Conditional",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextLoop",
+				"title": "Go to Next Loop",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousLoop",
+				"title": "Go to Previous Loop",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextCall",
+				"title": "Go to Next Call",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousCall",
+				"title": "Go to Previous Call",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.nextComment",
+				"title": "Go to Next Comment",
+				"category": "Vanta",
+				"enablement": "vanta.syntaxSupported"
+			},
+			{
+				"command": "vanta.syntax.previousComment",
+				"title": "Go to Previous Comment",
 				"category": "Vanta",
 				"enablement": "vanta.syntaxSupported"
 			},

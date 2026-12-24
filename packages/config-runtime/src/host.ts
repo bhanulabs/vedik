@@ -1,11 +1,13 @@
 import { createRequire } from 'node:module';
-import type { Editor, UserCommand, VantaConfig } from '@vanta/config';
+import type { Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, UserCommand, VantaConfig } from '@vanta/config';
 import {
 	serializeError,
 	type ChildMessage,
 	type ConfigManifest,
 	type EditorApiMethod,
 	type ParentMessage,
+	type NodeData,
+	type NodeOp,
 } from './protocol.js';
 
 const COMMAND_ID = /^[A-Za-z][\w-]*(\.[\w-]+)+$/;
@@ -46,6 +48,8 @@ export function runHost(transport: HostTransport): void {
 			activeFile: () => call('workspace.activeFile'),
 		},
 		terminal: { run: (command, options) => call('terminal.run', command, options ?? {}) },
+		syntax: syntaxApi(call),
+		selections: selectionsApi(call),
 		log: (message) => transport.send({ t: 'log', message: String(message) }),
 	};
 
@@ -132,6 +136,16 @@ export function validate(config: VantaConfig): string[] {
 			if (typeof command !== 'string') problems.push(`keymaps.${mode}["${keys}"] must be a command id string`);
 		}
 	}
+	const syntax = config.syntax as Partial<NonNullable<VantaConfig['syntax']>> | undefined;
+	if (syntax !== undefined && (typeof syntax !== 'object' || syntax === null)) problems.push('`syntax` must be an object');
+	for (const [language, q] of Object.entries(syntax?.textObjects ?? {})) {
+		const ok = typeof q === 'string' || (typeof q === 'object' && q !== null && typeof (q as { query?: unknown }).query === 'string');
+		if (!ok) problems.push(`syntax.textObjects.${language} must be a query string or { query: string, replace?: boolean }`);
+	}
+	for (const [key, kind] of Object.entries(syntax?.keys ?? {})) {
+		if ([...key].length !== 1) problems.push(`syntax.keys: "${key}" must be one character`);
+		if (kind !== null && typeof kind !== 'string') problems.push(`syntax.keys.${key} must be a kind name (e.g. "call") or null`);
+	}
 	for (const [name, hook] of Object.entries(config.hooks ?? {})) {
 		if (!KNOWN_HOOKS.has(name)) problems.push(`unknown hook "${name}" (known: ${[...KNOWN_HOOKS].join(', ')})`);
 		else if (typeof hook !== 'function') problems.push(`hooks.${name} must be a function`);
@@ -155,6 +169,19 @@ function manifestOf(config: VantaConfig): ConfigManifest {
 		hooks: Object.entries(config.hooks ?? {})
 			.filter(([, h]) => typeof h === 'function')
 			.map(([name]) => name),
+		...(config.syntax
+			? {
+					syntax: {
+						textObjects: Object.fromEntries(
+							Object.entries(config.syntax.textObjects ?? {}).map(([language, q]) => [
+								language,
+								typeof q === 'string' ? { query: q, replace: false } : { query: q.query, replace: q.replace === true },
+							]),
+						),
+						keys: { ...config.syntax.keys },
+					},
+				}
+			: {}),
 	};
 }
 
@@ -164,4 +191,102 @@ function cloneable(value: unknown): unknown {
 	} catch {
 		return undefined; // functions, class instances with handles, etc. don't cross processes
 	}
+}
+
+const SYNTAX_KINDS = ['Function', 'Class', 'Parameter', 'Block', 'Variable', 'Conditional', 'Loop', 'Call', 'Comment', 'Widget'] as const;
+
+/** `editor.syntax`: `gotoNextFunction()`, `selectBlock({ inner: true })`… over two RPC methods. */
+function syntaxApi(call: (method: EditorApiMethod, ...args: unknown[]) => Promise<any>): SyntaxApi {
+	const goto = (kind: string, direction: 'next' | 'previous', options?: GotoOptions): Promise<boolean> =>
+		call('syntax.goto', String(kind), direction, { select: options?.select === true });
+	const select = (kind: string, options?: SelectOptions): Promise<boolean> => call('syntax.select', String(kind), { inner: options?.inner === true });
+	const api: Record<string, unknown> = {
+		gotoNext: (kind: string, options?: GotoOptions) => goto(kind, 'next', options),
+		gotoPrevious: (kind: string, options?: GotoOptions) => goto(kind, 'previous', options),
+		select,
+	};
+	for (const name of SYNTAX_KINDS) {
+		const kind = name.toLowerCase();
+		api[`gotoNext${name}`] = (options?: GotoOptions) => goto(kind, 'next', options);
+		api[`gotoPrevious${name}`] = (options?: GotoOptions) => goto(kind, 'previous', options);
+		api[`select${name}`] = (options?: SelectOptions) => select(kind, options);
+	}
+	const node = (data: NodeData | undefined | null): SyntaxNode | undefined => (data ? wrapNode(data, call) : undefined);
+	api['nodeAt'] = async (position?: unknown) => node(await call('syntax.nodeAt', position ?? null));
+	api['root'] = async () => node(await call('syntax.root'));
+	const query = async (source: string, options?: { node?: SyntaxNode }): Promise<QueryMatch[]> => {
+		const matches: { pattern: number; captures: { name: string; node: NodeData }[] }[] = await call('syntax.query', String(source), refOf(options?.node) ?? null);
+		return matches.map((m) => ({ pattern: m.pattern, captures: m.captures.map((c) => ({ name: c.name, node: wrapNode(c.node, call) })) }));
+	};
+	api['query'] = query;
+	api['captures'] = async (source: string, name: string, options?: { node?: SyntaxNode }) => {
+		const seen = new Set<string>();
+		const nodes: SyntaxNode[] = [];
+		for (const m of await query(source, options)) {
+			for (const c of m.captures) {
+				const key = `${c.node.start.offset}:${c.node.end.offset}:${c.node.type}`;
+				if (c.name === name && !seen.has(key)) {
+					seen.add(key);
+					nodes.push(c.node);
+				}
+			}
+		}
+		return nodes.sort((a, b) => a.start.offset - b.start.offset || b.end.offset - a.end.offset);
+	};
+	return api as unknown as SyntaxApi;
+}
+
+/** The editor-side handle of a node made by `wrapNode`. */
+const REFS = new WeakMap<SyntaxNode, NodeData['ref']>();
+
+function refOf(node: SyntaxNode | undefined): NodeData['ref'] | undefined {
+	if (node === undefined) return undefined;
+	const ref = REFS.get(node);
+	if (!ref) throw new Error('`node` must be a node from editor.syntax');
+	return ref;
+}
+
+/** A node snapshot whose navigation methods ask the editor (see `SyntaxNode`). */
+function wrapNode(data: NodeData, call: (method: EditorApiMethod, ...args: unknown[]) => Promise<any>): SyntaxNode {
+	const one = (op: NodeOp, arg?: unknown) => async (): Promise<SyntaxNode | undefined> => {
+		const result: NodeData | null = await call('syntax.node', data.ref, op, arg ?? null);
+		return result ? wrapNode(result, call) : undefined;
+	};
+	const many = async (op: NodeOp, arg?: unknown): Promise<SyntaxNode[]> => {
+		const result: NodeData[] = await call('syntax.node', data.ref, op, arg ?? null);
+		return result.map((d) => wrapNode(d, call));
+	};
+	const types = (t: string | readonly string[]) => (typeof t === 'string' ? [t] : [...t]);
+	const node: SyntaxNode = {
+		type: data.type,
+		named: data.named,
+		field: data.field,
+		start: data.start,
+		end: data.end,
+		text: data.text,
+		childCount: data.childCount,
+		namedChildCount: data.namedChildCount,
+		hasError: data.hasError,
+		parent: one('parent'),
+		children: () => many('children'),
+		namedChildren: () => many('namedChildren'),
+		childForField: (field) => one('childForField', String(field))(),
+		nextSibling: one('nextSibling'),
+		previousSibling: one('previousSibling'),
+		nextNamedSibling: one('nextNamedSibling'),
+		previousNamedSibling: one('previousNamedSibling'),
+		closest: (t) => one('closest', types(t))(),
+		descendantsOfType: (t) => many('descendantsOfType', types(t)),
+	};
+	REFS.set(node, data.ref);
+	return node;
+}
+
+function selectionsApi(call: (method: EditorApiMethod, ...args: unknown[]) => Promise<any>): Selections {
+	return {
+		get: () => call('selections.get'),
+		set: async (selections) => {
+			await call('selections.set', [...selections]);
+		},
+	};
 }

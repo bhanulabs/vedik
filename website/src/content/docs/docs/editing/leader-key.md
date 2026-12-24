@@ -52,7 +52,10 @@ no binding, the status bar shows `Vanta: no binding for …` and the popup close
 | <kbd>e</kbd> <kbd>i</kbd> | Inspect syntax node at cursor |
 | <kbd>e</kbd> <kbd>f</kbd> / <kbd>e</kbd> <kbd>F</kbd> | [Next / previous function](/docs/editing/text-objects/#jumping-in-traditional-mode) |
 | <kbd>e</kbd> <kbd>c</kbd> / <kbd>e</kbd> <kbd>C</kbd> | Next / previous class |
-| <kbd>e</kbd> <kbd>a</kbd> / <kbd>e</kbd> <kbd>A</kbd> | Next / previous argument |
+| <kbd>e</kbd> <kbd>a</kbd> / <kbd>e</kbd> <kbd>A</kbd> | Next / previous parameter or argument |
+| <kbd>e</kbd> <kbd>k</kbd> / <kbd>e</kbd> <kbd>K</kbd> | Next / previous block |
+| <kbd>e</kbd> <kbd>v</kbd> / <kbd>e</kbd> <kbd>V</kbd> | Next / previous variable |
+| <kbd>e</kbd> <kbd>l</kbd> / <kbd>e</kbd> <kbd>L</kbd> | Next / previous loop |
 | <kbd>e</kbd> <kbd>x</kbd> / <kbd>e</kbd> <kbd>X</kbd> | Next / previous Flutter widget |
 | <kbd>v</kbd> <kbd>c</kbd> | Open config |
 | <kbd>v</kbd> <kbd>r</kbd> | Reload config |

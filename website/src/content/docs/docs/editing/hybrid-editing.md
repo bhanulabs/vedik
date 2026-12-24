@@ -36,10 +36,10 @@ mode. Vanta tells you if another extension already has it.
 |---|---|
 | **Modes** | normal, insert, visual (`v`), visual line (`V`), command line (`:`), search (`/`, `?`) |
 | **Motions** | `h j k l` `w W b B e E ge gE` `0 ^ $ g_ \|` `gg G` `f F t T ; ,` `%` `{ }` `H M L` `+ - _ <CR>` `n N * #` |
-| **Structural motions** | `]f [f` (function), `]c [c` (class), `]a [a` (argument) |
+| **Structural motions** | `]f [f` (function), `]c [c` (class), `]a [a` (parameter), `]k [k` (block), `]v [v` (variable), `]i [i` (conditional), `]l [l` (loop), `]/ [/` (comment) |
 | **Operators** | `d c y > <` `gu gU g~`, with counts (`d3w`, `2dd`) and doubled forms (`dd`, `cc`, `>>`, `gUU`) |
 | **Text objects** | `iw aw iW aW` `ip ap` `i( a( ib` `i{ a{ iB` `i[ a[` `i< a<` `i" a"` `i' a'` `` i` a` `` |
-| **Structural text objects** | `if af` (function), `ic ac` (class), `ia aa` (argument), from [Tree-sitter](/docs/editing/text-objects/) |
+| **Structural text objects** | `if af` (function), `ic ac` (class), `ia aa` (parameter), `ik ak` (block), `iv av` (variable), `ii ai` (conditional), `il al` (loop), `a/` (comment), from [Tree-sitter queries](/docs/editing/text-objects/) you can extend |
 | **Editing** | `x X D C s S Y` `p P gp gP` `J gJ` `r` `~` `i a I A o O gi` `Ctrl+A` / `Ctrl+X` |
 | **Visual** | operators on the selection, `o` to swap ends, `p` to replace, `r`, `J`, `u`/`U`/`~`, `I`/`A`, `gv` |
 | **Repeat & undo** | `.` (with a new count, e.g. `3.`), `u`, `Ctrl+R` (through the editor's undo stack) |

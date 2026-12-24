@@ -11,6 +11,11 @@ export interface ConfigManifest {
 	/** mode (or `leader`) → sequence → command id */
 	readonly keymaps: Readonly<Record<string, Readonly<Record<string, string>>>>;
 	readonly hooks: readonly string[];
+	/** Text-object queries by language id, and Vim keys (key → kind, null removes a default). */
+	readonly syntax?: {
+		readonly textObjects: Readonly<Record<string, { readonly query: string; readonly replace: boolean }>>;
+		readonly keys: Readonly<Record<string, string | null>>;
+	};
 }
 
 export type ParentMessage =
@@ -41,7 +46,50 @@ export type EditorApiMethod =
 	| 'ui.input'
 	| 'workspace.folders'
 	| 'workspace.activeFile'
-	| 'terminal.run';
+	| 'terminal.run'
+	| 'syntax.goto'
+	| 'syntax.select'
+	| 'syntax.nodeAt'
+	| 'syntax.root'
+	| 'syntax.node'
+	| 'syntax.query'
+	| 'selections.get'
+	| 'selections.set';
+
+/** A node as sent to config code; `ref` finds it again in the editor. */
+export interface NodeData {
+	readonly ref: NodeRef;
+	readonly type: string;
+	readonly named: boolean;
+	readonly field: string | undefined;
+	readonly start: { line: number; character: number; offset: number };
+	readonly end: { line: number; character: number; offset: number };
+	readonly text: string;
+	readonly childCount: number;
+	readonly namedChildCount: number;
+	readonly hasError: boolean;
+}
+
+export interface NodeRef {
+	readonly uri: string;
+	readonly version: number;
+	readonly start: number;
+	readonly end: number;
+	readonly type: string;
+}
+
+/** Navigation from a node (`syntax.node` method). */
+export type NodeOp =
+	| 'parent'
+	| 'children'
+	| 'namedChildren'
+	| 'childForField'
+	| 'nextSibling'
+	| 'previousSibling'
+	| 'nextNamedSibling'
+	| 'previousNamedSibling'
+	| 'closest'
+	| 'descendantsOfType';
 
 export function serializeError(error: unknown): SerializedError {
 	if (error instanceof Error) {

@@ -1,9 +1,16 @@
-import { Edit, type Node, type Parser, type Point, type Tree } from 'web-tree-sitter';
+import { Edit, type Language, type Node, type Parser, type Point, type Tree } from 'web-tree-sitter';
 import type { LanguageAdapter } from './languages.js';
-import { structuralObject, structuralStarts, type StructureKind, type StructureRange } from './structure.js';
+import { widgetObject, type StructureKind, type StructureRange } from './structure.js';
+import { TextObjectQuery } from './textobjects.js';
 import type { OffsetRange, TextChange } from './types.js';
 
 const OPEN_BRACKETS: Record<string, string> = { '(': ')', '[': ']', '{': '}', '<': '>' };
+
+/** Queries run through `SyntaxDocument.query`, compiled once per language and source. */
+const QUERY_CACHE = new Map<Language, Map<string, TextObjectQuery>>();
+
+/** Older names for kinds (`argument` before queries called it `parameter`, as Neovim does). */
+const KIND_ALIASES: Readonly<Record<string, string>> = { argument: 'parameter' };
 
 /**
  * A parsed document kept in sync with editor changes by incremental reparsing.
@@ -19,6 +26,7 @@ export class SyntaxDocument {
 		private readonly parser: Parser,
 		private readonly adapter: LanguageAdapter,
 		text: string,
+		private readonly queryFor: () => TextObjectQuery | undefined = () => undefined,
 	) {
 		this.#text = text;
 		this.#tree = this.#parse(text, null);
@@ -133,21 +141,73 @@ export class SyntaxDocument {
 		return { type: node.type, range: { start: node.startIndex, end: node.endIndex } };
 	}
 
-	/** Structural text object (`af`/`if`, `ac`/`ic`, `aa`/`ia`) at an offset. */
-	textObject(kind: StructureKind, inner: boolean, offset: number): StructureRange | undefined {
+	/** The root of the current tree. Valid until the next edit. */
+	get root(): Node {
 		this.#assertLive();
-		const spec = this.adapter.structure;
-		return spec ? structuralObject(this.#tree.rootNode, this.#text, spec, kind, inner, offset) : undefined;
+		return this.#tree.rootNode;
 	}
 
-	/** Start of the next (`direction` 1) or previous (-1) function / class / argument. */
+	/**
+	 * Run a Tree-sitter query (compiled once per language and source) over the tree, or the part
+	 * overlapping `start`…`end`. Supports the same predicates as text-object queries.
+	 * Throws with Tree-sitter's message when the query doesn't compile.
+	 */
+	query(source: string, start?: number, end?: number): { pattern: number; captures: { name: string; node: Node }[] }[] {
+		this.#assertLive();
+		const language = this.parser.language!;
+		let cache = QUERY_CACHE.get(language);
+		if (!cache) QUERY_CACHE.set(language, (cache = new Map()));
+		let query = cache.get(source);
+		if (!query) {
+			query = new TextObjectQuery(language, source);
+			if (cache.size >= 64) {
+				const [oldest, compiled] = cache.entries().next().value!;
+				compiled.dispose();
+				cache.delete(oldest);
+			}
+			cache.set(source, query);
+		}
+		return query.run(this.#tree.rootNode, start, end);
+	}
+
+	/**
+	 * The node with exactly this range and type in the current tree (for handles held by config
+	 * code), or undefined if the tree no longer has it.
+	 */
+	findNode(start: number, end: number, type: string): Node | undefined {
+		this.#assertLive();
+		let node: Node | null = this.#tree.rootNode.descendantForIndex(start, Math.max(start, end - 1));
+		while (node && node.startIndex >= start && node.endIndex <= end) {
+			if (node.startIndex === start && node.endIndex === end && node.type === type) return node;
+			node = node.parent;
+		}
+		return undefined;
+	}
+
+	/** Kinds this document's language has text objects for (`function`, `block`…, `widget` in Dart). */
+	get textObjectKinds(): ReadonlySet<string> {
+		const kinds = new Set(this.queryFor()?.kinds ?? []);
+		if (this.adapter.widgets) kinds.add('widget');
+		return kinds;
+	}
+
+	/** Structural text object (`af`/`if`, `ac`/`ic`, `ak`/`ik`…) of any kind the language's query captures. */
+	textObject(kind: StructureKind, inner: boolean, offset: number): StructureRange | undefined {
+		this.#assertLive();
+		kind = KIND_ALIASES[kind] ?? kind;
+		if (kind === 'widget' && this.adapter.widgets) {
+			const widget = this.adapter.widgets.at(this.#tree.rootNode, offset);
+			return widget && widgetObject(widget, this.#text, inner);
+		}
+		return this.queryFor()?.object(kind, inner, this.#tree.rootNode, this.#text, offset);
+	}
+
+	/** Start of the next (`direction` 1) or previous (-1) function, class, block… */
 	jump(kind: StructureKind, direction: 1 | -1, offset: number): number | undefined {
 		this.#assertLive();
-		const spec = this.adapter.structure;
-		if (!spec) {
-			return undefined;
-		}
-		const starts = structuralStarts(this.#tree.rootNode, spec, kind, this.#text);
+		kind = KIND_ALIASES[kind] ?? kind;
+		const starts =
+			kind === 'widget' && this.adapter.widgets ? this.adapter.widgets.starts(this.#tree.rootNode) : (this.queryFor()?.starts(kind, this.#tree.rootNode) ?? []);
 		return direction === 1 ? starts.find((s) => s > offset) : starts.reverse().find((s) => s < offset);
 	}
 

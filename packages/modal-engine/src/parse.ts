@@ -43,8 +43,26 @@ const SIMPLE_MOTIONS = new Set([
 	'<Down>', '<Home>', '<End>',
 ]);
 const G_MOTIONS = new Set(['g', 'e', 'E', '_', 'j', 'k', '0', '$']);
-const BRACKET_MOTIONS = new Set(['f', 'c', 'a', 'x']);
-const OBJECTS = new Set(['w', 'W', 'p', '(', ')', 'b', '{', '}', 'B', '[', ']', '<', '>', '"', "'", '`', 'f', 'c', 'a', 'x']);
+/** Vim's own text objects; structural keys can't take these. */
+export const BUILTIN_OBJECT_KEYS: ReadonlySet<string> = new Set(['w', 'W', 'p', '(', ')', 'b', '{', '}', 'B', '[', ']', '<', '>', '"', "'", '`']);
+
+/**
+ * Structural (Tree-sitter) kinds by key: `af` / `if` text objects and `]f` / `[f` motions.
+ * Kinds are capture names of the language's text-object query; users can remap keys.
+ */
+export const DEFAULT_STRUCTURAL_KEYS: Readonly<Record<string, string>> = {
+	f: 'function',
+	c: 'class',
+	a: 'parameter',
+	k: 'block',
+	v: 'variable',
+	i: 'conditional',
+	l: 'loop',
+	'/': 'comment',
+	x: 'widget',
+};
+
+const DEFAULT_KEYS: ReadonlySet<string> = new Set(Object.keys(DEFAULT_STRUCTURAL_KEYS));
 
 const OPERATORS = new Set(['d', 'c', 'y', '>', '<']);
 const G_OPERATORS = new Set(['~', 'u', 'U']);
@@ -68,7 +86,7 @@ function isChar(key: string | undefined): key is string {
 
 type Read<T> = { status: 'ok'; value: T; next: number } | { status: 'incomplete' } | { status: 'none' };
 
-function readMotion(keys: readonly string[], i: number): Read<MotionSpec> {
+function readMotion(keys: readonly string[], i: number, structural: ReadonlySet<string>): Read<MotionSpec> {
 	const k = keys[i];
 	if (k === undefined) {
 		return { status: 'incomplete' };
@@ -88,13 +106,13 @@ function readMotion(keys: readonly string[], i: number): Read<MotionSpec> {
 		if (x === undefined) {
 			return { status: 'incomplete' };
 		}
-		const set = k === 'g' ? G_MOTIONS : BRACKET_MOTIONS;
+		const set = k === 'g' ? G_MOTIONS : structural;
 		return set.has(x) ? { status: 'ok', value: { name: k + x }, next: i + 2 } : { status: 'none' };
 	}
 	return { status: 'none' };
 }
 
-function readObject(keys: readonly string[], i: number): Read<ObjectSpec> {
+function readObject(keys: readonly string[], i: number, structural: ReadonlySet<string>): Read<ObjectSpec> {
 	const k = keys[i];
 	if (k === undefined) {
 		return { status: 'incomplete' };
@@ -106,10 +124,10 @@ function readObject(keys: readonly string[], i: number): Read<ObjectSpec> {
 	if (x === undefined) {
 		return { status: 'incomplete' };
 	}
-	return OBJECTS.has(x) ? { status: 'ok', value: { around: k === 'a', name: x }, next: i + 2 } : { status: 'none' };
+	return BUILTIN_OBJECT_KEYS.has(x) || structural.has(x) ? { status: 'ok', value: { around: k === 'a', name: x }, next: i + 2 } : { status: 'none' };
 }
 
-export function parseKeys(keys: readonly string[], visual: boolean, recording: boolean): Parsed {
+export function parseKeys(keys: readonly string[], visual: boolean, recording: boolean, structural: ReadonlySet<string> = DEFAULT_KEYS): Parsed {
 	let i = 0;
 	let register: string | undefined;
 	if (keys[0] === '"') {
@@ -145,14 +163,14 @@ export function parseKeys(keys: readonly string[], visual: boolean, recording: b
 	const k = keys[i]!;
 
 	if (visual) {
-		const motion = readMotion(keys, i);
+		const motion = readMotion(keys, i, structural);
 		if (motion.status === 'ok') {
 			return { kind: 'motion', motion: motion.value, ...common(undefined) };
 		}
 		if (motion.status === 'incomplete' && k !== 'g') {
 			return INCOMPLETE;
 		}
-		const object = readObject(keys, i);
+		const object = readObject(keys, i, structural);
 		if (object.status === 'ok') {
 			return { kind: 'object', object: object.value, ...common(undefined) };
 		}
@@ -212,21 +230,21 @@ export function parseKeys(keys: readonly string[], visual: boolean, recording: b
 				return { kind: 'operator', operator, target: { type: 'line' }, ...common(count2, span) };
 			}
 		}
-		const motion = readMotion(keys, i);
+		const motion = readMotion(keys, i, structural);
 		if (motion.status === 'ok') {
 			return { kind: 'operator', operator, target: { type: 'motion', motion: motion.value }, ...common(count2, span) };
 		}
 		if (motion.status === 'incomplete') {
 			return INCOMPLETE;
 		}
-		const object = readObject(keys, i);
+		const object = readObject(keys, i, structural);
 		if (object.status === 'ok') {
 			return { kind: 'operator', operator, target: { type: 'object', object: object.value }, ...common(count2, span) };
 		}
 		return object.status === 'incomplete' ? INCOMPLETE : INVALID;
 	}
 
-	const motion = readMotion(keys, i);
+	const motion = readMotion(keys, i, structural);
 	if (motion.status === 'ok') {
 		return { kind: 'motion', motion: motion.value, ...common(undefined) };
 	}

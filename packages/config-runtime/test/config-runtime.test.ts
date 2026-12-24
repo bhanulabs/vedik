@@ -147,6 +147,98 @@ describe('ConfigProcess', () => {
 		);
 	});
 
+	it('editor.syntax methods call the editor', async () => {
+		const calls: [string, readonly unknown[]][] = [];
+		const entry = config(`
+			export default { commands: { 'user.nav': { title: 'Nav', async run(editor) {
+				const a = await editor.syntax.gotoNextFunction();
+				await editor.syntax.gotoPreviousBlock({ select: true });
+				await editor.syntax.selectFunction({ inner: true });
+				await editor.syntax.gotoNext('return');
+				await editor.syntax.selectClass();
+				return a;
+			} } } };`);
+		const { proc } = await load(entry, (method, args) => {
+			calls.push([method, args]);
+			return true;
+		});
+		await expect(proc.invokeCommand('user.nav', [])).resolves.toBe(true);
+		expect(calls).toEqual([
+			['syntax.goto', ['function', 'next', { select: false }]],
+			['syntax.goto', ['block', 'previous', { select: true }]],
+			['syntax.select', ['function', { inner: true }]],
+			['syntax.goto', ['return', 'next', { select: false }]],
+			['syntax.select', ['class', { inner: false }]],
+		]);
+	});
+
+	it('editor.syntax tree access wraps nodes whose methods call back with their ref', async () => {
+		const calls: [string, readonly unknown[]][] = [];
+		const pos = (offset: number) => ({ line: 0, character: offset, offset });
+		const node = (type: string, start: number, end: number) => ({
+			ref: { uri: 'file:///a.ts', version: 1, start, end, type },
+			type,
+			named: true,
+			field: undefined,
+			start: pos(start),
+			end: pos(end),
+			text: 'x',
+			childCount: 0,
+			namedChildCount: 0,
+			hasError: false,
+		});
+		const entry = config(`
+			export default { commands: { 'user.tree': { title: 'Tree', async run(editor) {
+				const n = await editor.syntax.nodeAt();
+				const name = await n.childForField('name');
+				const fn = await n.closest('function_declaration');
+				const caps = await editor.syntax.captures('(identifier) @id', 'id', { node: fn });
+				await editor.selections.set([fn.start, { anchor: 0, active: { line: 1, character: 2 } }]);
+				return [n.type, name.type, fn.type, caps.map((c) => c.start.offset)];
+			} } } };`);
+		const { proc } = await load(entry, (method, args) => {
+			calls.push([method, args]);
+			if (method === 'syntax.nodeAt') return node('identifier', 9, 10);
+			if (method === 'syntax.node') return (args[1] === 'closest' ? node('function_declaration', 0, 20) : node('identifier', 9, 10));
+			if (method === 'syntax.query') return [{ pattern: 0, captures: [{ name: 'id', node: node('identifier', 12, 13) }] }, { pattern: 0, captures: [{ name: 'id', node: node('identifier', 9, 10) }] }];
+			return undefined;
+		});
+		await expect(proc.invokeCommand('user.tree', [])).resolves.toEqual(['identifier', 'identifier', 'function_declaration', [9, 12]]);
+		expect(calls.map(([m, a]) => [m, a.length > 1 ? a.slice(1) : a])).toEqual([
+			['syntax.nodeAt', [null]],
+			['syntax.node', ['childForField', 'name']],
+			['syntax.node', ['closest', ['function_declaration']]],
+			['syntax.query', [{ uri: 'file:///a.ts', version: 1, start: 0, end: 20, type: 'function_declaration' }]],
+			['selections.set', [[pos(0), { anchor: 0, active: { line: 1, character: 2 } }]]],
+		]);
+		expect(calls[1]![1][0]).toEqual({ uri: 'file:///a.ts', version: 1, start: 9, end: 10, type: 'identifier' });
+	});
+
+	it('passes syntax queries and keys through, and validates them', async () => {
+		const entry = config(`
+			import { defineConfig } from 'vanta';
+			export default defineConfig({
+				syntax: {
+					textObjects: { python: '(return_statement) @return.outer', dart: { query: '(block) @block.outer', replace: true } },
+					keys: { r: 'return', i: null },
+				},
+			});`);
+		const { manifest } = await load(entry);
+		expect(manifest.syntax).toEqual({
+			textObjects: { python: { query: '(return_statement) @return.outer', replace: false }, dart: { query: '(block) @block.outer', replace: true } },
+			keys: { r: 'return', i: null },
+		});
+
+		const bad = config(`export default { syntax: { textObjects: { python: 3 }, keys: { ab: 'x', q: 7 } } };`);
+		const bundled = await bundleConfig(bad, bad.replace('.ts', '.cjs'));
+		const error = await start().proc.load((bundled as { outFile: string }).outFile).catch((e) => e);
+		expect(error.problems).toEqual([
+			'syntax.textObjects.python must be a query string or { query: string, replace?: boolean }',
+			'syntax.keys: "ab" must be one character',
+			'syntax.keys.q must be a kind name (e.g. "call") or null',
+		]);
+	});
+
 	it('maps load-time errors back to the line in config.ts', async () => {
 		const entry = config(`import { defineConfig } from 'vanta';\n\nconst x: any = undefined;\nx.boom();\nexport default defineConfig({});\n`);
 		const bundled = await bundleConfig(entry, entry.replace('.ts', '.cjs'));

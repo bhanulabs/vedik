@@ -19,7 +19,8 @@ export interface Range {
 	readonly linewise?: boolean;
 }
 
-export type StructuralKind = 'function' | 'class' | 'argument' | 'widget';
+/** A structural kind: `function`, `class`, `block`… any kind the language's text-object query has. */
+export type StructuralKind = string;
 
 /** Supplies syntax-aware ranges (Tree-sitter in Vanta). */
 export interface StructuralProvider {

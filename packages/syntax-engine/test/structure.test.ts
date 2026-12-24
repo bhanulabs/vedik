@@ -295,3 +295,118 @@ final style = TextStyle(fontSize: 12);
 		expect(await object('typescript', 'const a = Foo(1);\n', 'Foo', 'widget', true)).toBeUndefined();
 	});
 });
+
+describe('query-defined kinds', () => {
+	const TS = `function run(items: number[]) {
+	const total = items.length;
+	let label;
+	if (total > 1) {
+		label = 'many';
+	}
+	for (const i of items) {
+		console.log(i);
+	}
+	// first
+	// second
+	return format(total, label);
+}
+`;
+
+	it('block, variable, conditional, loop, call and comment', async () => {
+		expect(await object('typescript', TS, 'console', 'block', true)).toEqual({ text: '\t\tconsole.log(i);', linewise: true });
+		expect(await object('typescript', TS, 'total =', 'variable', false)).toEqual({ text: '\tconst total = items.length;', linewise: true });
+		expect(await object('typescript', TS, 'total =', 'variable', true)).toEqual({ text: 'items.length', linewise: false });
+		expect(await object('typescript', TS, "'many'", 'variable', true)).toEqual({ text: "'many'", linewise: false });
+		expect((await object('typescript', TS, 'label = ', 'conditional', false))?.text.split('\n')).toEqual(['\tif (total > 1) {', "\t\tlabel = 'many';", '\t}']);
+		expect(await object('typescript', TS, 'console', 'loop', true)).toEqual({ text: '\t\tconsole.log(i);', linewise: true });
+		expect(await object('typescript', TS, 'total, label', 'call', true)).toEqual({ text: 'total, label', linewise: false });
+		expect(await object('typescript', TS, 'second', 'comment', false)).toEqual({ text: '\t// first\n\t// second', linewise: true });
+		expect(await jumps('typescript', TS, 'variable')).toEqual(['const total = items.length;', 'let label;', "label = 'many';"]);
+		expect(await jumps('typescript', TS, 'loop')).toEqual(['for (const i of items) {']);
+	});
+
+	it('Dart variables include `final`, and their values span the flattened expression', async () => {
+		const text = `final limit = 3;
+class A {
+  final api = Api();
+  void run() {
+    final user = api.fetch(id).then((v) => v);
+  }
+}
+`;
+		expect(await object('dart', text, 'limit', 'variable', false)).toEqual({ text: 'final limit = 3;', linewise: true });
+		expect(await object('dart', text, 'user', 'variable', true)).toEqual({ text: 'api.fetch(id).then((v) => v)', linewise: false });
+		expect(await jumps('dart', text, 'variable')).toEqual(['final limit = 3;', 'final api = Api();', 'final user = api.fetch(id).then((v) => v);']);
+	});
+
+	it('Python blocks and variables', async () => {
+		const text = 'def f(x):\n    y = x + 1\n    while y:\n        y -= 1\n    return y\n';
+		expect(await object('python', text, 'y -= 1', 'loop', false)).toEqual({ text: '    while y:\n        y -= 1', linewise: true });
+		expect(await object('python', text, 'x + 1', 'variable', true)).toEqual({ text: 'x + 1', linewise: false });
+		expect(await jumps('python', text, 'block')).toEqual(['y = x + 1', 'y -= 1']);
+	});
+
+	it('lists the kinds a language has', async () => {
+		const doc = await engine.open('dart', 'void main() {}');
+		try {
+			expect([...doc.textObjectKinds].sort()).toEqual(['block', 'call', 'class', 'comment', 'conditional', 'function', 'loop', 'parameter', 'variable', 'widget']);
+		} finally {
+			doc.dispose();
+		}
+	});
+});
+
+describe('user queries', () => {
+	it('extend, replace, report errors, and support Neovim predicates', async () => {
+		const e = await SyntaxEngine.create(nodeWasmResolver());
+		const text = 'function a() { return 1; }\nconst b = 2;\n';
+		// Extend: a new kind with a Neovim-style #make-range! directive.
+		expect(
+			await e.setTextObjectOverrides({
+				typescript: { query: '((return_statement (_) @_start @_end) (#make-range! "return.inner" @_start @_end))\n(return_statement) @return.outer' },
+			}),
+		).toEqual([]);
+		let doc = await e.open('typescript', text);
+		expect(doc.textObject('return', true, text.indexOf('1;'))).toEqual({ start: text.indexOf('1;'), end: text.indexOf('1;') + 1 });
+		expect(doc.jump('function', 1, -1)).toBe(0); // Vanta's kinds are still there
+		doc.dispose();
+
+		// Replace: only the user's kinds.
+		expect(await e.setTextObjectOverrides({ typescript: { query: '(lexical_declaration) @function.outer', replace: true } })).toEqual([]);
+		doc = await e.open('typescript', text);
+		expect([...doc.textObjectKinds]).toEqual(['function']);
+		expect(doc.jump('function', 1, -1)).toBe(text.indexOf('const'));
+		doc.dispose();
+
+		// A broken query is reported, and the language keeps Vanta's query.
+		const problems = await e.setTextObjectOverrides({ typescript: { query: '(no_such_node) @x.outer' }, cobol: { query: '' } });
+		expect(problems.map((p) => p.languageId)).toEqual(['typescript', 'cobol']);
+		expect(problems[0]!.message).toMatch(/no_such_node/);
+		doc = await e.open('typescript', text);
+		expect(doc.jump('function', 1, -1)).toBe(0);
+		doc.dispose();
+
+		const unsupported = await e.setTextObjectOverrides({ typescript: { query: '((comment) @c.outer (#lua-match? @c.outer "x"))' } });
+		expect(unsupported[0]!.message).toMatch(/unsupported predicate #lua-match\?/);
+	});
+});
+
+describe('tree access', () => {
+	it('runs queries with predicates and finds nodes again by range and type', async () => {
+		const text = 'it("a", () => {});\ndescribe("b", () => {});\nfoo(1);\n';
+		const doc = await engine.open('typescript', text);
+		try {
+			const matches = doc.query('((call_expression function: (identifier) @_f (#any-of? @_f "it" "describe")) @call (#not-has-parent? @call arguments))');
+			expect(matches.map((m) => m.captures.map((c) => `${c.name}:${c.node.text.slice(0, 8)}`))).toEqual([['call:it("a", '], ['call:describe']]);
+			expect(doc.query('(call_expression) @c', text.indexOf('foo')).map((m) => m.captures[0]!.node.text)).toEqual(['foo(1)']);
+			// expression_statement and call_expression share a start; the type picks one.
+			const call = doc.findNode(0, 17, 'call_expression');
+			expect(call?.type).toBe('call_expression');
+			expect(doc.findNode(0, 18, 'expression_statement')?.text).toBe('it("a", () => {});');
+			expect(doc.findNode(0, 17, 'identifier')).toBeUndefined();
+			expect(() => doc.query('(nope) @x')).toThrow(/nope/);
+		} finally {
+			doc.dispose();
+		}
+	});
+});

@@ -11,8 +11,11 @@ import {
 	locateInStack,
 	type BundleProblem,
 	type ConfigManifest,
+	type NodeOp,
+	type NodeRef,
 	type EditorApiMethod,
 } from '@vanta/config-runtime';
+import type { SyntaxApiHost } from './syntax-api.js';
 
 /** `~/.vanta`, or `VANTA_CONFIG_DIR` (for tests and trying out configs). */
 export const CONFIG_DIR = process.env['VANTA_CONFIG_DIR'] || path.join(homedir(), '.vanta');
@@ -25,6 +28,15 @@ export interface ConfigServiceDeps {
 	readonly hooks: HookRegistry;
 	/** Execute a Vanta or workbench command. */
 	executeAny(id: string, args: readonly unknown[]): Promise<unknown>;
+	/** Apply `syntax` (text-object queries, Vim keys); undefined resets to the defaults. Returns problems. */
+	applySyntax?(syntax: ConfigManifest['syntax']): Promise<string[]>;
+	/** `editor.syntax.*`: structural jumps and selection in the active editor. */
+	syntax?: {
+		goto(kind: string, direction: 1 | -1, select: boolean): Promise<boolean>;
+		select(kind: string, inner: boolean): Promise<boolean>;
+	};
+	/** `editor.syntax.nodeAt/root/query` and `editor.selections`. */
+	tree?: SyntaxApiHost;
 }
 
 type State = { kind: 'none' } | { kind: 'loading' } | { kind: 'ok'; manifest: ConfigManifest } | { kind: 'error'; message: string };
@@ -228,6 +240,17 @@ export class ConfigService implements vscode.Disposable {
 			);
 		}
 
+		if (manifest.syntax && this.deps.applySyntax) {
+			const apply = this.deps.applySyntax;
+			void apply(manifest.syntax).then((problems) => {
+				for (const p of problems) this.#log.warn(p);
+				if (problems.length > 0) {
+					void vscode.window.showWarningMessage(`Vanta config: ${problems[0]}${problems.length > 1 ? ` (+${problems.length - 1} more in the config log)` : ''}`);
+				}
+			});
+			regs.push({ dispose: () => void apply(undefined) });
+		}
+
 		if (manifest.hooks.includes('afterFileSave')) {
 			regs.push(
 				hooks.register('afterFileSave', (file) => proc.invokeHook('afterFileSave', [file]), { owner: 'config.ts' }),
@@ -359,6 +382,33 @@ export class ConfigService implements vscode.Disposable {
 				terminal.sendText(command);
 				return;
 			}
+			case 'syntax.goto': {
+				const [kind, direction, options] = args as [string, 'next' | 'previous', { select?: boolean }];
+				return (await this.deps.syntax?.goto(kind, direction === 'previous' ? -1 : 1, options?.select === true)) ?? false;
+			}
+			case 'syntax.select': {
+				const [kind, options] = args as [string, { inner?: boolean }];
+				return (await this.deps.syntax?.select(kind, options?.inner === true)) ?? false;
+			}
+			case 'syntax.nodeAt':
+				return this.deps.tree?.nodeAt(args[0] as Parameters<SyntaxApiHost['nodeAt']>[0]);
+			case 'syntax.root':
+				return this.deps.tree?.root();
+			case 'syntax.query': {
+				const [source, within] = args as [string, NodeRef | null];
+				return this.deps.tree?.query(source, within) ?? [];
+			}
+			case 'syntax.node': {
+				const [ref, op, arg] = args as [NodeRef, NodeOp, unknown];
+				if (!this.deps.tree) throw new Error('Syntax engine is not running');
+				return this.deps.tree.node(ref, op, arg);
+			}
+			case 'selections.get':
+				return this.deps.tree?.selections() ?? [];
+			case 'selections.set':
+				if (!this.deps.tree) throw new Error('Syntax engine is not running');
+				this.deps.tree.setSelections(args[0] as Parameters<SyntaxApiHost['setSelections']>[0]);
+				return;
 		}
 	}
 }
@@ -396,6 +446,56 @@ export default defineConfig({
 			title: 'Flutter: run tests',
 			run: (editor) => editor.terminal.run('flutter test', { name: 'Flutter' }),
 		},
+
+		// Jump and select by structure with editor.syntax: gotoNextFunction(), gotoPreviousFunction(),
+		// gotoNextClass(), gotoNextBlock(), gotoNextVariable(), gotoNextLoop(), selectFunction()…
+		// (also Parameter, Conditional, Call, Comment and Widget). Bind your commands to any key below.
+		//
+		// 'user.nextFunction': {
+		// 	title: 'Next function',
+		// 	run: (editor) => editor.syntax.gotoNextFunction(),
+		// },
+		// 'user.previousFunction': {
+		// 	title: 'Previous function',
+		// 	run: (editor) => editor.syntax.gotoPreviousFunction(),
+		// },
+		// 'user.nextBlock': {
+		// 	title: 'Next block',
+		// 	run: (editor) => editor.syntax.gotoNextBlock(),
+		// },
+		// 'user.selectFunctionBody': {
+		// 	title: 'Select function body',
+		// 	run: (editor) => editor.syntax.selectFunction({ inner: true }),
+		// },
+		// 'user.nextFunctionOrClass': {
+		// 	title: 'Next function, else next class',
+		// 	run: async (editor) => (await editor.syntax.gotoNextFunction()) || editor.syntax.gotoNextClass(),
+		// },
+		//
+		// Your own jump logic: read the syntax tree (editor.syntax.nodeAt(), root(), query(),
+		// captures()) and move the cursor with editor.selections. Node types: "Vanta: Inspect Syntax Tree".
+		//
+		// 'user.nextTest': {
+		// 	title: 'Next test case',
+		// 	run: async (editor) => {
+		// 		const [cursor] = await editor.selections.get();
+		// 		const tests = await editor.syntax.captures(
+		// 			'(call_expression function: (identifier) @_name (#any-of? @_name "it" "test")) @test',
+		// 			'test',
+		// 		);
+		// 		const next = tests.find((test) => test.start.offset > cursor.active.offset);
+		// 		if (next) await editor.selections.set([next.start]);
+		// 	},
+		// },
+		// 'user.showFunctionName': {
+		// 	title: 'Show function name',
+		// 	run: async (editor) => {
+		// 		const here = await editor.syntax.nodeAt();
+		// 		const fn = await here?.closest(['function_declaration', 'method_definition']);
+		// 		const name = await fn?.childForField('name');
+		// 		await editor.ui.message(name ? 'In ' + name.text : 'Not in a function');
+		// 	},
+		// },
 	},
 
 	keymaps: {
@@ -404,7 +504,15 @@ export default defineConfig({
 			'u t': 'user.flutterTest',
 			// Any command id works, including other extensions':
 			'u r': 'flutter.hotReload',
+			// 'u f': 'user.nextFunction',
+			// 'u F': 'user.previousFunction',
+			// 'u b': 'user.nextBlock',
+			// 'u s': 'user.selectFunctionBody',
 		},
+		// Vim mode: your commands replace the built-in keys.
+		// normal: {
+		// 	'] f': 'user.nextFunctionOrClass',
+		// },
 	},
 
 	hooks: {

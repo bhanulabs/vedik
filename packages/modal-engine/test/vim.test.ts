@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { KeymapResolver, StructuralProvider } from '../src/index.js';
+import { VimEngine, type KeymapResolver, type StructuralProvider, type VimEngineOptions } from '../src/index.js';
 import { session, tokenize, vim } from './harness.js';
 
 type Case = [start: string, keys: string, expected: string];
@@ -402,6 +402,36 @@ describe('structural text objects', () => {
 		['[W(a), W(b|)]', '[x', '[W(a), |W(b)]'],
 	])('%j + %j → %j', (start, keys, expected) => {
 		expect(vim(start, keys, { structural: provider })).toBe(expected);
+	});
+
+	// Every kind reaches the provider by its key: `k` block, `v` variable, `/` comment…
+	const named: StructuralProvider = {
+		textObject: (kind, _inner, text) => {
+			const at = text.indexOf(`<${kind}>`);
+			return at === -1 ? undefined : { start: at, end: at + kind.length + 2 };
+		},
+		jump: (kind, _direction, text, offset) => {
+			const at = text.indexOf(`<${kind}>`, offset + 1);
+			return at === -1 ? undefined : at;
+		},
+	};
+
+	it.each<[string, string, string, VimEngineOptions['structuralKeys']?]>([
+		['|a <block> b', 'dak', 'a | b'],
+		['|a <variable> b', ']v', 'a |<variable> b'],
+		['|a <comment> b', 'd]/', '|<comment> b'],
+		['|a <conditional> <loop> b', ']l', 'a <conditional> |<loop> b'],
+		// Remapped: `m` is now `call`, `f` no longer anything.
+		['|a <call> b', 'dam', 'a | b', { m: 'call' }],
+		['|a <function> b', ']f', '|a <function> b', { m: 'call' }],
+	])('%j + %j → %j (keys %j)', (start, keys, expected, structuralKeys) => {
+		expect(vim(start, keys, { structural: named, structuralKeys })).toBe(expected);
+	});
+
+	it("refuses keys that are Vim's own text objects", () => {
+		const engine = new VimEngine();
+		expect(engine.setStructuralKeys({ w: 'function', '(': 'call', ab: 'block', q: 'call' })).toEqual(['w', '(', 'ab']);
+		expect([...engine.structuralKeys]).toEqual([['q', 'call']]);
 	});
 });
 

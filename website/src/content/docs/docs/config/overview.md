@@ -43,6 +43,7 @@ export default defineConfig({
 - [Commands](/docs/config/commands/): add your own actions.
 - [Keymaps](/docs/config/keymaps/): bind keys to any command.
 - [Hooks](/docs/config/hooks/): run code when things happen.
+- [Structural navigation](/docs/editing/text-objects/#from-your-config): `editor.syntax.gotoNextFunction()`, `gotoNextBlock()`… in your commands.
 - [Editor API](/docs/config/editor-api/): what your code can do.
 - [Reloading & recovery](/docs/config/reloading-and-recovery/): what happens on save and on errors.
 

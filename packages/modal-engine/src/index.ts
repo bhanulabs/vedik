@@ -11,5 +11,6 @@ export {
 	type VimEngineOptions,
 } from './engine.js';
 export type { Range, StructuralKind, StructuralProvider } from './motions.js';
+export { BUILTIN_OBJECT_KEYS, DEFAULT_STRUCTURAL_KEYS } from './parse.js';
 export { Registers, type RegisterValue } from './registers.js';
 export { TextModel } from './text.js';

@@ -7,7 +7,8 @@ import { FlutterService, WIDGET_ACTIONS } from './flutter.js';
 import { ProviderLensProvider, showProviderUsages } from './riverpod.js';
 import { FindUsages } from './usages.js';
 import { Hierarchies } from './hierarchy.js';
-import { JUMPS } from './jumps.js';
+import { SyntaxApiHost } from './syntax-api.js';
+import { JUMPS, type JumpArgs, type SelectArgs } from './jumps.js';
 import { openWalkthrough, setEditingMode, setUpLanguages, showOnFirstStart, type EditingMode } from './onboarding.js';
 import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
 import { SyntaxService } from './syntax.js';
@@ -66,7 +67,26 @@ export async function activate(context: vscode.ExtensionContext) {
 		};
 	};
 
-	const config = new ConfigService({ context, commands, keymaps, hooks, executeAny });
+	// Config is loaded at the end of activation, after the syntax and Vim services exist.
+	const config = new ConfigService({
+		context,
+		commands,
+		keymaps,
+		hooks,
+		executeAny,
+		syntax: {
+			goto: async (kind, direction, select) => (await syntax?.jump(kind, direction, { select })) ?? false,
+			select: async (kind, inner) => (await syntax?.select(kind, inner)) ?? false,
+		},
+		get tree() {
+			return tree;
+		},
+		applySyntax: async (settings) => {
+			const problems = (await syntax?.setTextObjectOverrides(settings?.textObjects ?? {})) ?? [];
+			const refused = vim.setStructuralKeys(settings?.keys);
+			return [...problems, ...refused.map((key) => `syntax.keys: "${key}" is one of Vim's own text objects and can't be remapped`)];
+		},
+	});
 	context.subscriptions.push(config);
 
 	let syntax: SyntaxService | undefined;
@@ -76,6 +96,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	} catch (error) {
 		output.error('Syntax engine failed to start; structural selection falls back to built-in smart select', error);
 	}
+	const tree = new SyntaxApiHost(syntax);
 
 	const index = new IndexService(context, output);
 	const usages = new FindUsages(index, output);
@@ -167,6 +188,20 @@ export async function activate(context: vscode.ExtensionContext) {
 		...JUMPS.map(({ id, title, kind, direction, select }) =>
 			register({ id, title, category: 'Vanta', execute: () => syntax?.jump(kind, direction, { select }) }),
 		),
+		// Any kind, including ones a config query adds: { kind: 'return', direction: 'next' }.
+		register({
+			id: 'vanta.syntax.jump',
+			title: 'Go to Next Text Object (Kind Argument)',
+			category: 'Vanta',
+			execute: (_ctx, args?: JumpArgs) =>
+				args?.kind ? syntax?.jump(args.kind, args.direction === 'previous' ? -1 : 1, { select: args.select === true }) : undefined,
+		}),
+		register({
+			id: 'vanta.syntax.select',
+			title: 'Select Text Object (Kind Argument)',
+			category: 'Vanta',
+			execute: (_ctx, args?: SelectArgs) => (args?.kind ? syntax?.select(args.kind, args.inner === true) : undefined),
+		}),
 		register({
 			id: 'vanta.syntax.inspect',
 			title: 'Inspect Syntax Node at Cursor',

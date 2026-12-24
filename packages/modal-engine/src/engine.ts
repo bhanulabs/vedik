@@ -18,7 +18,7 @@ import {
 	type StructuralKind,
 	type StructuralProvider,
 } from './motions.js';
-import { parseKeys, type MotionSpec, type ObjectSpec, type Parsed, type Target } from './parse.js';
+import { BUILTIN_OBJECT_KEYS, DEFAULT_STRUCTURAL_KEYS, parseKeys, type MotionSpec, type ObjectSpec, type Parsed, type Target } from './parse.js';
 import { Registers, type RegisterValue } from './registers.js';
 import { charClass, TextModel } from './text.js';
 
@@ -74,6 +74,8 @@ export interface VimEngineOptions {
 	readonly registers?: Registers | undefined;
 	readonly keymap?: KeymapResolver | undefined;
 	readonly structural?: StructuralProvider | undefined;
+	/** Structural kinds by key (`f` → `function`), replacing the defaults. See `setStructuralKeys`. */
+	readonly structuralKeys?: Readonly<Record<string, StructuralKind>> | undefined;
 	/** Yanks and deletes also go to the system clipboard; pastes read it. */
 	readonly useSystemClipboard?: boolean | undefined;
 }
@@ -97,7 +99,6 @@ const CHANGE_COMMANDS = new Set([
 	'x', 'X', 'D', 'C', 's', 'S', 'p', 'P', 'J', 'gJ', 'r', '~', 'i', 'a', 'I', 'A', 'o', 'O', '<C-a>',
 	'<C-x>', '&', 'gp', 'gP', '<Del>',
 ]);
-const STRUCTURAL: Record<string, StructuralKind> = { f: 'function', c: 'class', a: 'argument', x: 'widget' };
 const BRACKET_OPEN: Record<string, string> = {
 	'(': '(', ')': '(', b: '(', '{': '{', '}': '{', B: '{', '[': '[', ']': '[', '<': '<', '>': '<',
 };
@@ -139,6 +140,8 @@ export class VimEngine {
 	readonly registers: Registers;
 	readonly #keymap: KeymapResolver | undefined;
 	readonly #structural: StructuralProvider | undefined;
+	#structuralKeys = new Map<string, StructuralKind>(Object.entries(DEFAULT_STRUCTURAL_KEYS));
+	#structuralKeySet: ReadonlySet<string> = new Set(this.#structuralKeys.keys());
 	readonly #systemClipboard: boolean;
 
 	#m = new TextModel('');
@@ -173,7 +176,29 @@ export class VimEngine {
 		this.registers = options.registers ?? new Registers();
 		this.#keymap = options.keymap;
 		this.#structural = options.structural;
+		if (options.structuralKeys) this.setStructuralKeys(options.structuralKeys);
 		this.#systemClipboard = options.useSystemClipboard ?? false;
+	}
+
+	/**
+	 * Which key means which structural kind, for `a<key>` / `i<key>` and `]<key>` / `[<key>`.
+	 * Keys must be one character and not one of Vim's own text objects (`w`, `p`, `b`, `(`…).
+	 * Returns the keys that were refused.
+	 */
+	setStructuralKeys(keys: Readonly<Record<string, StructuralKind>>): string[] {
+		const refused: string[] = [];
+		const map = new Map<string, StructuralKind>();
+		for (const [key, kind] of Object.entries(keys)) {
+			if ([...key].length !== 1 || BUILTIN_OBJECT_KEYS.has(key) || !kind) refused.push(key);
+			else map.set(key, kind);
+		}
+		this.#structuralKeys = map;
+		this.#structuralKeySet = new Set(map.keys());
+		return refused;
+	}
+
+	get structuralKeys(): ReadonlyMap<string, StructuralKind> {
+		return this.#structuralKeys;
 	}
 
 	get mode(): Mode {
@@ -354,7 +379,7 @@ export class VimEngine {
 		}
 		this.#keys.push(key);
 		const visual = this.#mode === 'visual' || this.#mode === 'visual-line';
-		const parsed = parseKeys(this.#keys, visual, this.#recording !== undefined);
+		const parsed = parseKeys(this.#keys, visual, this.#recording !== undefined, this.#structuralKeySet);
 		if (parsed.kind === 'incomplete') {
 			return;
 		}
@@ -970,22 +995,15 @@ export class VimEngine {
 				this.#lastSearch = { pattern, forward: spec.name === '*' };
 				return this.#search(pattern, spec.name === '*', spec.name === '*' ? from : w.start, c);
 			}
-			case ']f':
-			case '[f':
-			case ']c':
-			case '[c':
-			case ']a':
-			case '[a':
-			case ']x':
-			case '[x': {
-				const kind = STRUCTURAL[spec.name[1]!]!;
-				const direction = spec.name[0] === ']' ? 1 : -1;
-				let p: number | undefined = from;
-				for (let i = 0; i < c && p !== undefined; i++) {
-					p = this.#structural?.jump(kind, direction, m.text, p);
-				}
-				return p === undefined ? undefined : { offset: p };
+		}
+		const structuralKind = (spec.name[0] === ']' || spec.name[0] === '[') && spec.name.length === 2 ? this.#structuralKeys.get(spec.name[1]!) : undefined;
+		if (structuralKind !== undefined) {
+			const direction = spec.name[0] === ']' ? 1 : -1;
+			let p: number | undefined = from;
+			for (let i = 0; i < c && p !== undefined; i++) {
+				p = this.#structural?.jump(structuralKind, direction, m.text, p);
 			}
+			return p === undefined ? undefined : { offset: p };
 		}
 		return undefined;
 	}
@@ -1025,11 +1043,10 @@ export class VimEngine {
 			case "'":
 			case '`':
 				return quoteObject(m, pos, spec.name, spec.around);
-			case 'f':
-			case 'c':
-			case 'a':
-			case 'x':
-				return this.#structural?.textObject(STRUCTURAL[spec.name]!, !spec.around, m.text, pos);
+		}
+		const structuralKind = this.#structuralKeys.get(spec.name);
+		if (structuralKind !== undefined && !BUILTIN_OBJECT_KEYS.has(spec.name)) {
+			return this.#structural?.textObject(structuralKind, !spec.around, m.text, pos);
 		}
 		const open = BRACKET_OPEN[spec.name];
 		return open ? bracketObject(m, pos, open, spec.around, count) : undefined;

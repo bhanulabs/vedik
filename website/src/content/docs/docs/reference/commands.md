@@ -14,7 +14,9 @@ config with `editor.commands.execute(id)`.
 | `vanta.listCommands` | List Vanta Commands | Pick and run any Vanta or config command |
 | `vanta.syntax.expandSelection` | Expand Selection (Syntax) | [Structural selection](/docs/editing/structural-selection/): grow |
 | `vanta.syntax.shrinkSelection` | Shrink Selection (Syntax) | Structural selection: shrink |
-| `vanta.syntax.nextFunction` / `previousFunction` | Go to Next / Previous Function | [Jump by structure](/docs/editing/text-objects/#jumping-in-traditional-mode); also `…Class`, `…Argument`, `…Widget` |
+| `vanta.syntax.nextFunction` / `previousFunction` | Go to Next / Previous Function | [Jump by structure](/docs/editing/text-objects/#jumping-in-traditional-mode); also `…Class`, `…Parameter`, `…Block`, `…Variable`, `…Conditional`, `…Loop`, `…Call`, `…Comment`, `…Widget` |
+| `vanta.syntax.jump` | Go to Next Text Object | Any kind, including [your own](/docs/editing/text-objects/#advanced-defining-kinds-with-queries). Argument `{ "kind": "return", "direction": "next" \| "previous", "select": false }` |
+| `vanta.syntax.select` | Select Text Object | Selects the kind around each cursor. Argument `{ "kind": "function", "inner": false }` |
 | `vanta.syntax.selectToNextFunction` / `selectToPreviousFunction` | Select to Next / Previous Function | Extend the selection to the next / previous function |
 | `vanta.syntax.inspect` | Inspect Syntax Node at Cursor | Show the Tree-sitter node type and range at the cursor |
 | `vanta.config.open` | Open Config | Open `~/.vanta/config.ts`, creating it with typings if needed |

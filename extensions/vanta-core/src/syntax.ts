@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { SyntaxEngine, type StructureKind, type SyntaxDocument } from '@vanta/syntax-engine';
+import { SyntaxEngine, type StructureKind, type SyntaxDocument, type TextObjectOverride } from '@vanta/syntax-engine';
 
 interface Tracked {
 	doc: SyntaxDocument | undefined;
@@ -139,6 +139,34 @@ export class SyntaxService implements vscode.Disposable {
 		editor.selections = after;
 		editor.revealRange(after[0]!, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
 		return true;
+	}
+
+	/** Select the `kind` text object around each cursor (traditional mode's `vaf` / `vif`). */
+	async select(kind: StructureKind, inner: boolean): Promise<boolean> {
+		const editor = vscode.window.activeTextEditor;
+		if (!editor) return false;
+		const doc = this.supports(editor.document.languageId) ? await this.get(editor.document) : undefined;
+		if (!doc) return false;
+		const { document } = editor;
+		let found = false;
+		const after = editor.selections.map((selection) => {
+			const range = doc.textObject(kind, inner, document.offsetAt(selection.active));
+			if (!range) return selection;
+			found = true;
+			return new vscode.Selection(document.positionAt(range.start), document.positionAt(range.end));
+		});
+		if (!found) {
+			vscode.window.setStatusBarMessage(`No ${kind} at the cursor`, 3000);
+			return false;
+		}
+		editor.selections = after;
+		return true;
+	}
+
+	/** Use the user's text-object queries (`syntax.textObjects` in config.ts). Returns problems to report. */
+	async setTextObjectOverrides(overrides: Readonly<Record<string, TextObjectOverride>>): Promise<string[]> {
+		const problems = await this.engine.setTextObjectOverrides(overrides);
+		return problems.map((p) => `syntax.textObjects.${p.languageId}: ${p.message}`);
 	}
 
 	async inspect(): Promise<void> {

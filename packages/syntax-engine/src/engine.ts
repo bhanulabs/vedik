@@ -1,7 +1,14 @@
 import { Language, Parser } from 'web-tree-sitter';
 import { SyntaxDocument } from './document.js';
 import { LANGUAGES, RUNTIME_WASM } from './languages.js';
+import { TextObjectQuery } from './textobjects.js';
 import type { WasmResolver } from './types.js';
+
+/** A user's text-object query for one language: added to Vanta's, or replacing it. */
+export interface TextObjectOverride {
+	readonly query: string;
+	readonly replace?: boolean;
+}
 
 let runtimeReady: Promise<void> | undefined;
 
@@ -11,6 +18,9 @@ let runtimeReady: Promise<void> | undefined;
  */
 export class SyntaxEngine {
 	readonly #parsers = new Map<string, Promise<Parser>>();
+	readonly #languages = new Map<string, Language>();
+	readonly #textObjects = new Map<string, TextObjectQuery>();
+	#overrides: Readonly<Record<string, TextObjectOverride>> = {};
 
 	private constructor(private readonly resolveWasm: WasmResolver) {}
 
@@ -36,7 +46,60 @@ export class SyntaxEngine {
 			throw new Error(`No tree-sitter grammar for language "${languageId}"`);
 		}
 		const parser = await this.#parserFor(languageId);
-		return new SyntaxDocument(languageId, parser, adapter, text);
+		return new SyntaxDocument(languageId, parser, adapter, text, () => this.textObjects(languageId));
+	}
+
+	/**
+	 * Use the user's text-object queries (language id → query). Each is compiled now; one that
+	 * doesn't compile is reported and that language keeps Vanta's query.
+	 */
+	async setTextObjectOverrides(overrides: Readonly<Record<string, TextObjectOverride>>): Promise<{ languageId: string; message: string }[]> {
+		this.#overrides = overrides;
+		for (const q of this.#textObjects.values()) q.dispose();
+		this.#textObjects.clear();
+		const problems: { languageId: string; message: string }[] = [];
+		for (const languageId of Object.keys(overrides)) {
+			if (!this.supports(languageId)) {
+				problems.push({ languageId, message: `no Tree-sitter grammar for "${languageId}" (supported: ${this.languageIds.join(', ')})` });
+				continue;
+			}
+			await this.#parserFor(languageId);
+			try {
+				this.#compile(languageId, true);
+			} catch (error) {
+				problems.push({ languageId, message: (error as Error).message });
+			}
+		}
+		return problems;
+	}
+
+	/** The text-object query for a language (compiled on first use), undefined before its grammar loads. */
+	textObjects(languageId: string): TextObjectQuery | undefined {
+		const cached = this.#textObjects.get(languageId);
+		if (cached) return cached;
+		if (!this.#languages.has(languageId)) return undefined;
+		try {
+			return this.#compile(languageId, true);
+		} catch {
+			return this.#compile(languageId, false);
+		}
+	}
+
+	/** The query source a language uses: Vanta's, plus or instead of the user's. */
+	textObjectSource(languageId: string, withOverride = true): string | undefined {
+		const adapter = LANGUAGES[languageId];
+		if (!adapter) return undefined;
+		const override = withOverride ? this.#overrides[languageId] : undefined;
+		if (!override) return adapter.textObjects;
+		return override.replace ? override.query : `${adapter.textObjects}\n; ---- user query (config.ts)\n${override.query}`;
+	}
+
+	#compile(languageId: string, withOverride: boolean): TextObjectQuery {
+		const language = this.#languages.get(languageId)!;
+		const query = new TextObjectQuery(language, this.textObjectSource(languageId, withOverride)!);
+		this.#textObjects.get(languageId)?.dispose();
+		this.#textObjects.set(languageId, query);
+		return query;
 	}
 
 	#parserFor(languageId: string): Promise<Parser> {
@@ -44,6 +107,7 @@ export class SyntaxEngine {
 		if (!parser) {
 			const grammar = LANGUAGES[languageId]!.grammar;
 			parser = Language.load(this.resolveWasm(grammar)).then((language) => {
+				this.#languages.set(languageId, language);
 				const p = new Parser();
 				p.setLanguage(language);
 				return p;
