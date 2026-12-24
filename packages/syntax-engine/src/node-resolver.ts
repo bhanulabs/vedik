@@ -1,12 +1,12 @@
 // Resolver for unbundled Node use (tests, indexer process). Bundled hosts copy the WASM files
-// and pass their own resolver instead; see extensions/vanta-core/build.mjs.
+// and pass their own resolver instead; see extensions/vedik-core/build.mjs.
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { WasmResolver } from './types.js';
 
 export function nodeWasmResolver(): WasmResolver {
 	const require = createRequire(import.meta.url);
-	const packageRoot = dirname(require.resolve('@vanta/syntax-engine/package.json'));
+	const packageRoot = dirname(require.resolve('@vedik/syntax-engine/package.json'));
 	return (fileName) => {
 		switch (fileName) {
 			case 'web-tree-sitter.wasm':

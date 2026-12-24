@@ -11,6 +11,6 @@ allowBuilds:
   tree-sitter-python: false
   tree-sitter-typescript: false
 
-# Vanta packages avoid native modules so tests run under Windows application-control policies.
+# Vedik packages avoid native modules so tests run under Windows application-control policies.
 overrides:
   rollup: npm:@rollup/wasm-node@^4

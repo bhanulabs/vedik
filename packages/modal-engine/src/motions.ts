@@ -22,7 +22,7 @@ export interface Range {
 /** A structural kind: `function`, `class`, `block`… any kind the language's text-object query has. */
 export type StructuralKind = string;
 
-/** Supplies syntax-aware ranges (Tree-sitter in Vanta). */
+/** Supplies syntax-aware ranges (Tree-sitter in Vedik). */
 export interface StructuralProvider {
 	textObject(kind: StructuralKind, inner: boolean, text: string, offset: number): Range | undefined;
 	jump(kind: StructuralKind, direction: 1 | -1, text: string, offset: number): number | undefined;

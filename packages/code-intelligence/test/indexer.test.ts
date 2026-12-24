@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { nodeWasmResolver } from '@vanta/syntax-engine/node';
+import { nodeWasmResolver } from '@vedik/syntax-engine/node';
 import { Indexer } from '../src/index.js';
 
 let dir: string;
@@ -23,7 +23,7 @@ async function indexer(): Promise<Indexer> {
 }
 
 beforeEach(() => {
-	dir = mkdtempSync(join(tmpdir(), 'vanta-index-'));
+	dir = mkdtempSync(join(tmpdir(), 'vedik-index-'));
 	root = join(dir, 'app');
 	mkdirSync(root);
 	write('pubspec.yaml', 'name: shop\n');

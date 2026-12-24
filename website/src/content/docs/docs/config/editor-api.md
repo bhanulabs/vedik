@@ -14,7 +14,7 @@ every method except `log` returns a `Promise`.
 
 | Method | Description |
 |---|---|
-| `execute<T>(id, ...args): Promise<T>` | Run any command: Vanta, workbench or extension. Rejects if it fails or doesn't exist |
+| `execute<T>(id, ...args): Promise<T>` | Run any command: Vedik, workbench or extension. Rejects if it fails or doesn't exist |
 
 ## `editor.ui`
 
@@ -37,7 +37,7 @@ every method except `log` returns a `Promise`.
 
 | Method | Description |
 |---|---|
-| `run(command, { name?, cwd? })` | Send a command to a terminal named `name` (default `Vanta`), creating it if needed |
+| `run(command, { name?, cwd? })` | Send a command to a terminal named `name` (default `Vedik`), creating it if needed |
 
 ## `editor.syntax`
 
@@ -72,7 +72,7 @@ keymaps: {
 ### The syntax tree
 
 For logic of your own, read the [Tree-sitter](https://tree-sitter.github.io/) tree of the active
-file. Run **Vanta: Inspect Syntax Tree** (leader <kbd>e</kbd> <kbd>i</kbd>) to see node types and
+file. Run **Vedik: Inspect Syntax Tree** (leader <kbd>e</kbd> <kbd>i</kbd>) to see node types and
 fields at the cursor.
 
 | Method | Description |
@@ -136,13 +136,13 @@ Together they let you write your own motions:
 
 ## `editor.log(message)`
 
-Write a line to the **Vanta Config** output channel (leader <kbd>v</kbd> <kbd>l</kbd>). It doesn't
+Write a line to the **Vedik Config** output channel (leader <kbd>v</kbd> <kbd>l</kbd>). It doesn't
 return a promise.
 
 ## Node.js
 
 Config code runs in a Node.js process, so `node:fs`, `node:child_process`, `fetch` and npm
-packages (installed in `~/.vanta`) all work directly.
+packages (installed in `~/.vedik`) all work directly.
 
 ## Coming next
 

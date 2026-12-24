@@ -10,11 +10,11 @@ index 40b35aea..0bf4c09d 100644
 -AppPublisherURL=https://code.visualstudio.com/
 -AppSupportURL=https://code.visualstudio.com/
 -AppUpdatesURL=https://code.visualstudio.com/
-+AppPublisher=Vanta contributors
-+AppCopyright=Copyright (C) 2026 Vanta contributors. Portions Copyright (C) Microsoft Corporation (MIT)
-+AppPublisherURL=https://github.com/vanta-editor/vanta
-+AppSupportURL=https://github.com/vanta-editor/vanta/issues
-+AppUpdatesURL=https://github.com/vanta-editor/vanta/releases
++AppPublisher=Vedik contributors
++AppCopyright=Copyright (C) 2026 Vedik contributors. Portions Copyright (C) Microsoft Corporation (MIT)
++AppPublisherURL=https://github.com/bhanulabs/vedik
++AppSupportURL=https://github.com/bhanulabs/vedik/issues
++AppUpdatesURL=https://github.com/bhanulabs/vedik/releases
  DefaultGroupName={#NameLong}
  AllowNoIcons=yes
  OutputDir={#OutputDir}
@@ -37,7 +37,7 @@ index 3a3c7fa6..9af2a8f2 100644
  OpenWithCodeContextMenu=Mit %1 öffnen
 -UpdatingVisualStudioCode=Visual Studio Code wird aktualisiert...
 \ No newline at end of file
-+UpdatingVisualStudioCode=Vanta wird aktualisiert...
++UpdatingVisualStudioCode=Vedik wird aktualisiert...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.en.isl b/build/win32/i18n/messages.en.isl
 index e87e4dde..46221459 100644
@@ -48,7 +48,7 @@ index e87e4dde..46221459 100644
  SourceFile=%1 Source File
  OpenWithCodeContextMenu=Open w&ith %1
 -UpdatingVisualStudioCode=Updating Visual Studio Code...
-+UpdatingVisualStudioCode=Updating Vanta...
++UpdatingVisualStudioCode=Updating Vedik...
  CopilotCliPageCaption=GitHub Copilot CLI
  CopilotCliPageDescription=Use GitHub Copilot from any terminal with the copilot command.
  CopilotCliPrompt=GitHub Copilot CLI isn't installed on this computer. How would you like to set up the copilot command?
@@ -62,7 +62,7 @@ index 7f6f1bd0..36b76d51 100644
  OpenWithCodeContextMenu=Abrir &con %1
 -UpdatingVisualStudioCode=Actualizando Visual Studio Code...
 \ No newline at end of file
-+UpdatingVisualStudioCode=Actualizando Vanta...
++UpdatingVisualStudioCode=Actualizando Vedik...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.fr.isl b/build/win32/i18n/messages.fr.isl
 index 65ad8f19..fa2a1014 100644
@@ -74,7 +74,7 @@ index 65ad8f19..fa2a1014 100644
  OpenWithCodeContextMenu=Ouvrir avec %1
 -UpdatingVisualStudioCode=Mise à jour de Visual Studio Code...
 \ No newline at end of file
-+UpdatingVisualStudioCode=Mise à jour de Vanta...
++UpdatingVisualStudioCode=Mise à jour de Vedik...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.hu.isl b/build/win32/i18n/messages.hu.isl
 index 87487f60..ac87a17a 100644
@@ -86,7 +86,7 @@ index 87487f60..ac87a17a 100644
  OpenWithCodeContextMenu=Megnyitás a következővel: %1
 -UpdatingVisualStudioCode=A Visual Studio Code frissítése...
 \ No newline at end of file
-+UpdatingVisualStudioCode=A Vanta frissítése...
++UpdatingVisualStudioCode=A Vedik frissítése...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.it.isl b/build/win32/i18n/messages.it.isl
 index ac64aae7..f3f05d5d 100644
@@ -98,7 +98,7 @@ index ac64aae7..f3f05d5d 100644
  OpenWithCodeContextMenu=Apri con %1
 -UpdatingVisualStudioCode=Aggiornamento di Visual Studio Code...
 \ No newline at end of file
-+UpdatingVisualStudioCode=Aggiornamento di Vanta...
++UpdatingVisualStudioCode=Aggiornamento di Vedik...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.ja.isl b/build/win32/i18n/messages.ja.isl
 index 76e634fd..f35708fd 100644
@@ -110,7 +110,7 @@ index 76e634fd..f35708fd 100644
  OpenWithCodeContextMenu=%1 で開く
 -UpdatingVisualStudioCode=Visual Studio Code を更新しています...
 \ No newline at end of file
-+UpdatingVisualStudioCode=Vanta を更新しています...
++UpdatingVisualStudioCode=Vedik を更新しています...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.ko.isl b/build/win32/i18n/messages.ko.isl
 index 40abfafa..1f560ce1 100644
@@ -122,7 +122,7 @@ index 40abfafa..1f560ce1 100644
  OpenWithCodeContextMenu=%1(으)로 열기
 -UpdatingVisualStudioCode=Visual Studio Code 업데이트 중...
 \ No newline at end of file
-+UpdatingVisualStudioCode=Vanta 업데이트 중...
++UpdatingVisualStudioCode=Vedik 업데이트 중...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.pt-br.isl b/build/win32/i18n/messages.pt-br.isl
 index 08c77290..0330dc91 100644
@@ -134,7 +134,7 @@ index 08c77290..0330dc91 100644
  OpenWithCodeContextMenu=Abrir com %1
 -UpdatingVisualStudioCode=Atualizando o Visual Studio Code...
 \ No newline at end of file
-+UpdatingVisualStudioCode=Atualizando o Vanta...
++UpdatingVisualStudioCode=Atualizando o Vedik...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.ru.isl b/build/win32/i18n/messages.ru.isl
 index d4f427a1..8d703369 100644
@@ -146,7 +146,7 @@ index d4f427a1..8d703369 100644
  OpenWithCodeContextMenu=Открыть с помощью %1
 -UpdatingVisualStudioCode=Обновление Visual Studio Code...
 \ No newline at end of file
-+UpdatingVisualStudioCode=Обновление Vanta...
++UpdatingVisualStudioCode=Обновление Vedik...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.tr.isl b/build/win32/i18n/messages.tr.isl
 index 7cc65864..7f56e4e7 100644
@@ -158,7 +158,7 @@ index 7cc65864..7f56e4e7 100644
  OpenWithCodeContextMenu=%1 İle Aç
 -UpdatingVisualStudioCode=Visual Studio Code güncelleniyor...
 \ No newline at end of file
-+UpdatingVisualStudioCode=Vanta güncelleniyor...
++UpdatingVisualStudioCode=Vedik güncelleniyor...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.zh-cn.isl b/build/win32/i18n/messages.zh-cn.isl
 index 79e9cdbb..1dae726a 100644
@@ -170,7 +170,7 @@ index 79e9cdbb..1dae726a 100644
  OpenWithCodeContextMenu=通过 %1 打开
 -UpdatingVisualStudioCode=正在更新 Visual Studio Code...
 \ No newline at end of file
-+UpdatingVisualStudioCode=正在更新 Vanta...
++UpdatingVisualStudioCode=正在更新 Vedik...
 \ No newline at end of file
 diff --git a/build/win32/i18n/messages.zh-tw.isl b/build/win32/i18n/messages.zh-tw.isl
 index d7a95a94..0886a5ae 100644
@@ -182,5 +182,5 @@ index d7a95a94..0886a5ae 100644
  OpenWithCodeContextMenu=以 %1 開啟
 -UpdatingVisualStudioCode=正在更新 Visual Studio Code...
 \ No newline at end of file
-+UpdatingVisualStudioCode=正在更新 Vanta...
++UpdatingVisualStudioCode=正在更新 Vedik...
 \ No newline at end of file

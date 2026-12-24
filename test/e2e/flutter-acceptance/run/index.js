@@ -1,17 +1,17 @@
-// Phase 2 (M2 acceptance): run, hot reload, debug and test the new app in Vanta, with the same
-// commands a VS Code user runs (bound to Vanta's SPC m keys). Every DAP message from Dart's debug
-// adapters is appended to VANTA_ACCEPTANCE_DAP_LOG for diagnosis.
+// Phase 2 (M2 acceptance): run, hot reload, debug and test the new app in Vedik, with the same
+// commands a VS Code user runs (bound to Vedik's SPC m keys). Every DAP message from Dart's debug
+// adapters is appended to VEDIK_ACCEPTANCE_DAP_LOG for diagnosis.
 const { vscode, fs, path, sleep, until, reporter } = require('../common.js');
 
 exports.run = async function () {
 	const r = reporter('run');
-	const device = process.env.VANTA_ACCEPTANCE_DEVICE;
+	const device = process.env.VEDIK_ACCEPTANCE_DEVICE;
 	const dap = [];
 	vscode.debug.registerDebugAdapterTrackerFactory('*', {
 		createDebugAdapterTracker: (session) => ({
 			onDidSendMessage: (m) => {
 				dap.push(m);
-				fs.appendFileSync(process.env.VANTA_ACCEPTANCE_DAP_LOG, JSON.stringify({ session: session.name, m }).slice(0, 2000) + '\n');
+				fs.appendFileSync(process.env.VEDIK_ACCEPTANCE_DAP_LOG, JSON.stringify({ session: session.name, m }).slice(0, 2000) + '\n');
 			},
 		}),
 	});
@@ -19,10 +19,10 @@ exports.run = async function () {
 	const events = (name) => dap.filter((m) => m.type === 'event' && m.event === name);
 
 	try {
-		const api = await vscode.extensions.getExtension('vanta.vanta-core').activate();
+		const api = await vscode.extensions.getExtension('vedik.vedik-core').activate();
 		const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
 		const project = await until('Flutter preset detects the project', () => api.flutter.projects[0], 30000);
-		r.check('Vanta Flutter preset detects the project', !!project, project.name);
+		r.check('Vedik Flutter preset detects the project', !!project, project.name);
 		await vscode.extensions.getExtension('Dart-Code.dart-code').activate();
 		await until('Dart-Code Flutter commands', async () => (await vscode.commands.getCommands(false)).includes('flutter.hotReload'), 120000);
 
@@ -33,7 +33,7 @@ exports.run = async function () {
 
 		// ---- Run (SPC m s)
 		const started = Date.now();
-		void vscode.commands.executeCommand('vanta.flutter.run').then(undefined, (e) => r.check('vanta.flutter.run', false, String(e)));
+		void vscode.commands.executeCommand('vedik.flutter.run').then(undefined, (e) => r.check('vedik.flutter.run', false, String(e)));
 		// First launch of a project: Dart-Code asks for the device once, with the current device
 		// (the desktop, the app's only platform) highlighted, exactly as in VS Code. Press Enter.
 		await sleep(4000);
@@ -50,7 +50,7 @@ exports.run = async function () {
 		const oldTitle = "'Flutter Demo Home Page'";
 		const at = text.indexOf(oldTitle);
 		const edit = new vscode.WorkspaceEdit();
-		edit.replace(mainUri, new vscode.Range(doc.positionAt(at), doc.positionAt(at + oldTitle.length)), "'Vanta Acceptance'");
+		edit.replace(mainUri, new vscode.Range(doc.positionAt(at), doc.positionAt(at + oldTitle.length)), "'Vedik Acceptance'");
 		await vscode.workspace.applyEdit(edit);
 		await doc.save();
 		const build = text.indexOf('Widget build(BuildContext context)', text.indexOf('class _MyHomePageState'));
@@ -74,7 +74,7 @@ exports.run = async function () {
 		const vars = await session.customRequest('variables', { variablesReference: scopes.scopes[0].variablesReference });
 		r.check('Variables: locals of the frame', vars.variables.some((v) => v.name === 'context'), vars.variables.map((v) => v.name));
 		const evaluated = await session.customRequest('evaluate', { expression: 'widget.title', frameId: frame.id, context: 'watch' });
-		r.check('Evaluate widget.title: the hot-reloaded value', /Vanta Acceptance/.test(evaluated.result), evaluated.result);
+		r.check('Evaluate widget.title: the hot-reloaded value', /Vedik Acceptance/.test(evaluated.result), evaluated.result);
 		vscode.debug.removeBreakpoints([bp]);
 		await vscode.commands.executeCommand('workbench.action.debug.continue');
 		await until('continued', () => dap.some((m) => m.type === 'response' && m.command === 'continue' && m.success), 20000);

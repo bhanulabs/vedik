@@ -40,7 +40,7 @@ Two sources run at the same time:
    classifies it. Unsaved editors are searched instead of their files on disk. Comments and
    strings never match. On a 15,000-file TypeScript tree, a name used in 700 files takes about
    1 second.
-2. **The language server.** Vanta asks it for references at the cursor (Dart analysis server,
+2. **The language server.** Vedik asks it for references at the cursor (Dart analysis server,
    TypeScript, Pylance… whichever extension provides them) and waits up to 5 seconds.
 
 When the language server answers, its references are the usages, and other occurrences of the
@@ -78,7 +78,7 @@ Clicking a node opens the call. Hovering it lists every call site.
 
 ## Type hierarchy
 
-Put the cursor in a class, interface, mixin or enum, or on its name, and run **Vanta: Type
+Put the cursor in a class, interface, mixin or enum, or on its name, and run **Vedik: Type
 Hierarchy** (<kbd>SPC</kbd> <kbd>s</kbd> <kbd>t</kbd>, or right-click → **Type Hierarchy**).
 You get its supertypes and its subtypes, each with how it is related: `extends`, `implements`,
 `with` (Dart mixins) or `on` (Dart mixin constraints). This is useful for an abstract repository with
@@ -105,7 +105,7 @@ Matching stays within the language family: a Dart `Shape` never matches a TypeSc
 several declarations share a name, the node says how many others there are ("or 2 others named
 load"), because calls to any of them are listed.
 
-The VS Code extension API uses one hierarchy provider per file, with no fallback. That's why Vanta
+The VS Code extension API uses one hierarchy provider per file, with no fallback. That's why Vedik
 runs its own commands rather than registering the index as a provider, which could hide the
 language server's results.
 

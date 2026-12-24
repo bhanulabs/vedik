@@ -11,7 +11,7 @@ TypeScript and JavaScript work out of the box with Code-OSS's built-in language 
 (tsserver): completions, diagnostics, go to definition, rename, refactors and organize imports.
 Debugging Node.js uses the built-in JavaScript debugger.
 
-## Vanta extras
+## Vedik extras
 
 | Feature | Status |
 |---|---|

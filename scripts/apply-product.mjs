@@ -1,4 +1,4 @@
-// Merges product/product.json (Vanta branding + Open VSX gallery) into code-oss/product.json.
+// Merges product/product.json (Vedik branding + Open VSX gallery) into code-oss/product.json.
 // Top-level keys from the overlay replace upstream keys; everything else is kept from upstream.
 // Idempotent: run after every upstream update. Usage: node scripts/apply-product.mjs [--check]
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -22,5 +22,5 @@ if (process.argv.includes('--check')) {
 	console.log('product.json is up to date.');
 } else {
 	writeFileSync(targetPath, out);
-	console.log(`Applied ${Object.keys(overlay).length} Vanta product keys to code-oss/product.json`);
+	console.log(`Applied ${Object.keys(overlay).length} Vedik product keys to code-oss/product.json`);
 }

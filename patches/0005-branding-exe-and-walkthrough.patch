@@ -8,9 +8,9 @@ index 3a55d04b..73c53096 100644
  	productAppName: product.nameLong,
 -	companyName: 'Microsoft Corporation',
 -	copyright: 'Copyright (C) 2026 Microsoft. All rights reserved',
-+	// Vanta fork patch: Vanta's name in the executable's version info; Code-OSS stays credited (MIT).
-+	companyName: 'Vanta contributors',
-+	copyright: 'Copyright (C) 2026 Vanta contributors. Portions Copyright (C) Microsoft Corporation (MIT)',
++	// Vedik fork patch: Vedik's name in the executable's version info; Code-OSS stays credited (MIT).
++	companyName: 'Vedik contributors',
++	copyright: 'Copyright (C) 2026 Vedik contributors. Portions Copyright (C) Microsoft Corporation (MIT)',
  	darwinExecutable: product.nameShort,
  	darwinIcon: 'resources/darwin/code.icns',
  	darwinBundleIdentifier: product.darwinBundleIdentifier,
@@ -23,7 +23,7 @@ index 41bf6efa..26877d4f 100644
  		when: `${when} && !chatSetupHidden && !chatSetupDisabledInWorkspace`,
  		media: {
 -			type: 'svg', altText: 'VS Code Copilot multi file edits', path: 'multi-file-edits.svg'
-+			type: 'svg', altText: 'Vanta Copilot multi file edits', path: 'multi-file-edits.svg'
++			type: 'svg', altText: 'Vedik Copilot multi file edits', path: 'multi-file-edits.svg'
  		},
  	};
  }
@@ -32,13 +32,13 @@ index 41bf6efa..26877d4f 100644
  	{
  		id: 'Setup',
 -		title: localize('gettingStarted.setup.title', "Get started with VS Code"),
-+		title: localize('gettingStarted.setup.title', "Get started with Vanta"),
++		title: localize('gettingStarted.setup.title', "Get started with Vedik"),
  		description: localize('gettingStarted.setup.description', "Customize your editor, learn the basics, and start coding"),
  		isFeatured: true,
  		icon: setupIcon,
  		when: '!isWeb',
 -		walkthroughPageTitle: localize('gettingStarted.setup.walkthroughPageTitle', 'Setup VS Code'),
-+		walkthroughPageTitle: localize('gettingStarted.setup.walkthroughPageTitle', 'Setup Vanta'),
++		walkthroughPageTitle: localize('gettingStarted.setup.walkthroughPageTitle', 'Setup Vedik'),
  		next: 'Beginner',
  		content: {
  			type: 'steps',
@@ -48,8 +48,8 @@ index 41bf6efa..26877d4f 100644
  					title: localize('gettingStarted.videoTutorial.title', "Watch video tutorials"),
 -					description: localize('gettingStarted.videoTutorial.description.interpolated', "Watch the first in a series of short & practical video tutorials for VS Code's key features.\n{0}", Button(localize('watch', "Watch Tutorial"), 'https://aka.ms/vscode-getting-started-video')),
 -					media: { type: 'svg', altText: 'VS Code Settings', path: 'learn.svg' },
-+					description: localize('gettingStarted.videoTutorial.description.interpolated', "Vanta is built on the open-source core of VS Code. Watch the first in a series of short & practical VS Code video tutorials: most of it applies to Vanta.\n{0}", Button(localize('watch', "Watch Tutorial"), 'https://aka.ms/vscode-getting-started-video')),
-+					media: { type: 'svg', altText: 'Vanta Settings', path: 'learn.svg' },
++					description: localize('gettingStarted.videoTutorial.description.interpolated', "Vedik is built on the open-source core of VS Code. Watch the first in a series of short & practical VS Code video tutorials: most of it applies to Vedik.\n{0}", Button(localize('watch', "Watch Tutorial"), 'https://aka.ms/vscode-getting-started-video')),
++					media: { type: 'svg', altText: 'Vedik Settings', path: 'learn.svg' },
  				}
  			]
  		}
@@ -58,14 +58,14 @@ index 41bf6efa..26877d4f 100644
  	{
  		id: 'SetupWeb',
 -		title: localize('gettingStarted.setupWeb.title', "Get Started with VS Code for the Web"),
-+		title: localize('gettingStarted.setupWeb.title', "Get Started with Vanta for the Web"),
++		title: localize('gettingStarted.setupWeb.title', "Get Started with Vedik for the Web"),
  		description: localize('gettingStarted.setupWeb.description', "Customize your editor, learn the basics, and start coding"),
  		isFeatured: true,
  		icon: setupIcon,
  		when: 'isWeb',
  		next: 'Beginner',
 -		walkthroughPageTitle: localize('gettingStarted.setupWeb.walkthroughPageTitle', 'Setup VS Code Web'),
-+		walkthroughPageTitle: localize('gettingStarted.setupWeb.walkthroughPageTitle', 'Setup Vanta Web'),
++		walkthroughPageTitle: localize('gettingStarted.setupWeb.walkthroughPageTitle', 'Setup Vedik Web'),
  		content: {
  			type: 'steps',
  			steps: [
@@ -74,11 +74,11 @@ index 41bf6efa..26877d4f 100644
  					id: 'extensionsWebWeb',
  					title: localize('gettingStarted.extensions.title', "Code with extensions"),
 -					description: localize('gettingStarted.extensionsWeb.description.interpolated', "Extensions are VS Code's power-ups. A growing number are becoming available in the web.\n{0}", Button(localize('browsePopularWeb', "Browse Popular Web Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
-+					description: localize('gettingStarted.extensionsWeb.description.interpolated', "Extensions are Vanta's power-ups. A growing number are becoming available in the web.\n{0}", Button(localize('browsePopularWeb', "Browse Popular Web Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
++					description: localize('gettingStarted.extensionsWeb.description.interpolated', "Extensions are Vedik's power-ups. A growing number are becoming available in the web.\n{0}", Button(localize('browsePopularWeb', "Browse Popular Web Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
  					when: 'workspacePlatform == \'webworker\'',
  					media: {
 -						type: 'svg', altText: 'VS Code extension marketplace with featured language extensions', path: 'extensions-web.svg'
-+						type: 'svg', altText: 'Vanta extension marketplace with featured language extensions', path: 'extensions-web.svg'
++						type: 'svg', altText: 'Vedik extension marketplace with featured language extensions', path: 'extensions-web.svg'
  					},
  				},
  				{
@@ -87,14 +87,14 @@ index 41bf6efa..26877d4f 100644
  					id: 'commandPaletteTaskWeb',
  					title: localize('gettingStarted.commandPalette.title', "Unlock productivity with the Command Palette "),
 -					description: localize('gettingStarted.commandPalette.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in VS Code.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
-+					description: localize('gettingStarted.commandPalette.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in Vanta.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
++					description: localize('gettingStarted.commandPalette.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in Vedik.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
  					media: { type: 'svg', altText: 'Command Palette overlay for searching and executing commands.', path: 'commandPalette.svg' },
  				},
  				{
  					id: 'pickAFolderTask-WebWeb',
  					title: localize('gettingStarted.setup.OpenFolder.title', "Open up your code"),
 -					description: localize('gettingStarted.setup.OpenFolderWeb.description.interpolated', "You're all set to start coding. You can open a local project or a remote repository to get your files into VS Code.\n{0}\n{1}", Button(localize('openFolder', "Open Folder"), 'command:workbench.action.addRootFolder'), Button(localize('openRepository', "Open Repository"), 'command:remoteHub.openRepository')),
-+					description: localize('gettingStarted.setup.OpenFolderWeb.description.interpolated', "You're all set to start coding. You can open a local project or a remote repository to get your files into Vanta.\n{0}\n{1}", Button(localize('openFolder', "Open Folder"), 'command:workbench.action.addRootFolder'), Button(localize('openRepository', "Open Repository"), 'command:remoteHub.openRepository')),
++					description: localize('gettingStarted.setup.OpenFolderWeb.description.interpolated', "You're all set to start coding. You can open a local project or a remote repository to get your files into Vedik.\n{0}\n{1}", Button(localize('openFolder', "Open Folder"), 'command:workbench.action.addRootFolder'), Button(localize('openRepository', "Open Repository"), 'command:remoteHub.openRepository')),
  					when: 'workspaceFolderCount == 0',
  					media: {
  						type: 'svg', altText: 'Explorer view showing buttons for opening folder and cloning repository.', path: 'openFolder.svg'
@@ -103,13 +103,13 @@ index 41bf6efa..26877d4f 100644
  		id: 'SetupAccessibility',
  		title: localize('gettingStarted.setupAccessibility.title', "Get Started with Accessibility Features"),
 -		description: localize('gettingStarted.setupAccessibility.description', "Learn the tools and shortcuts that make VS Code accessible. Note that some actions are not actionable from within the context of the walkthrough."),
-+		description: localize('gettingStarted.setupAccessibility.description', "Learn the tools and shortcuts that make Vanta accessible. Note that some actions are not actionable from within the context of the walkthrough."),
++		description: localize('gettingStarted.setupAccessibility.description', "Learn the tools and shortcuts that make Vedik accessible. Note that some actions are not actionable from within the context of the walkthrough."),
  		isFeatured: true,
  		icon: setupIcon,
  		when: CONTEXT_ACCESSIBILITY_MODE_ENABLED.key,
  		next: 'Setup',
 -		walkthroughPageTitle: localize('gettingStarted.setupAccessibility.walkthroughPageTitle', 'Setup VS Code Accessibility'),
-+		walkthroughPageTitle: localize('gettingStarted.setupAccessibility.walkthroughPageTitle', 'Setup Vanta Accessibility'),
++		walkthroughPageTitle: localize('gettingStarted.setupAccessibility.walkthroughPageTitle', 'Setup Vedik Accessibility'),
  		content: {
  			type: 'steps',
  			steps: [
@@ -118,7 +118,7 @@ index 41bf6efa..26877d4f 100644
  					id: 'commandPaletteTaskAccessibility',
  					title: localize('gettingStarted.commandPaletteAccessibility.title', "Unlock productivity with the Command Palette "),
 -					description: localize('gettingStarted.commandPaletteAccessibility.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in VS Code.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
-+					description: localize('gettingStarted.commandPaletteAccessibility.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in Vanta.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
++					description: localize('gettingStarted.commandPaletteAccessibility.description.interpolated', "Run commands without reaching for your mouse to accomplish any task in Vedik.\n{0}", Button(localize('commandPalette', "Open Command Palette"), 'command:workbench.action.showCommands')),
  					media: { type: 'markdown', path: 'empty' },
  				},
  				{
@@ -127,23 +127,23 @@ index 41bf6efa..26877d4f 100644
  					id: 'settingsAndSync',
  					title: localize('gettingStarted.settings.title', "Tune your settings"),
 -					description: localize('gettingStarted.settingsAndSync.description.interpolated', "Customize every aspect of VS Code and [sync](command:workbench.userDataSync.actions.turnOn) customizations across devices.\n{0}", Button(localize('tweakSettings', "Open Settings"), 'command:toSide:workbench.action.openSettings')),
-+					description: localize('gettingStarted.settingsAndSync.description.interpolated', "Customize every aspect of Vanta and [sync](command:workbench.userDataSync.actions.turnOn) customizations across devices.\n{0}", Button(localize('tweakSettings', "Open Settings"), 'command:toSide:workbench.action.openSettings')),
++					description: localize('gettingStarted.settingsAndSync.description.interpolated', "Customize every aspect of Vedik and [sync](command:workbench.userDataSync.actions.turnOn) customizations across devices.\n{0}", Button(localize('tweakSettings', "Open Settings"), 'command:toSide:workbench.action.openSettings')),
  					when: 'workspacePlatform != \'webworker\' && syncStatus != uninitialized',
  					completionEvents: ['onEvent:sync-enabled'],
  					media: {
 -						type: 'svg', altText: 'VS Code Settings', path: 'settings.svg'
-+						type: 'svg', altText: 'Vanta Settings', path: 'settings.svg'
++						type: 'svg', altText: 'Vedik Settings', path: 'settings.svg'
  					},
  				},
  				{
  					id: 'extensions',
  					title: localize('gettingStarted.extensions.title', "Code with extensions"),
 -					description: localize('gettingStarted.extensions.description.interpolated', "Extensions are VS Code's power-ups. They range from handy productivity hacks, expanding out-of-the-box features, to adding completely new capabilities.\n{0}", Button(localize('browsePopular', "Browse Popular Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
-+					description: localize('gettingStarted.extensions.description.interpolated', "Extensions are Vanta's power-ups. They range from handy productivity hacks, expanding out-of-the-box features, to adding completely new capabilities.\n{0}", Button(localize('browsePopular', "Browse Popular Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
++					description: localize('gettingStarted.extensions.description.interpolated', "Extensions are Vedik's power-ups. They range from handy productivity hacks, expanding out-of-the-box features, to adding completely new capabilities.\n{0}", Button(localize('browsePopular', "Browse Popular Extensions"), 'command:workbench.extensions.action.showPopularExtensions')),
  					when: 'workspacePlatform != \'webworker\'',
  					media: {
 -						type: 'svg', altText: 'VS Code extension marketplace with featured language extensions', path: 'extensions.svg'
-+						type: 'svg', altText: 'Vanta extension marketplace with featured language extensions', path: 'extensions.svg'
++						type: 'svg', altText: 'Vedik extension marketplace with featured language extensions', path: 'extensions.svg'
  					},
  				},
  				{

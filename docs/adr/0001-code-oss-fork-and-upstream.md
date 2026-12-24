@@ -5,7 +5,7 @@
 
 ## Context
 
-Vanta needs a full IDE workbench (editor, terminal, SCM, debugger, extension host) and wants
+Vedik needs a full IDE workbench (editor, terminal, SCM, debugger, extension host) and wants
 VS Code extension compatibility eventually. Rebuilding that is years of work and gives no
 differentiation. Cursor, Windsurf and Antigravity all fork Code-OSS for the same reason. The
 risk is that a fork drifts from upstream and becomes too costly to merge.
@@ -14,7 +14,7 @@ risk is that a fork drifts from upstream and becomes too costly to merge.
 
 - Include `microsoft/vscode` as the `code-oss/` git submodule, pinned to a **release tag**
   (currently 1.151.1).
-- Vanta features live **outside** `code-oss/`: in `packages/` (engines) and `extensions/`
+- Vedik features live **outside** `code-oss/`: in `packages/` (engines) and `extensions/`
   (built-in extensions that host them). We patch `code-oss/src/**` only when no extension point
   exists.
 - Every in-tree change is listed in `docs/fork-patches.md`. Generated changes, such as

@@ -32,12 +32,12 @@ An unknown hook name is a config error, so typos don't fail silently.
 
 ## Guarantees
 
-- **Isolated:** a hook that throws is logged to **Vanta Config** and never affects the editor or
+- **Isolated:** a hook that throws is logged to **Vedik Config** and never affects the editor or
   other hooks.
 - **Time-limited:** each hook handler has **5 seconds**. A slow handler is reported and skipped,
   and its `signal` is aborted.
 - **Ordered:** handlers run in priority order, then in registration order. Your config's hooks
-  share this pipeline with Vanta's own handlers (and plugins' handlers, once
+  share this pipeline with Vedik's own handlers (and plugins' handlers, once
   [plugins](/docs/extensions/native-plugins/) ship).
 - **Not re-entrant:** if a hook triggers itself (say `afterFileSave` saves a file), the nested
   run is skipped instead of looping forever.

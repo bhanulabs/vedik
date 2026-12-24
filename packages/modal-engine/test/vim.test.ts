@@ -330,11 +330,11 @@ describe('keymaps', () => {
 	}
 
 	it('runs keymap commands before built-in keys', () => {
-		const s = session('|a\nb\nc', { keymap: keymap({ 'g d': 'editor.action.revealDefinition', space: 'vanta.leader' }) });
+		const s = session('|a\nb\nc', { keymap: keymap({ 'g d': 'editor.action.revealDefinition', space: 'vedik.leader' }) });
 		s.keys('gd');
 		expect(s.last!.commands).toEqual([{ command: 'editor.action.revealDefinition' }]);
 		s.keys(' ');
-		expect(s.last!.commands).toEqual([{ command: 'vanta.leader' }]);
+		expect(s.last!.commands).toEqual([{ command: 'vedik.leader' }]);
 		s.keys('G');
 		expect(s.view).toBe('a\nb\n|c');
 		s.keys('gg');

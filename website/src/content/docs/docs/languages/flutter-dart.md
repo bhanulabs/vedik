@@ -1,21 +1,21 @@
 ---
 title: Flutter & Dart
-description: First-class Flutter development, on par with VS Code, plus Vanta's extras.
+description: First-class Flutter development, on par with VS Code, plus Vedik's extras.
 sidebar:
   order: 1
 ---
 
-Flutter is a first-class language in Vanta. The goal: **everything you do in VS Code works the
-same way in Vanta**, and Vanta adds keyboard-driven and structural features on top.
+Flutter is a first-class language in Vedik. The goal: **everything you do in VS Code works the
+same way in Vedik**, and Vedik adds keyboard-driven and structural features on top.
 
 ## Setup
 
 <span class="status available">Available</span>
 
 1. Install the [Flutter SDK](https://docs.flutter.dev/get-started/install).
-2. Open your Flutter project. Vanta notices it (a `pubspec.yaml` that depends on the Flutter SDK)
+2. Open your Flutter project. Vedik notices it (a `pubspec.yaml` that depends on the Flutter SDK)
    and offers to install the **Flutter** extension (`Dart-Code.flutter`, which brings **Dart**,
-   `Dart-Code.dart-code`, with it) from Open VSX. You can also run **Vanta: Flutter: Install
+   `Dart-Code.dart-code`, with it) from Open VSX. You can also run **Vedik: Flutter: Install
    Dart-Code Extension**.
 
 From there it's the experience you know from VS Code, provided by the Dart-Code extensions: the
@@ -27,7 +27,7 @@ and hot restart, debugging, DevTools, the widget inspector, `pub` commands and t
 
 <span class="status available">Available · M2</span>
 
-When the workspace contains a Flutter project, Vanta turns on its Flutter preset. Nothing is
+When the workspace contains a Flutter project, Vedik turns on its Flutter preset. Nothing is
 written to your project unless you ask.
 
 **Leader bindings under <kbd>SPC</kbd> <kbd>m</kbd>** (shown in the which-key popup):
@@ -70,16 +70,16 @@ you have one (like <kbd>F5</kbd>), otherwise `lib/main.dart` of the project you'
 selected device. In a workspace with several apps (`example/`, `apps/*`, a monorepo), "the
 project" is always the one containing the active file.
 
-**Run configurations.** **Vanta: Flutter: Create Run Configurations** (<kbd>SPC</kbd> <kbd>m</kbd>
+**Run configurations.** **Vedik: Flutter: Create Run Configurations** (<kbd>SPC</kbd> <kbd>m</kbd>
 <kbd>l</kbd>) writes `.vscode/launch.json` with debug, profile and release configurations for
 every Flutter project in the workspace. An existing `launch.json` is opened, never overwritten.
 
 **Tasks.** *Terminal → Run Task → Flutter* lists `flutter analyze`, `flutter test`,
 `flutter pub get`, `flutter gen-l10n`, and `build_runner build` / `watch` for projects that use
 `build_runner`. Each runs in its project's folder with the SDK Dart-Code uses (`dart.flutterSdkPath`,
-else `flutter` on `PATH`). Reference them in `tasks.json` as `{ "type": "vanta-flutter", "task": "buildRunner" }`.
+else `flutter` on `PATH`). Reference them in `tasks.json` as `{ "type": "vedik-flutter", "task": "buildRunner" }`.
 
-Turn the preset off with the setting `"vanta.flutter.preset": "off"`. Your own `<leader> m …`
+Turn the preset off with the setting `"vedik.flutter.preset": "off"`. Your own `<leader> m …`
 bindings in config always win over the preset's.
 
 ## Riverpod
@@ -94,7 +94,7 @@ The [project index](/docs/intelligence/project-index/) understands Riverpod prov
 - **Uses are indexed.** Every `ref.watch`, `ref.read`, `ref.listen`, `ref.invalidate`,
   `ref.refresh` and `ref.exists` of a provider, including `ref.read(userProvider(3).notifier)`.
 - **CodeLens** above each provider shows how it is used: `1 watch · 2 read`. Click it for the list.
-- **Vanta: Flutter: Find Provider Usages** (<kbd>SPC</kbd> <kbd>m</kbd> <kbd>u</kbd>) lists a
+- **Vedik: Flutter: Find Provider Usages** (<kbd>SPC</kbd> <kbd>m</kbd> <kbd>u</kbd>) lists a
   provider's declarations and uses, previewing each as you move through them. Run it on a provider
   name, or on a `@riverpod` function or class: Dart's own Find References can't get from
   `currentUser` to the uses of `currentUserProvider`, the index can.
@@ -102,7 +102,7 @@ The [project index](/docs/intelligence/project-index/) understands Riverpod prov
 The index is syntactic: it matches names, so two providers with the same name in different
 packages share their uses.
 
-## Vanta extras
+## Vedik extras
 
 | Feature | Status |
 |---|---|
@@ -117,14 +117,14 @@ packages share their uses.
 | Generated files (`*.g.dart`, `*.freezed.dart`) linked to their sources | <span class="status planned">Planned · M3</span> |
 | Riverpod providers indexed: definition (including `@riverpod`) → every `ref.watch`/`ref.read`/`ref.listen` | <span class="status available">Available</span> |
 | `go_router` routes as navigable symbols | <span class="status planned">Planned · M3</span> |
-| Debugging from `vanta.config.ts` configurations | <span class="status planned">Planned · M4</span> |
+| Debugging from `vedik.config.ts` configurations | <span class="status planned">Planned · M4</span> |
 
 ## Customizing the preset
 
 Add or replace bindings in your config. Yours take precedence over the preset's:
 
 ```ts
-import { defineConfig } from 'vanta';
+import { defineConfig } from 'vedik';
 
 export default defineConfig({
 	commands: {
@@ -138,12 +138,12 @@ export default defineConfig({
 			'm t u': 'user.flutter.goldens',         // new key in the +test group
 			'm r': 'flutter.hotRestart',              // swap reload and restart
 			'm R': 'flutter.hotReload',
-			'm w e': 'vanta.flutter.wrapCenter',      // your own widget key
+			'm w e': 'vedik.flutter.wrapCenter',      // your own widget key
 		},
 	},
 });
 ```
 
-Any command works: the preset's `vanta.flutter.*` commands (see the
+Any command works: the preset's `vedik.flutter.*` commands (see the
 [command reference](/docs/reference/commands/)), and every `flutter.*`/`dart.*` command of the
 Flutter extension.

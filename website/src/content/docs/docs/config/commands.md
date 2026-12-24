@@ -7,7 +7,7 @@ sidebar:
 
 <span class="status available">Available</span>
 
-In Vanta, **every action is a command**: keyboard shortcuts, the leader popup, menus, your config
+In Vedik, **every action is a command**: keyboard shortcuts, the leader popup, menus, your config
 and (later) AI agents all run the same commands. Your config can add new ones.
 
 ```ts
@@ -35,30 +35,30 @@ commands: {
 | Field | Required | Notes |
 |---|---|---|
 | id (the key) | yes | Must be **dotted**, e.g. `user.hello`. Use a `user.` prefix for your own commands |
-| `title` | yes | Shown in the leader popup and in **Vanta: List Vanta Commands** |
+| `title` | yes | Shown in the leader popup and in **Vedik: List Vedik Commands** |
 | `description` | no | Longer explanation |
 | `run(editor, ...args)` | yes | Can be `async`. The return value goes back to the caller if it can be serialized |
 
-If an id is already taken (by Vanta or an earlier registration), your command is **skipped** and
-a warning is written to the **Vanta Config** log.
+If an id is already taken (by Vedik or an earlier registration), your command is **skipped** and
+a warning is written to the **Vedik Config** log.
 
 ## Running commands
 
 - Bind them to keys: see [Keymaps](/docs/config/keymaps/).
-- **Vanta: List Vanta Commands** (leader <kbd>v</kbd> <kbd>k</kbd>) lists every Vanta and config
+- **Vedik: List Vedik Commands** (leader <kbd>v</kbd> <kbd>k</kbd>) lists every Vedik and config
   command.
 - They're also registered with the workbench, so `keybindings.json` and other extensions can call
   them by id.
 
 :::note
 Config commands don't show up in the <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> palette yet,
-because the palette only lists commands that extensions declare up front. Use **List Vanta
+because the palette only lists commands that extensions declare up front. Use **List Vedik
 Commands** or the leader popup for now.
 :::
 
 ## Calling other commands
 
-`editor.commands.execute(id, ...args)` runs **any** command: Vanta's, the workbench's
+`editor.commands.execute(id, ...args)` runs **any** command: Vedik's, the workbench's
 (`workbench.action.files.save`) or an extension's (`flutter.hotReload`):
 
 ```ts

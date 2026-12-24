@@ -1,9 +1,9 @@
-import type { Disposable, EditorEvents, EventBus, EventHandler } from '@vanta/editor-api';
+import type { Disposable, EditorEvents, EventBus, EventHandler } from '@vedik/editor-api';
 
 export type EventErrorSink = (eventName: string, error: unknown) => void;
 
 const consoleSink: EventErrorSink = (eventName, error) => {
-	console.error(`[vanta] event handler for "${eventName}" failed:`, error);
+	console.error(`[vedik] event handler for "${eventName}" failed:`, error);
 };
 
 /**

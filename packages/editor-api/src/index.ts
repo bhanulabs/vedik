@@ -1,7 +1,7 @@
 /**
- * @vanta/editor-api: the public, versioned contract of the Vanta programmable environment.
+ * @vedik/editor-api: the public, versioned contract of the Vedik programmable environment.
  *
- * Types only. Implementations live in @vanta/editor-core. This package must never import
+ * Types only. Implementations live in @vedik/editor-core. This package must never import
  * Monaco, workbench code or Node-specific modules.
  */
 

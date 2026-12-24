@@ -9,7 +9,7 @@ import type {
 	HookRegistrationOptions,
 	HookResult,
 	HookSpec,
-} from '@vanta/editor-api';
+} from '@vedik/editor-api';
 
 export const DEFAULT_HOOK_TIMEOUT_MS = 5_000;
 

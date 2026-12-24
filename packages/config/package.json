@@ -1,7 +1,7 @@
 {
-	"name": "@vanta/config",
+	"name": "@vedik/config",
 	"version": "0.0.1",
-	"description": "Authoring types for ~/.vanta/config.ts. Import as `vanta` in your config.",
+	"description": "Authoring types for ~/.vedik/config.ts. Import as `vedik` in your config.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",

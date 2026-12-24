@@ -11,7 +11,7 @@ let hostScript: string;
 const processes: ConfigProcess[] = [];
 
 beforeAll(async () => {
-	dir = mkdtempSync(join(tmpdir(), 'vanta-config-test-'));
+	dir = mkdtempSync(join(tmpdir(), 'vedik-config-test-'));
 	hostScript = join(dir, 'host-main.cjs');
 	await build({
 		entryPoints: [fileURLToPath(new URL('../src/host-main.ts', import.meta.url))],
@@ -63,9 +63,9 @@ async function load(entry: string, onApi?: (method: EditorApiMethod, args: reado
 }
 
 describe('bundleConfig', () => {
-	it('bundles TypeScript with local imports and the virtual `vanta` module, reporting inputs', async () => {
+	it('bundles TypeScript with local imports and the virtual `vedik` module, reporting inputs', async () => {
 		const entry = config(
-			`import { defineConfig } from 'vanta';
+			`import { defineConfig } from 'vedik';
 			 import { greet } from './helpers';
 			 export default defineConfig({ commands: { 'user.hi': { title: greet('x'), run: () => 1 } } });`,
 			{ 'helpers.ts': `export const greet = (n: string): string => 'hi ' + n;` },
@@ -78,7 +78,7 @@ describe('bundleConfig', () => {
 	});
 
 	it('reports syntax errors with file and line', async () => {
-		const entry = config(`import { defineConfig } from 'vanta';\nexport default defineConfig({ leader: 'space', \n  oops oops });\n`);
+		const entry = config(`import { defineConfig } from 'vedik';\nexport default defineConfig({ leader: 'space', \n  oops oops });\n`);
 		const result = await bundleConfig(entry, entry.replace('.ts', '.cjs'));
 		expect(result.ok).toBe(false);
 		if (!result.ok) {
@@ -91,7 +91,7 @@ describe('ConfigProcess', () => {
 	it('loads a config, reports its manifest, and runs commands that call back into the editor', async () => {
 		const calls: [string, readonly unknown[]][] = [];
 		const entry = config(`
-			import { defineConfig } from 'vanta';
+			import { defineConfig } from 'vedik';
 			export default defineConfig({
 				leader: 'space',
 				commands: {
@@ -216,7 +216,7 @@ describe('ConfigProcess', () => {
 
 	it('passes syntax queries and keys through, and validates them', async () => {
 		const entry = config(`
-			import { defineConfig } from 'vanta';
+			import { defineConfig } from 'vedik';
 			export default defineConfig({
 				syntax: {
 					textObjects: { python: '(return_statement) @return.outer', dart: { query: '(block) @block.outer', replace: true } },
@@ -240,7 +240,7 @@ describe('ConfigProcess', () => {
 	});
 
 	it('maps load-time errors back to the line in config.ts', async () => {
-		const entry = config(`import { defineConfig } from 'vanta';\n\nconst x: any = undefined;\nx.boom();\nexport default defineConfig({});\n`);
+		const entry = config(`import { defineConfig } from 'vedik';\n\nconst x: any = undefined;\nx.boom();\nexport default defineConfig({});\n`);
 		const bundled = await bundleConfig(entry, entry.replace('.ts', '.cjs'));
 		const { proc } = start();
 		const error: ConfigError = await proc.load((bundled as { outFile: string }).outFile).catch((e) => e);

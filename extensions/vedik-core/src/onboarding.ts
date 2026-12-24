@@ -1,14 +1,14 @@
 import * as vscode from 'vscode';
 
 /**
- * First-start onboarding: the "Get Started with Vanta" walkthrough (contributed in package.json,
+ * First-start onboarding: the "Get Started with Vedik" walkthrough (contributed in package.json,
  * steps in media/walkthrough/) opens once, on the first start of a profile. Its buttons call the
  * commands here: choose traditional or Vim editing, and install language extensions from Open VSX
  * for what the workspace contains.
  */
 
-export const WALKTHROUGH_ID = 'vanta.vanta-core#vanta.start';
-const SHOWN_KEY = 'vanta.onboarding.shown';
+export const WALKTHROUGH_ID = 'vedik.vedik-core#vedik.start';
+const SHOWN_KEY = 'vedik.onboarding.shown';
 
 export type EditingMode = 'traditional' | 'vim';
 
@@ -55,11 +55,11 @@ export async function setEditingMode(mode: EditingMode | undefined): Promise<voi
 			)
 		)?.mode;
 	if (!chosen) return;
-	await vscode.workspace.getConfiguration('vanta.vim').update('enabled', chosen === 'vim', vscode.ConfigurationTarget.Global);
+	await vscode.workspace.getConfiguration('vedik.vim').update('enabled', chosen === 'vim', vscode.ConfigurationTarget.Global);
 	void vscode.window.showInformationMessage(
 		chosen === 'vim'
-			? 'Vim mode is on. Space opens the leader popup; `Vanta: Toggle Vim Mode` switches back.'
-			: 'Traditional editing. Ctrl+Alt+Space opens the leader popup; `Vanta: Toggle Vim Mode` turns Vim on.',
+			? 'Vim mode is on. Space opens the leader popup; `Vedik: Toggle Vim Mode` switches back.'
+			: 'Traditional editing. Ctrl+Alt+Space opens the leader popup; `Vedik: Toggle Vim Mode` turns Vim on.',
 	);
 }
 

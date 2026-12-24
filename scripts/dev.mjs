@@ -1,6 +1,6 @@
-// Build and launch Vanta in development mode (Code-OSS + vanta-core from source).
+// Build and launch Vedik in development mode (Code-OSS + vedik-core from source).
 //
-//   pnpm dev                     build the Vanta packages, launch Vanta Dev
+//   pnpm dev                     build the Vedik packages, launch Vedik Dev
 //   pnpm dev C:\path\to\project  ...and open a folder
 //   pnpm dev --oss               also rebuild the Code-OSS client (after changing code-oss or patches)
 //   pnpm dev --no-build          launch only
@@ -29,8 +29,8 @@ if (!existsSync(join(codeOss, 'node_modules'))) {
 	process.exit(2);
 }
 if (!noBuild) {
-	console.log('=== Vanta packages and vanta-core');
-	run('pnpm -r --filter "!@vanta/website" build');
+	console.log('=== Vedik packages and vedik-core');
+	run('pnpm -r --filter "!@vedik/website" build');
 }
 if (oss || !existsSync(join(codeOss, 'out', 'main.js'))) {
 	console.log('=== Code-OSS client');
@@ -41,8 +41,8 @@ if (oss || !existsSync(join(codeOss, 'out', 'main.js'))) {
 // Folder arguments are resolved from where `pnpm dev` was run, not from code-oss.
 const appArgs = args.map((a) => (a.startsWith('-') || !existsSync(resolve(process.env.INIT_CWD ?? root, a)) ? a : resolve(process.env.INIT_CWD ?? root, a)));
 const launcher = process.platform === 'win32' ? 'scripts\\code.bat' : './scripts/code.sh';
-const devArgs = [`--extensionDevelopmentPath=${join(root, 'extensions', 'vanta-core')}`, ...appArgs];
-console.log('=== Launching Vanta Dev');
+const devArgs = [`--extensionDevelopmentPath=${join(root, 'extensions', 'vedik-core')}`, ...appArgs];
+console.log('=== Launching Vedik Dev');
 const child =
 	process.platform === 'win32'
 		? spawn([launcher, ...devArgs.map((a) => `"${a}"`)].join(' '), { cwd: codeOss, stdio: 'inherit', shell: true })

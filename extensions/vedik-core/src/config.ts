@@ -2,8 +2,8 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import type { Disposable } from '@vanta/editor-api';
-import type { DefaultCommandRegistry, HookRegistry, KeymapEngine } from '@vanta/editor-core';
+import type { Disposable } from '@vedik/editor-api';
+import type { DefaultCommandRegistry, HookRegistry, KeymapEngine } from '@vedik/editor-core';
 import {
 	bundleConfig,
 	ConfigError,
@@ -14,11 +14,11 @@ import {
 	type NodeOp,
 	type NodeRef,
 	type EditorApiMethod,
-} from '@vanta/config-runtime';
+} from '@vedik/config-runtime';
 import type { SyntaxApiHost } from './syntax-api.js';
 
-/** `~/.vanta`, or `VANTA_CONFIG_DIR` (for tests and trying out configs). */
-export const CONFIG_DIR = process.env['VANTA_CONFIG_DIR'] || path.join(homedir(), '.vanta');
+/** `~/.vedik`, or `VEDIK_CONFIG_DIR` (for tests and trying out configs). */
+export const CONFIG_DIR = process.env['VEDIK_CONFIG_DIR'] || path.join(homedir(), '.vedik');
 export const CONFIG_FILE = path.join(CONFIG_DIR, 'config.ts');
 
 export interface ConfigServiceDeps {
@@ -26,7 +26,7 @@ export interface ConfigServiceDeps {
 	readonly commands: DefaultCommandRegistry;
 	readonly keymaps: KeymapEngine;
 	readonly hooks: HookRegistry;
-	/** Execute a Vanta or workbench command. */
+	/** Execute a Vedik or workbench command. */
 	executeAny(id: string, args: readonly unknown[]): Promise<unknown>;
 	/** Apply `syntax` (text-object queries, Vim keys); undefined resets to the defaults. Returns problems. */
 	applySyntax?(syntax: ConfigManifest['syntax']): Promise<string[]>;
@@ -42,13 +42,13 @@ export interface ConfigServiceDeps {
 type State = { kind: 'none' } | { kind: 'loading' } | { kind: 'ok'; manifest: ConfigManifest } | { kind: 'error'; message: string };
 
 /**
- * Loads `~/.vanta/config.ts` into an isolated process (ADR 0003), registers what it declares,
- * and hot-reloads on change. Any failure leaves Vanta running on defaults (recovery mode).
+ * Loads `~/.vedik/config.ts` into an isolated process (ADR 0003), registers what it declares,
+ * and hot-reloads on change. Any failure leaves Vedik running on defaults (recovery mode).
  */
 export class ConfigService implements vscode.Disposable {
-	readonly #log = vscode.window.createOutputChannel('Vanta Config', { log: true });
-	readonly #diagnostics = vscode.languages.createDiagnosticCollection('vanta-config');
-	readonly #status = vscode.window.createStatusBarItem('vanta.config', vscode.StatusBarAlignment.Left, -100);
+	readonly #log = vscode.window.createOutputChannel('Vedik Config', { log: true });
+	readonly #diagnostics = vscode.languages.createDiagnosticCollection('vedik-config');
+	readonly #status = vscode.window.createStatusBarItem('vedik.config', vscode.StatusBarAlignment.Left, -100);
 	#watcher: vscode.FileSystemWatcher;
 	readonly #saveListener: vscode.Disposable;
 	#registrations: Disposable[] = [];
@@ -58,7 +58,7 @@ export class ConfigService implements vscode.Disposable {
 	#state: State = { kind: 'none' };
 
 	constructor(private readonly deps: ConfigServiceDeps) {
-		this.#status.name = 'Vanta Config';
+		this.#status.name = 'Vedik Config';
 		this.#watcher = this.#createWatcher();
 		// Saves in the editor always reload, even if the file watcher missed the directory.
 		this.#saveListener = vscode.workspace.onDidSaveTextDocument((doc) => {
@@ -69,13 +69,13 @@ export class ConfigService implements vscode.Disposable {
 	#isConfigFile(uri: vscode.Uri): boolean {
 		const rel = path.relative(CONFIG_DIR, uri.fsPath);
 		if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return false;
-		// ~/.vanta is also the app's data folder (product dataFolderName): `argv.json` and installed
+		// ~/.vedik is also the app's data folder (product dataFolderName): `argv.json` and installed
 		// `extensions/` live next to the config. Neither is config; nor are the generated `types/`.
 		const top = rel.split(path.sep)[0]!.toLowerCase();
 		return !['types', 'extensions', 'argv.json'].includes(top);
 	}
 
-	/** Watch ~/.vanta. A watcher on a directory that doesn't exist yet never fires, so this is recreated once it does. */
+	/** Watch ~/.vedik. A watcher on a directory that doesn't exist yet never fires, so this is recreated once it does. */
 	#createWatcher(): vscode.FileSystemWatcher {
 		const watcher = vscode.workspace.createFileSystemWatcher(
 			new vscode.RelativePattern(vscode.Uri.file(CONFIG_DIR), '{*.ts,*.js,*.mts,*.json,lib/**}'),
@@ -245,7 +245,7 @@ export class ConfigService implements vscode.Disposable {
 			void apply(manifest.syntax).then((problems) => {
 				for (const p of problems) this.#log.warn(p);
 				if (problems.length > 0) {
-					void vscode.window.showWarningMessage(`Vanta config: ${problems[0]}${problems.length > 1 ? ` (+${problems.length - 1} more in the config log)` : ''}`);
+					void vscode.window.showWarningMessage(`Vedik config: ${problems[0]}${problems.length > 1 ? ` (+${problems.length - 1} more in the config log)` : ''}`);
 				}
 			});
 			regs.push({ dispose: () => void apply(undefined) });
@@ -285,7 +285,7 @@ export class ConfigService implements vscode.Disposable {
 				problem.message,
 				vscode.DiagnosticSeverity.Error,
 			);
-			diagnostic.source = 'vanta config';
+			diagnostic.source = 'vedik config';
 			byFile.set(file, [...(byFile.get(file) ?? []), diagnostic]);
 		}
 		this.#diagnostics.clear();
@@ -298,7 +298,7 @@ export class ConfigService implements vscode.Disposable {
 		this.#setState({ kind: 'error', message });
 
 		void vscode.window
-			.showErrorMessage(`Vanta: ${message}. Running on defaults.`, 'Open config', 'Show log')
+			.showErrorMessage(`Vedik: ${message}. Running on defaults.`, 'Open config', 'Show log')
 			.then((choice) => {
 				if (choice === 'Open config') void this.open();
 				if (choice === 'Show log') this.showLog();
@@ -309,37 +309,37 @@ export class ConfigService implements vscode.Disposable {
 		this.#state = state;
 		switch (state.kind) {
 			case 'none':
-				this.#status.text = '$(gear) Vanta';
-				this.#status.tooltip = 'No ~/.vanta/config.ts. Click to create one.';
-				this.#status.command = 'vanta.config.open';
+				this.#status.text = '$(gear) Vedik';
+				this.#status.tooltip = 'No ~/.vedik/config.ts. Click to create one.';
+				this.#status.command = 'vedik.config.open';
 				this.#status.backgroundColor = undefined;
 				break;
 			case 'loading':
-				this.#status.text = '$(sync~spin) Vanta';
+				this.#status.text = '$(sync~spin) Vedik';
 				this.#status.tooltip = 'Loading config…';
 				break;
 			case 'ok':
-				this.#status.text = '$(gear) Vanta';
+				this.#status.text = '$(gear) Vedik';
 				this.#status.tooltip = `Config loaded: ${state.manifest.commands.length} commands. Click to open.`;
-				this.#status.command = 'vanta.config.open';
+				this.#status.command = 'vedik.config.open';
 				this.#status.backgroundColor = undefined;
 				break;
 			case 'error':
-				this.#status.text = '$(error) Vanta config';
+				this.#status.text = '$(error) Vedik config';
 				this.#status.tooltip = `${state.message}\nRunning on defaults. Click for the log.`;
-				this.#status.command = 'vanta.config.showLog';
+				this.#status.command = 'vedik.config.showLog';
 				this.#status.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground');
 				break;
 		}
 		this.#status.show();
 	}
 
-	/** Keep ~/.vanta/types/vanta.d.ts in sync with this Vanta version (editor completions in config.ts). */
+	/** Keep ~/.vedik/types/vedik.d.ts in sync with this Vedik version (editor completions in config.ts). */
 	#refreshTypes(create = false): void {
 		if (!create && !existsSync(CONFIG_DIR)) return;
 		const typesDir = path.join(CONFIG_DIR, 'types');
 		mkdirSync(typesDir, { recursive: true });
-		copyFileSync(path.join(this.deps.context.extensionPath, 'dist', 'types', 'vanta.d.ts'), path.join(typesDir, 'vanta.d.ts'));
+		copyFileSync(path.join(this.deps.context.extensionPath, 'dist', 'types', 'vedik.d.ts'), path.join(typesDir, 'vedik.d.ts'));
 	}
 
 	async #api(method: EditorApiMethod, args: readonly unknown[]): Promise<unknown> {
@@ -374,7 +374,7 @@ export class ConfigService implements vscode.Disposable {
 			}
 			case 'terminal.run': {
 				const [command, options] = args as [string, { name?: string; cwd?: string }];
-				const name = options.name ?? 'Vanta';
+				const name = options.name ?? 'Vedik';
 				const terminal =
 					vscode.window.terminals.find((t) => t.name === name) ??
 					vscode.window.createTerminal({ name, ...(options.cwd ? { cwd: options.cwd } : {}) });
@@ -422,16 +422,16 @@ const TSCONFIG = `{
 		"noEmit": true,
 		"skipLibCheck": true,
 		"types": [],
-		"paths": { "vanta": ["./types/vanta.d.ts"] }
+		"paths": { "vedik": ["./types/vedik.d.ts"] }
 	},
 	"include": ["**/*.ts"],
 	"exclude": ["node_modules"]
 }
 `;
 
-const STARTER_CONFIG = `import { defineConfig } from 'vanta';
+const STARTER_CONFIG = `import { defineConfig } from 'vedik';
 
-// Your Vanta configuration. Saving this file reloads it instantly.
+// Your Vedik configuration. Saving this file reloads it instantly.
 // The leader popup opens with Ctrl+Alt+Space; leader bindings below come after it.
 
 export default defineConfig({
@@ -440,7 +440,7 @@ export default defineConfig({
 	commands: {
 		'user.hello': {
 			title: 'Say hello',
-			run: (editor) => editor.ui.message('Hello from your Vanta config!'),
+			run: (editor) => editor.ui.message('Hello from your Vedik config!'),
 		},
 		'user.flutterTest': {
 			title: 'Flutter: run tests',
@@ -473,7 +473,7 @@ export default defineConfig({
 		// },
 		//
 		// Your own jump logic: read the syntax tree (editor.syntax.nodeAt(), root(), query(),
-		// captures()) and move the cursor with editor.selections. Node types: "Vanta: Inspect Syntax Tree".
+		// captures()) and move the cursor with editor.selections. Node types: "Vedik: Inspect Syntax Tree".
 		//
 		// 'user.nextTest': {
 		// 	title: 'Next test case',

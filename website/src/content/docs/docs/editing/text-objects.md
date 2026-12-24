@@ -9,7 +9,7 @@ sidebar:
 Text objects need [Vim mode](/docs/editing/hybrid-editing/). Jumping by structure works in both modes:
 see [traditional mode](#jumping-in-traditional-mode).
 
-Tree-sitter gives Vanta **structural text objects and motions that work the same way in every
+Tree-sitter gives Vedik **structural text objects and motions that work the same way in every
 language**. The grammar supplies the structure, so `daf` deletes a function whether it's a Dart
 method, a TypeScript arrow function or a decorated Python `def`. What counts as a function, a
 block or a variable comes from a small [Tree-sitter query](#how-kinds-are-defined) per language,
@@ -71,7 +71,7 @@ to the start of its target: decorators and `export` included. **Select to Next /
 Function** extends the selection instead. When there is nothing further, the status bar says so.
 
 Two commands take any kind, including [your own](#advanced-defining-kinds-with-queries), as an argument:
-`vanta.syntax.jump` (`{ "kind": "return", "direction": "previous" }`) and `vanta.syntax.select`
+`vedik.syntax.jump` (`{ "kind": "return", "direction": "previous" }`) and `vedik.syntax.select`
 (`{ "kind": "block", "inner": true }`), for `keybindings.json`. From config code, use
 [`editor.syntax`](#from-your-config).
 
@@ -112,7 +112,7 @@ ternaries; `ii` is the first branch.
 - **`ix`** is the widget expression itself. **`ax`** adds the trailing comma, and takes whole
   lines when the widget is alone on them, so `dax` in a `children` list leaves no gap.
 - **`]x` / `[x`** visit every widget in document order (outer before inner).
-- Without Vim, **Vanta: Flutter: Select Widget** (<kbd>SPC</kbd> <kbd>m</kbd> <kbd>w</kbd>
+- Without Vim, **Vedik: Flutter: Select Widget** (<kbd>SPC</kbd> <kbd>m</kbd> <kbd>w</kbd>
   <kbd>v</kbd>) selects the same widget; run it again to grow to the enclosing widget. The
   [wrap/unwrap/move widget](/docs/languages/flutter-dart/#the-flutter-preset) actions act on this
   widget too, wherever the cursor is inside it.
@@ -126,7 +126,7 @@ Your [`config.ts`](/docs/config/overview/) commands can jump and select by struc
 including Vim's own: a `normal` keymap for `] f` replaces the built-in `]f`.
 
 ```ts
-import { defineConfig } from 'vanta';
+import { defineConfig } from 'vedik';
 
 export default defineConfig({
 	commands: {
@@ -161,7 +161,7 @@ to add a new kind (say, `return`). Everyday customization is the commands above.
 
 ### How kinds are defined
 
-Each language has one Tree-sitter query (Vanta's are in `packages/syntax-engine/src/queries/` in
+Each language has one Tree-sitter query (Vedik's are in `packages/syntax-engine/src/queries/` in
 the repository). It follows the conventions of
 [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects),
 so a kind is just a capture name:
@@ -194,7 +194,7 @@ queries from nvim-treesitter-textobjects:
 | `(#kind-eq? @c type …)` / `(#not-kind-eq? …)` | The node is (not) one of the types |
 | `(#make-range! "name" @start @end)` | Directive: makes capture `name` from the start of `@start` to the end of `@end` |
 
-Use **Vanta: Inspect Syntax Tree** (<kbd>SPC</kbd> <kbd>e</kbd> <kbd>i</kbd>) to see node types
+Use **Vedik: Inspect Syntax Tree** (<kbd>SPC</kbd> <kbd>e</kbd> <kbd>i</kbd>) to see node types
 and fields at the cursor.
 
 ### Your own kinds and targets
@@ -202,17 +202,17 @@ and fields at the cursor.
 In [`config.ts`](/docs/config/overview/), `syntax.textObjects` adds to a language's query, by
 VS Code language id (`dart`, `python`, `typescript`, `typescriptreact`, `javascript`,
 `javascriptreact`). New capture names become new kinds; captures of an existing kind add targets
-(for `function`, which uses `.jump` in Vanta's queries, add `@function.jump` too):
+(for `function`, which uses `.jump` in Vedik's queries, add `@function.jump` too):
 
 ```ts
-import { defineConfig } from 'vanta';
+import { defineConfig } from 'vedik';
 
 export default defineConfig({
 	syntax: {
 		textObjects: {
 			// A new kind: `]r` / `ar` for return statements, `ir` for the returned value.
 			python: '(return_statement (_)? @return.inner) @return.outer',
-			// Replace Vanta's TypeScript query entirely.
+			// Replace Vedik's TypeScript query entirely.
 			typescript: { query: '(function_declaration) @function.outer', replace: true },
 		},
 		keys: { r: 'return', m: 'call', i: null },
@@ -220,11 +220,11 @@ export default defineConfig({
 });
 ```
 
-- **Extend or replace.** A string (or `{ query }`) is added to Vanta's query. With
+- **Extend or replace.** A string (or `{ query }`) is added to Vedik's query. With
   `replace: true`, only your query is used for that language.
 - **Errors don't break editing.** A query that doesn't compile (an unknown node type, a typo, an
-  unsupported predicate) is reported in a notification and the **Vanta Config** log, with
-  Tree-sitter's message, and that language keeps Vanta's query.
+  unsupported predicate) is reported in a notification and the **Vedik Config** log, with
+  Tree-sitter's message, and that language keeps Vedik's query.
 - **Hot reload.** Save `config.ts` and the new query is used immediately.
 
 #### Vim keys

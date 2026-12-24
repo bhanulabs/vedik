@@ -5,16 +5,16 @@ sidebar:
   order: 3
 ---
 
-On the first start, Vanta opens **Get Started with Vanta**, a five-step walkthrough:
+On the first start, Vedik opens **Get Started with Vedik**, a five-step walkthrough:
 
 1. **Traditional or Vim:** one click sets your editing mode.
 2. **Meet the leader key.**
-3. **Make it yours:** opens `~/.vanta/config.ts` with a live example.
+3. **Make it yours:** opens `~/.vedik/config.ts` with a live example.
 4. **Find anything:** Search Everywhere and Find Usages.
 5. **Set up your languages:** installs Flutter, Python, ESLint or Prettier support from Open VSX,
    pre-selecting what your workspace uses (a `pubspec.yaml` selects Flutter).
 
-Reopen it any time with **Vanta: Get Started with Vanta** from the command palette. This tour
+Reopen it any time with **Vedik: Get Started with Vedik** from the command palette. This tour
 goes into more depth.
 
 ## 1. The leader key (1 minute)
@@ -22,7 +22,7 @@ goes into more depth.
 Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. A popup lists what you can press next:
 
 ```
-Vanta  SPC
+Vedik  SPC
   b     +buffer
   e     +syntax
   f     +file
@@ -31,7 +31,7 @@ Vanta  SPC
   SPC   Search Everywhere
   :     Command palette
   t     +terminal
-  v     +vanta
+  v     +vedik
   w     +window
 ```
 
@@ -57,11 +57,11 @@ steps follow the code's structure, not words or lines.
 
 ## 3. Your first config (5 minutes)
 
-Run **Vanta: Open Config** (or press <kbd>v</kbd> <kbd>c</kbd> in the leader popup).
-Vanta creates `~/.vanta/config.ts` with type definitions, so you get completions as you type:
+Run **Vedik: Open Config** (or press <kbd>v</kbd> <kbd>c</kbd> in the leader popup).
+Vedik creates `~/.vedik/config.ts` with type definitions, so you get completions as you type:
 
 ```ts
-import { defineConfig } from 'vanta';
+import { defineConfig } from 'vedik';
 
 export default defineConfig({
 	commands: {
@@ -79,8 +79,8 @@ export default defineConfig({
 Save. The config reloads immediately. Now <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>
 <kbd>u</kbd> <kbd>t</kbd> runs your tests.
 
-Make a typo on purpose and save: the ⚙ Vanta status bar item turns red, the error appears on the
-right line, and Vanta keeps running on defaults. Fix it and save again.
+Make a typo on purpose and save: the ⚙ Vedik status bar item turns red, the error appears on the
+right line, and Vedik keeps running on defaults. Fix it and save again.
 [More about configuration →](/docs/config/overview/)
 
 ## 4. Bring your extensions (2 minutes)

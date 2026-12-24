@@ -1,18 +1,18 @@
-import type { KeymapDefinition } from '@vanta/editor-api';
+import type { KeymapDefinition } from '@vedik/editor-api';
 import { FLUTTER_COMMAND_LABELS, FLUTTER_PREFIX_LABELS } from './flutter.js';
 
 /**
  * Default leader bindings (Spacemacs/Doom-style mnemonics). They point at built-in workbench
- * commands, so they work before any Vanta-specific implementation exists. User config
+ * commands, so they work before any Vedik-specific implementation exists. User config
  * (`keymaps.leader`) overrides these per sequence.
  */
 export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
-	id: 'vanta.default.leader',
+	id: 'vedik.default.leader',
 	layer: 'default',
 	bindings: {
-		'<leader> space': 'vanta.search.everywhere',
+		'<leader> space': 'vedik.search.everywhere',
 		'<leader> :': 'workbench.action.showCommands',
-		'<leader> f f': 'vanta.search.files',
+		'<leader> f f': 'vedik.search.files',
 		'<leader> f F': 'workbench.action.quickOpen',
 		'<leader> f s': 'workbench.action.files.save',
 		'<leader> f S': 'workbench.action.files.saveAll',
@@ -28,40 +28,40 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> w d': 'workbench.action.closeEditorsInGroup',
 		'<leader> s s': 'workbench.action.findInFiles',
 		'<leader> s S': 'workbench.action.gotoSymbol',
-		'<leader> s e': 'vanta.search.everywhere',
-		'<leader> s y': 'vanta.search.symbols',
-		'<leader> s u': 'vanta.findUsages',
-		'<leader> s c': 'vanta.callHierarchy',
-		'<leader> s t': 'vanta.typeHierarchy',
-		'<leader> v i': 'vanta.index.status',
+		'<leader> s e': 'vedik.search.everywhere',
+		'<leader> s y': 'vedik.search.symbols',
+		'<leader> s u': 'vedik.findUsages',
+		'<leader> s c': 'vedik.callHierarchy',
+		'<leader> s t': 'vedik.typeHierarchy',
+		'<leader> v i': 'vedik.index.status',
 		'<leader> g s': 'workbench.view.scm',
 		'<leader> t t': 'workbench.action.terminal.toggleTerminal',
-		'<leader> e e': 'vanta.syntax.expandSelection',
-		'<leader> e s': 'vanta.syntax.shrinkSelection',
-		'<leader> e i': 'vanta.syntax.inspect',
-		'<leader> e f': 'vanta.syntax.nextFunction',
-		'<leader> e F': 'vanta.syntax.previousFunction',
-		'<leader> e c': 'vanta.syntax.nextClass',
-		'<leader> e C': 'vanta.syntax.previousClass',
-		'<leader> e a': 'vanta.syntax.nextParameter',
-		'<leader> e A': 'vanta.syntax.previousParameter',
-		'<leader> e k': 'vanta.syntax.nextBlock',
-		'<leader> e K': 'vanta.syntax.previousBlock',
-		'<leader> e v': 'vanta.syntax.nextVariable',
-		'<leader> e V': 'vanta.syntax.previousVariable',
-		'<leader> e l': 'vanta.syntax.nextLoop',
-		'<leader> e L': 'vanta.syntax.previousLoop',
-		'<leader> e x': 'vanta.syntax.nextWidget',
-		'<leader> e X': 'vanta.syntax.previousWidget',
-		'<leader> v c': 'vanta.config.open',
-		'<leader> v r': 'vanta.config.reload',
-		'<leader> v l': 'vanta.config.showLog',
-		'<leader> v k': 'vanta.listCommands',
-		'<leader> v v': 'vanta.vim.toggle',
+		'<leader> e e': 'vedik.syntax.expandSelection',
+		'<leader> e s': 'vedik.syntax.shrinkSelection',
+		'<leader> e i': 'vedik.syntax.inspect',
+		'<leader> e f': 'vedik.syntax.nextFunction',
+		'<leader> e F': 'vedik.syntax.previousFunction',
+		'<leader> e c': 'vedik.syntax.nextClass',
+		'<leader> e C': 'vedik.syntax.previousClass',
+		'<leader> e a': 'vedik.syntax.nextParameter',
+		'<leader> e A': 'vedik.syntax.previousParameter',
+		'<leader> e k': 'vedik.syntax.nextBlock',
+		'<leader> e K': 'vedik.syntax.previousBlock',
+		'<leader> e v': 'vedik.syntax.nextVariable',
+		'<leader> e V': 'vedik.syntax.previousVariable',
+		'<leader> e l': 'vedik.syntax.nextLoop',
+		'<leader> e L': 'vedik.syntax.previousLoop',
+		'<leader> e x': 'vedik.syntax.nextWidget',
+		'<leader> e X': 'vedik.syntax.previousWidget',
+		'<leader> v c': 'vedik.config.open',
+		'<leader> v r': 'vedik.config.reload',
+		'<leader> v l': 'vedik.config.showLog',
+		'<leader> v k': 'vedik.listCommands',
+		'<leader> v v': 'vedik.vim.toggle',
 	},
 };
 
-/** Labels for which-key when a command isn't a Vanta command (so it has no registered title). */
+/** Labels for which-key when a command isn't a Vedik command (so it has no registered title). */
 export const COMMAND_LABELS: Readonly<Record<string, string>> = {
 	'workbench.action.showCommands': 'Command palette',
 	'workbench.action.quickOpen': 'Quick open',
@@ -93,7 +93,7 @@ export const PREFIX_LABELS: Readonly<Record<string, string>> = {
 	g: '+git',
 	t: '+terminal',
 	e: '+syntax',
-	v: '+vanta',
+	v: '+vedik',
 	u: '+user',
 	...FLUTTER_PREFIX_LABELS,
 };
@@ -103,13 +103,13 @@ export const PREFIX_LABELS: Readonly<Record<string, string>> = {
  * (`space`) opens the which-key popup. User `keymaps.normal` / `keymaps.visual` override these.
  */
 export const DEFAULT_VIM_KEYMAP: KeymapDefinition = {
-	id: 'vanta.default.vim',
+	id: 'vedik.default.vim',
 	layer: 'default',
 	modes: ['normal', 'visual'],
 	bindings: {
 		'g d': 'editor.action.revealDefinition',
 		'g D': 'editor.action.revealDeclaration',
-		'g r': 'vanta.findUsages',
+		'g r': 'vedik.findUsages',
 		'g R': 'editor.action.goToReferences',
 		'g I': 'editor.action.goToImplementation',
 		'g y': 'editor.action.goToTypeDefinition',
@@ -132,7 +132,7 @@ export const DEFAULT_VIM_KEYMAP: KeymapDefinition = {
 
 /** Visual-mode extras. */
 export const DEFAULT_VIM_VISUAL_KEYMAP: KeymapDefinition = {
-	id: 'vanta.default.vim.visual',
+	id: 'vedik.default.vim.visual',
 	layer: 'default',
 	modes: ['visual'],
 	bindings: {

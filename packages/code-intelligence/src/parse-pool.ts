@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads';
-import type { SyntaxEngine } from '@vanta/syntax-engine';
+import type { SyntaxEngine } from '@vedik/syntax-engine';
 import { callsIn, occurrencesIn, parseFile, type CallsJob, type OccurrenceJob, type ParseJob, type ParseOutcome } from './parse.js';
 import type { CallOccurrence, Occurrence } from './types.js';
 

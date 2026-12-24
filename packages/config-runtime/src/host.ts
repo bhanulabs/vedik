@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import type { Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, UserCommand, VantaConfig } from '@vanta/config';
+import type { Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, UserCommand, VedikConfig } from '@vedik/config';
 import {
 	serializeError,
 	type ChildMessage,
@@ -23,7 +23,7 @@ export interface HostTransport {
  * hooks on request, and proxies `Editor` API calls back to the parent.
  */
 export function runHost(transport: HostTransport): void {
-	let config: VantaConfig | undefined;
+	let config: VedikConfig | undefined;
 	let nextApiId = 0;
 	const pending = new Map<number, { resolve(v: unknown): void; reject(e: Error): void }>();
 
@@ -90,7 +90,7 @@ export function runHost(transport: HostTransport): void {
 						if (!command) throw new Error(`Config command not found: ${message.name}`);
 						value = await command.run(editor, ...message.args);
 					} else {
-						const hook = config?.hooks?.[message.name as keyof NonNullable<VantaConfig['hooks']>] as
+						const hook = config?.hooks?.[message.name as keyof NonNullable<VedikConfig['hooks']>] as
 							| ((...a: unknown[]) => unknown)
 							| undefined;
 						value = await hook?.(...message.args, editor);
@@ -105,7 +105,7 @@ export function runHost(transport: HostTransport): void {
 	});
 }
 
-function loadConfig(file: string): VantaConfig {
+function loadConfig(file: string): VedikConfig {
 	const require = createRequire(file);
 	delete require.cache[file];
 	const mod = require(file) as { default?: unknown };
@@ -113,10 +113,10 @@ function loadConfig(file: string): VantaConfig {
 	if (!value || typeof value !== 'object') {
 		throw new Error('config.ts must `export default defineConfig({ ... })`');
 	}
-	return value as VantaConfig;
+	return value as VedikConfig;
 }
 
-export function validate(config: VantaConfig): string[] {
+export function validate(config: VedikConfig): string[] {
 	const problems: string[] = [];
 	if (config.leader !== undefined && typeof config.leader !== 'string') {
 		problems.push('`leader` must be a string such as "space"');
@@ -136,7 +136,7 @@ export function validate(config: VantaConfig): string[] {
 			if (typeof command !== 'string') problems.push(`keymaps.${mode}["${keys}"] must be a command id string`);
 		}
 	}
-	const syntax = config.syntax as Partial<NonNullable<VantaConfig['syntax']>> | undefined;
+	const syntax = config.syntax as Partial<NonNullable<VedikConfig['syntax']>> | undefined;
 	if (syntax !== undefined && (typeof syntax !== 'object' || syntax === null)) problems.push('`syntax` must be an object');
 	for (const [language, q] of Object.entries(syntax?.textObjects ?? {})) {
 		const ok = typeof q === 'string' || (typeof q === 'object' && q !== null && typeof (q as { query?: unknown }).query === 'string');
@@ -153,7 +153,7 @@ export function validate(config: VantaConfig): string[] {
 	return problems;
 }
 
-function manifestOf(config: VantaConfig): ConfigManifest {
+function manifestOf(config: VedikConfig): ConfigManifest {
 	const keymaps: Record<string, Record<string, string>> = {};
 	for (const [mode, bindings] of Object.entries(config.keymaps ?? {})) {
 		if (bindings) keymaps[mode] = { ...bindings };

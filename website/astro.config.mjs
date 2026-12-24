@@ -2,7 +2,7 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig, passthroughImageService } from 'astro/config';
 
-const GITHUB = 'https://github.com/vanta-editor/vanta'; // placeholder until the repo is public
+const GITHUB = 'https://github.com/bhanulabs/vedik';
 
 export default defineConfig({
 	// No native `sharp` dependency: images are served as-is.
@@ -10,10 +10,10 @@ export default defineConfig({
 	redirects: { '/docs': '/docs/start/introduction/' },
 	integrations: [
 		starlight({
-			title: 'Vanta',
+			title: 'Vedik',
 			description:
 				'An open-source, programmable development environment: Vim when you want it, TypeScript config like Emacs, project intelligence like JetBrains, VS Code extensions.',
-			logo: { src: './src/assets/logo.svg', alt: 'Vanta' },
+			logo: { src: './src/assets/logo.svg', alt: 'Vedik' },
 			favicon: '/favicon.svg',
 			customCss: [
 				'@fontsource-variable/inter-tight',

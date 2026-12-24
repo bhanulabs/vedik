@@ -1,7 +1,7 @@
 {
-	"name": "@vanta/editor-api",
+	"name": "@vedik/editor-api",
 	"version": "0.0.1",
-	"description": "Public, versioned Vanta API types: commands, events, hooks, keymaps.",
+	"description": "Public, versioned Vedik API types: commands, events, hooks, keymaps.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",

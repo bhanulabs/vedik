@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Vanta is built in milestones. Each ends with something you can use every day. Two tracks run in
+Vedik is built in milestones. Each ends with something you can use every day. Two tracks run in
 parallel: **platform & editing**, and **code intelligence**.
 
 | Milestone | Platform & editing | Code intelligence | Status |
@@ -20,4 +20,4 @@ parallel: **platform & editing**, and **code intelligence**.
 | **M7 Ecosystem** | Extension compatibility suite, auto-update, signing, presets | Go, Rust, Java adapters | <span class="status planned">Public beta</span> |
 
 The detailed plan, with exit criteria for each milestone, lives in
-[`docs/PLAN.md`](https://github.com/vanta-editor/vanta/blob/main/docs/PLAN.md).
+[`docs/PLAN.md`](https://github.com/bhanulabs/vedik/blob/main/docs/PLAN.md).

@@ -1,8 +1,8 @@
-// M2 Flutter acceptance test: create, run, hot-reload, debug and test a Flutter app in Vanta with the
-// same steps as VS Code. Runs Vanta from source with a throwaway profile, installs Dart-Code from Open
+// M2 Flutter acceptance test: create, run, hot-reload, debug and test a Flutter app in Vedik with the
+// same steps as VS Code. Runs Vedik from source with a throwaway profile, installs Dart-Code from Open
 // VSX into it, and drives the two runners in test/e2e/flutter-acceptance.
 //
-// Needs: `flutter` on PATH with the desktop toolchain for this OS (`flutter doctor`), a built Vanta
+// Needs: `flutter` on PATH with the desktop toolchain for this OS (`flutter doctor`), a built Vedik
 // (`pnpm build` and the code-oss build). Usage:
 //   node scripts/flutter-acceptance.mjs [--keep] [--work <dir>]
 // Exit code 0 when every check passes. The work folder (app, profile, results.jsonl, dap.log) is
@@ -35,7 +35,7 @@ function preflight() {
 	} catch {
 		fail('`flutter` is not on PATH');
 	}
-	if (!existsSync(join(root, 'extensions', 'vanta-core', 'dist', 'extension.js'))) fail('vanta-core is not built: run `pnpm build`');
+	if (!existsSync(join(root, 'extensions', 'vedik-core', 'dist', 'extension.js'))) fail('vedik-core is not built: run `pnpm build`');
 	if (!existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README (pnpm run build-fast in code-oss)');
 }
 
@@ -77,7 +77,7 @@ function readResults(file) {
 
 async function main() {
 	preflight();
-	const work = args.work ?? join(tmpdir(), `vanta-flutter-acceptance-${Date.now()}`);
+	const work = args.work ?? join(tmpdir(), `vedik-flutter-acceptance-${Date.now()}`);
 	const profile = join(work, 'profile');
 	const extensions = join(work, 'extensions');
 	const app = join(work, 'accept_app');
@@ -92,13 +92,13 @@ async function main() {
 	if (!/successfully installed/.test(install.output)) fail(`Dart-Code install failed:\n${install.output}`);
 
 	const env = {
-		VANTA_ACCEPTANCE_RESULTS: results,
-		VANTA_ACCEPTANCE_DAP_LOG: join(work, 'dap.log'),
-		VANTA_ACCEPTANCE_APP: app,
-		VANTA_ACCEPTANCE_PLATFORM: desktop,
-		VANTA_ACCEPTANCE_DEVICE: desktop,
+		VEDIK_ACCEPTANCE_RESULTS: results,
+		VEDIK_ACCEPTANCE_DAP_LOG: join(work, 'dap.log'),
+		VEDIK_ACCEPTANCE_APP: app,
+		VEDIK_ACCEPTANCE_PLATFORM: desktop,
+		VEDIK_ACCEPTANCE_DEVICE: desktop,
 	};
-	const common = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${join(root, 'extensions', 'vanta-core')}`];
+	const common = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${join(root, 'extensions', 'vedik-core')}`];
 	const finished = (phase) => () => readResults(results).some((r) => r.phase === phase && r.done);
 
 	console.log('phase 1: New Project…');

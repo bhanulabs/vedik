@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { IndexClient, type FileProvider, type IndexMethod, type IndexMethods, type IndexStatus, type Overlay, type ProviderUsages, type SymbolHit, type SymbolKind, type UsageResult } from '@vanta/code-intelligence';
+import { IndexClient, type FileProvider, type IndexMethod, type IndexMethods, type IndexStatus, type Overlay, type ProviderUsages, type SymbolHit, type SymbolKind, type UsageResult } from '@vedik/code-intelligence';
 
 export const SYMBOL_ICONS: Record<SymbolKind, string> = {
 	class: 'symbol-class',
@@ -47,9 +47,9 @@ export class IndexService implements vscode.Disposable {
 		private readonly context: vscode.ExtensionContext,
 		private readonly output: vscode.LogOutputChannel,
 	) {
-		this.#statusItem = vscode.window.createStatusBarItem('vanta.index', vscode.StatusBarAlignment.Left, 10);
-		this.#statusItem.name = 'Vanta Project Index';
-		this.#statusItem.command = 'vanta.index.status';
+		this.#statusItem = vscode.window.createStatusBarItem('vedik.index', vscode.StatusBarAlignment.Left, 10);
+		this.#statusItem.name = 'Vedik Project Index';
+		this.#statusItem.command = 'vedik.index.status';
 
 		const watcher = vscode.workspace.createFileSystemWatcher('**/*');
 		this.#disposables.push(
@@ -141,7 +141,7 @@ export class IndexService implements vscode.Disposable {
 			{ label: '$(debug-restart) Restart index process', run: () => this.restart() },
 			{ label: '$(output) Show log', run: () => this.output.show(true) },
 		];
-		const picked = await vscode.window.showQuickPick(items, { title: 'Vanta Project Index' });
+		const picked = await vscode.window.showQuickPick(items, { title: 'Vedik Project Index' });
 		await picked?.run?.();
 	}
 
@@ -231,7 +231,7 @@ interface SearchItem extends vscode.QuickPickItem {
 
 export interface SearchEverywhereDeps {
 	readonly index: IndexService;
-	/** Vanta commands, for the Commands category. */
+	/** Vedik commands, for the Commands category. */
 	readonly commands: () => readonly { id: string; title: string; category?: string }[];
 	readonly execute: (id: string) => unknown;
 	readonly state: vscode.Memento;
@@ -245,7 +245,7 @@ const SCOPES: { scope: SearchScope; title: string; icon: string; prefix?: string
 	{ scope: 'commands', title: 'Commands', icon: 'terminal', prefix: '>' },
 ];
 
-const RECENT_KEY = 'vanta.search.recent';
+const RECENT_KEY = 'vedik.search.recent';
 const RECENT_MAX = 30;
 
 /** Remember a file for the empty-query "Recent" list. */
@@ -290,7 +290,7 @@ const separator = (label: string): SearchItem => ({ label, kind: vscode.QuickPic
 
 /**
  * JetBrains-style Search Everywhere: files, symbols and commands from the project index in one
- * list, ranked by Vanta's fuzzy scorer. Prefixes scope the search: `/` files, `#` symbols,
+ * list, ranked by Vedik's fuzzy scorer. Prefixes scope the search: `/` files, `#` symbols,
  * `>` commands. Title buttons switch the scope too.
  */
 export async function searchEverywhere(deps: SearchEverywhereDeps, initialScope: SearchScope = 'all', initialQuery = ''): Promise<void> {

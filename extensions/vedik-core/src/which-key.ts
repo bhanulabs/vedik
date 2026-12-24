@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import type { KeymapContext } from '@vanta/editor-api';
-import type { KeymapEngine } from '@vanta/editor-core';
+import type { KeymapContext } from '@vedik/editor-api';
+import type { KeymapEngine } from '@vedik/editor-core';
 import { PREFIX_LABELS } from './default-keymap.js';
 
 interface KeyItem extends vscode.QuickPickItem {
@@ -50,7 +50,7 @@ export function showWhichKey(deps: WhichKeyDeps): void {
 	};
 
 	const refresh = () => {
-		picker.title = `Vanta  ${keymaps.pending.map(display).join(' ')}`;
+		picker.title = `Vedik  ${keymaps.pending.map(display).join(' ')}`;
 		picker.items = keymaps.continuations(context).map(({ key, command }) => ({
 			key,
 			label: display(key),
@@ -74,7 +74,7 @@ export function showWhichKey(deps: WhichKeyDeps): void {
 		if (result.kind === 'match') {
 			finish(result.command);
 		} else if (result.kind === 'none') {
-			vscode.window.setStatusBarMessage(`Vanta: no binding for ${result.sequence.map(display).join(' ')}`, 2500);
+			vscode.window.setStatusBarMessage(`Vedik: no binding for ${result.sequence.map(display).join(' ')}`, 2500);
 			finish();
 		} else {
 			refresh();

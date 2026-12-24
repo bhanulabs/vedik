@@ -7,8 +7,8 @@ index 35917200..3a15b07e 100644
  
  export namespace ThemeSettingDefaults {
 -	export const COLOR_THEME_DARK = 'Dark 2026';
-+	// Vanta fork patch: Vanta's own theme (contributed by vanta-core) instead of VS Code's.
-+	export const COLOR_THEME_DARK = 'Vanta';
++	// Vedik fork patch: Vedik's own theme (contributed by vedik-core) instead of VS Code's.
++	export const COLOR_THEME_DARK = 'Vedik';
  	export const COLOR_THEME_LIGHT = 'Light 2026';
  	export const COLOR_THEME_HC_DARK = 'Default High Contrast';
  	export const COLOR_THEME_HC_LIGHT = 'Default High Contrast Light';

@@ -368,7 +368,7 @@ describe('user queries', () => {
 		).toEqual([]);
 		let doc = await e.open('typescript', text);
 		expect(doc.textObject('return', true, text.indexOf('1;'))).toEqual({ start: text.indexOf('1;'), end: text.indexOf('1;') + 1 });
-		expect(doc.jump('function', 1, -1)).toBe(0); // Vanta's kinds are still there
+		expect(doc.jump('function', 1, -1)).toBe(0); // Vedik's kinds are still there
 		doc.dispose();
 
 		// Replace: only the user's kinds.
@@ -378,7 +378,7 @@ describe('user queries', () => {
 		expect(doc.jump('function', 1, -1)).toBe(text.indexOf('const'));
 		doc.dispose();
 
-		// A broken query is reported, and the language keeps Vanta's query.
+		// A broken query is reported, and the language keeps Vedik's query.
 		const problems = await e.setTextObjectOverrides({ typescript: { query: '(no_such_node) @x.outer' }, cobol: { query: '' } });
 		expect(problems.map((p) => p.languageId)).toEqual(['typescript', 'cobol']);
 		expect(problems[0]!.message).toMatch(/no_such_node/);

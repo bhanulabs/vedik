@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import type { NodeData, NodeOp, NodeRef } from '@vanta/config-runtime';
-import type { SyntaxDocument } from '@vanta/syntax-engine';
+import type { NodeData, NodeOp, NodeRef } from '@vedik/config-runtime';
+import type { SyntaxDocument } from '@vedik/syntax-engine';
 import type { SyntaxService } from './syntax.js';
 
 type Node = SyntaxDocument['root'];

@@ -10,10 +10,10 @@ sidebar:
 
 <span class="status progress">Files, symbols, imports available · references and semantics in M3</span>
 
-> **Vanta understands the whole project, not just the open file.**
+> **Vedik understands the whole project, not just the open file.**
 
 JetBrains IDEs feel smart because they **index** the project: every file, symbol, reference and
-dependency, kept on disk and updated incrementally. Vanta builds the same kind of index.
+dependency, kept on disk and updated incrementally. Vedik builds the same kind of index.
 
 ## Three layers, one model
 
@@ -63,7 +63,7 @@ kept in the workspace's storage folder on your machine. Nothing leaves your comp
 ## Status and control
 
 The status bar shows a database icon when the index is current and a spinner with the
-queue length while it works. Click it, or run **Vanta: Project Index Status** (leader
+queue length while it works. Click it, or run **Vedik: Project Index Status** (leader
 <kbd>v</kbd> <kbd>i</kbd>), to see counts, rescan, restart the index process or open the log.
 
 ## Not yet

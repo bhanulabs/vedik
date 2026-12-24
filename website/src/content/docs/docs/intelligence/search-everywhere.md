@@ -16,7 +16,7 @@ One search box for everything, inspired by JetBrains' *Search Everywhere*:
 |---|---|
 | Files | `user_repository.dart`, `user_repository_test.dart` |
 | Symbols | `UserRepository` class, `UserRepository.fetchUser`, `userRepositoryProvider` |
-| Commands | Vanta commands, plus a shortcut to search every workbench command |
+| Commands | Vedik commands, plus a shortcut to search every workbench command |
 | Recent | With an empty query: the files you visited in this workspace |
 
 - **You don't need to know where something lives.** Type a class name and it's found, whichever
@@ -60,15 +60,15 @@ At the bottom of the list, **Find "…" in files** runs a full-text search for t
 
 ## From config
 
-`vanta.search.everywhere` takes `{ scope?: 'all' | 'files' | 'symbols' | 'commands', query?: string }`:
+`vedik.search.everywhere` takes `{ scope?: 'all' | 'files' | 'symbols' | 'commands', query?: string }`:
 
 ```ts
-// ~/.vanta/config.ts
+// ~/.vedik/config.ts
 export default defineConfig({
   commands: {
     'user.findWidget': {
       title: 'Find a widget',
-      run: (editor) => editor.commands.execute('vanta.search.everywhere', { scope: 'symbols', query: 'Widget' }),
+      run: (editor) => editor.commands.execute('vedik.search.everywhere', { scope: 'symbols', query: 'Widget' }),
     },
   },
   keymaps: {
@@ -83,5 +83,5 @@ export default defineConfig({
 - Workbench and extension commands listed inline. Today the last item hands the query to the
   command palette.
 - Double <kbd>Shift</kbd> as an optional, JetBrains-style binding.
-- Symbols from languages without a Tree-sitter grammar in Vanta. Use <kbd>Ctrl</kbd>+<kbd>T</kbd>
+- Symbols from languages without a Tree-sitter grammar in Vedik. Use <kbd>Ctrl</kbd>+<kbd>T</kbd>
   (language-server workspace symbols) for those.

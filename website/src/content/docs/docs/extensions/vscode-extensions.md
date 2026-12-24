@@ -7,14 +7,14 @@ sidebar:
 
 <span class="status available">Available</span>
 
-Vanta runs VS Code extensions in Code-OSS's standard extension host. Extensions come from
+Vedik runs VS Code extensions in Code-OSS's standard extension host. Extensions come from
 **[Open VSX](https://open-vsx.org)**, the open, vendor-neutral registry run by the Eclipse
 Foundation.
 
 ## Why not the Microsoft Marketplace?
 
 Microsoft's Visual Studio Marketplace terms only allow it to be used from Microsoft's own products.
-Like other Code-OSS-based editors, Vanta uses Open VSX. Most popular extensions are published
+Like other Code-OSS-based editors, Vedik uses Open VSX. Most popular extensions are published
 there too.
 
 Some Microsoft extensions are licensed only for Microsoft products, so they aren't available.
@@ -24,7 +24,7 @@ Open alternatives:
 |---|---|
 | Pylance | basedpyright |
 | C/C++ (ms-vscode.cpptools) | clangd (`llvm-vs-code-extensions.vscode-clangd`) |
-| Remote - SSH / Dev Containers | Planned Vanta remote support; open-source alternatives on Open VSX |
+| Remote - SSH / Dev Containers | Planned Vedik remote support; open-source alternatives on Open VSX |
 | Live Share | n/a |
 
 ## Compatibility
@@ -39,7 +39,7 @@ Compatibility is tracked in tiers, with an automated test suite planned:
 | 4 | Debuggers, terminals, tasks | <span class="status available">Works</span> |
 | 5 | Remote development, native-dependency extensions | <span class="status progress">Varies</span> |
 
-Vanta doesn't promise that *every* extension works: some depend on proprietary APIs or on Microsoft
+Vedik doesn't promise that *every* extension works: some depend on proprietary APIs or on Microsoft
 services. If one doesn't, please open an issue.
 
 ## Installing a .vsix

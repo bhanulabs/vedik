@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { SyntaxEngine } from '@vanta/syntax-engine';
-import { nodeWasmResolver } from '@vanta/syntax-engine/node';
+import { SyntaxEngine } from '@vedik/syntax-engine';
+import { nodeWasmResolver } from '@vedik/syntax-engine/node';
 import { Indexer, collectIdentifiers, extract, findOccurrences } from '../src/index.js';
 
 let engine: SyntaxEngine;
@@ -136,7 +136,7 @@ describe('Indexer.usages', () => {
 	});
 
 	it('finds uses across files via the word index, preferring unsaved text', async () => {
-		dir = mkdtempSync(join(tmpdir(), 'vanta-usages-'));
+		dir = mkdtempSync(join(tmpdir(), 'vedik-usages-'));
 		const root = join(dir, 'app');
 		const write = (rel: string, text: string) => {
 			const path = join(root, ...rel.split('/'));

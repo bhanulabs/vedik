@@ -9,19 +9,19 @@ sidebar:
 
 ## Hot reload
 
-Saving any `.ts`, `.js`, `.mts` or `.json` file in `~/.vanta` (or under `~/.vanta/lib/`) reloads
-your config, usually in well under a second. On reload Vanta:
+Saving any `.ts`, `.js`, `.mts` or `.json` file in `~/.vedik` (or under `~/.vedik/lib/`) reloads
+your config, usually in well under a second. On reload Vedik:
 
 1. Removes everything the previous config registered: commands, keymaps, hooks, and the leader.
 2. Stops the old config process.
 3. Bundles your config again and starts a fresh process.
 4. Registers the new commands, keymaps and hooks.
 
-You can also run **Vanta: Reload Config** (leader <kbd>v</kbd> <kbd>r</kbd>).
+You can also run **Vedik: Reload Config** (leader <kbd>v</kbd> <kbd>r</kbd>).
 
 ## Recovery mode
 
-**A broken config never breaks the editor.** If your config fails, Vanta keeps running on its
+**A broken config never breaks the editor.** If your config fails, Vedik keeps running on its
 defaults and tells you where the problem is.
 
 | Problem | What you see |
@@ -32,13 +32,13 @@ defaults and tells you where the problem is.
 | Config takes more than 10 s to load | Load is abandoned; defaults stay active |
 | Config process crashes later | Its commands and bindings are removed; defaults stay active |
 
-The notification offers **Open config** and **Show log**. Fix the file and save: Vanta reloads
+The notification offers **Open config** and **Show log**. Fix the file and save: Vedik reloads
 and the status item returns to normal.
 
 ## Status bar
 
 | Item | Meaning |
 |---|---|
-| ⚙ **Vanta** | Config loaded, or no config yet. Click to open or create it |
-| ↻ **Vanta** | Loading |
-| ⛔ **Vanta config** (red) | Recovery mode. Click for the log |
+| ⚙ **Vedik** | Config loaded, or no config yet. Click to open or create it |
+| ↻ **Vedik** | Loading |
+| ⛔ **Vedik config** (red) | Recovery mode. Click for the log |

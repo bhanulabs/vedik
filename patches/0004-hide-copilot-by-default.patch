@@ -7,7 +7,7 @@ index 1c053e60..2fa6905d 100644
  	export const DETECT_HC = new Setting<boolean>('window.autoDetectHighContrast', true);
  	export const SYSTEM_COLOR_THEME = new Setting<'default' | 'auto' | 'light' | 'dark'>('window.systemColorTheme', 'default');
 -	export const AUXILIARYBAR_DEFAULT_VISIBILITY = new Setting<'hidden' | 'visibleInWorkspace' | 'visible' | 'maximizedInWorkspace' | 'maximized'>('workbench.secondarySideBar.defaultVisibility', 'visibleInWorkspace');
-+	export const AUXILIARYBAR_DEFAULT_VISIBILITY = new Setting<'hidden' | 'visibleInWorkspace' | 'visible' | 'maximizedInWorkspace' | 'maximized'>('workbench.secondarySideBar.defaultVisibility', 'hidden'); // Vanta fork patch: matches the workbench default
++	export const AUXILIARYBAR_DEFAULT_VISIBILITY = new Setting<'hidden' | 'visibleInWorkspace' | 'visible' | 'maximizedInWorkspace' | 'maximized'>('workbench.secondarySideBar.defaultVisibility', 'hidden'); // Vedik fork patch: matches the workbench default
  }
  
  interface IPartSplashOverrideWorkspaces {
@@ -20,7 +20,7 @@ index 7027a315..18f3f7ad 100644
  
  		// Agents Window (hidden when AI features are disabled)
 -		if (this.configurationService.getValue<boolean>(ChatAIDisabledSettingId) !== true) {
-+		// Vanta fork patch: AI features are disabled by default; the main process doesn't see the
++		// Vedik fork patch: AI features are disabled by default; the main process doesn't see the
 +		// setting's registered default, so require an explicit `false`.
 +		if (this.configurationService.getValue<boolean>(ChatAIDisabledSettingId) === false) {
  			tasks.push({
@@ -35,7 +35,7 @@ index 6ca36894..89ee4d3e 100644
  				'type': 'string',
  				'enum': ['hidden', 'visibleInWorkspace', 'visible', 'maximizedInWorkspace', 'maximized'],
 -				'default': 'visibleInWorkspace',
-+				// Vanta fork patch: hidden by default; it opened for Copilot Chat, which Vanta turns off.
++				// Vedik fork patch: hidden by default; it opened for Copilot Chat, which Vedik turns off.
 +				'default': 'hidden',
  				'description': localize('secondarySideBarDefaultVisibility', "Controls the default visibility of the secondary side bar in workspaces or empty windows that are opened for the first time. Can be overridden by the agent sessions startup editor setting."),
  				'enumDescriptions': [
@@ -49,7 +49,7 @@ index 81afad45..6bd81096 100644
  			type: 'boolean',
  			description: nls.localize('chat.disableAIFeatures', "Disable and hide built-in AI features provided by GitHub Copilot, including chat and inline suggestions."),
 -			default: false,
-+			// Vanta fork patch: on by default. Vanta's AI is Claude; set to false to bring back Copilot.
++			// Vedik fork patch: on by default. Vedik's AI is Claude; set to false to bring back Copilot.
 +			default: true,
  			scope: ConfigurationScope.WINDOW,
  		},

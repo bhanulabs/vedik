@@ -1,6 +1,6 @@
 ---
 title: Native plugins
-description: Vanta's own plugin API, with permissions.
+description: Vedik's own plugin API, with permissions.
 sidebar:
   order: 2
   badge:
@@ -10,12 +10,12 @@ sidebar:
 
 <span class="status planned">Planned · M5</span>
 
-Alongside VS Code extensions, Vanta will have **native plugins** built on the same programmable API
+Alongside VS Code extensions, Vedik will have **native plugins** built on the same programmable API
 as your config: commands, keymaps, hooks, syntax queries, index queries, debug control and UI
 panels.
 
 ```ts
-import type { PluginContext } from 'vanta';
+import type { PluginContext } from 'vedik';
 
 export function activate(context: PluginContext) {
 	context.commands.register({

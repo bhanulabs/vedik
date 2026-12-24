@@ -198,27 +198,27 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/debug@4.1.13)(@types/node@24.19.5)(lightningcss@1.33.0)(yaml@2.9.1)
 
-  extensions/vanta-core:
+  extensions/vedik-core:
     dependencies:
-      '@vanta/code-intelligence':
+      '@vedik/code-intelligence':
         specifier: workspace:*
         version: link:../../packages/code-intelligence
-      '@vanta/config':
+      '@vedik/config':
         specifier: workspace:*
         version: link:../../packages/config
-      '@vanta/config-runtime':
+      '@vedik/config-runtime':
         specifier: workspace:*
         version: link:../../packages/config-runtime
-      '@vanta/editor-api':
+      '@vedik/editor-api':
         specifier: workspace:*
         version: link:../../packages/editor-api
-      '@vanta/editor-core':
+      '@vedik/editor-core':
         specifier: workspace:*
         version: link:../../packages/editor-core
-      '@vanta/modal-engine':
+      '@vedik/modal-engine':
         specifier: workspace:*
         version: link:../../packages/modal-engine
-      '@vanta/syntax-engine':
+      '@vedik/syntax-engine':
         specifier: workspace:*
         version: link:../../packages/syntax-engine
       esbuild:
@@ -231,7 +231,7 @@ importers:
 
   packages/code-intelligence:
     dependencies:
-      '@vanta/syntax-engine':
+      '@vedik/syntax-engine':
         specifier: workspace:*
         version: link:../syntax-engine
       ignore:
@@ -245,7 +245,7 @@ importers:
 
   packages/config-runtime:
     dependencies:
-      '@vanta/config':
+      '@vedik/config':
         specifier: workspace:*
         version: link:../config
       esbuild:
@@ -256,7 +256,7 @@ importers:
 
   packages/editor-core:
     dependencies:
-      '@vanta/editor-api':
+      '@vedik/editor-api':
         specifier: workspace:*
         version: link:../editor-api
 

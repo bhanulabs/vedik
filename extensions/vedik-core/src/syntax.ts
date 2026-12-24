@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { SyntaxEngine, type StructureKind, type SyntaxDocument, type TextObjectOverride } from '@vanta/syntax-engine';
+import { SyntaxEngine, type StructureKind, type SyntaxDocument, type TextObjectOverride } from '@vedik/syntax-engine';
 
 interface Tracked {
 	doc: SyntaxDocument | undefined;
@@ -14,7 +14,7 @@ interface SelectionHistory {
 	expected: readonly vscode.Selection[];
 }
 
-const CONTEXT_KEY = 'vanta.syntaxSupported';
+const CONTEXT_KEY = 'vedik.syntaxSupported';
 
 /**
  * Keeps a tree-sitter tree for every open document in a supported language, updated

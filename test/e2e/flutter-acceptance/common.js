@@ -1,4 +1,4 @@
-// Shared helpers for the Flutter acceptance runners (run inside Vanta's extension host).
+// Shared helpers for the Flutter acceptance runners (run inside Vedik's extension host).
 // Settings come from the environment set by scripts/flutter-acceptance.mjs.
 const vscode = require('vscode');
 const fs = require('fs');
@@ -23,7 +23,7 @@ async function until(label, fn, timeoutMs = 30000, every = 250) {
 
 /** Appends checks to the results file as they happen, so a hang still leaves a trail. */
 function reporter(phase) {
-	const file = process.env.VANTA_ACCEPTANCE_RESULTS;
+	const file = process.env.VEDIK_ACCEPTANCE_RESULTS;
 	const t0 = Date.now();
 	const write = (entry) => fs.appendFileSync(file, JSON.stringify({ phase, s: Math.round((Date.now() - t0) / 1000), ...entry }) + '\n');
 	return {

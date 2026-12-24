@@ -17,10 +17,10 @@ Code-OSS-based editors. Use these from Open VSX instead:
 | **Ruff** (`charliermarsh.ruff`) | Linting and formatting |
 | **Python Debugger** (`ms-python.debugpy`) | debugpy-based debugging |
 
-Vanta works well with [uv](https://docs.astral.sh/uv/)-managed environments: select the interpreter
+Vedik works well with [uv](https://docs.astral.sh/uv/)-managed environments: select the interpreter
 in `.venv` and you're set.
 
-## Vanta extras
+## Vedik extras
 
 | Feature | Status |
 |---|---|

@@ -9,13 +9,13 @@ exports.run = async function () {
 		r.check('Dart-Code installed from Open VSX', !!dart, dart?.packageJSON.version);
 		await dart.activate();
 		await until('Dart-Code Flutter commands', async () => (await vscode.commands.getCommands(false)).includes('_flutter.create'), 120000);
-		const target = process.env.VANTA_ACCEPTANCE_APP;
+		const target = process.env.VEDIK_ACCEPTANCE_APP;
 		// "New Project" creates the folder, then runs `_flutter.create` in it with the picked options.
 		fs.mkdirSync(target, { recursive: true });
 		const result = await vscode.commands.executeCommand('_flutter.create', {
 			packagePath: target,
 			packageName: path.basename(target),
-			triggerData: { template: 'app', platforms: [process.env.VANTA_ACCEPTANCE_PLATFORM] },
+			triggerData: { template: 'app', platforms: [process.env.VEDIK_ACCEPTANCE_PLATFORM] },
 		});
 		const exitCode = typeof result === 'object' ? result?.exitCode : result;
 		r.check('New Project: flutter create (Application)', exitCode === 0 && fs.existsSync(path.join(target, 'lib', 'main.dart')), { exitCode });

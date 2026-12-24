@@ -4,7 +4,7 @@ import { LANGUAGES, RUNTIME_WASM } from './languages.js';
 import { TextObjectQuery } from './textobjects.js';
 import type { WasmResolver } from './types.js';
 
-/** A user's text-object query for one language: added to Vanta's, or replacing it. */
+/** A user's text-object query for one language: added to Vedik's, or replacing it. */
 export interface TextObjectOverride {
 	readonly query: string;
 	readonly replace?: boolean;
@@ -51,7 +51,7 @@ export class SyntaxEngine {
 
 	/**
 	 * Use the user's text-object queries (language id → query). Each is compiled now; one that
-	 * doesn't compile is reported and that language keeps Vanta's query.
+	 * doesn't compile is reported and that language keeps Vedik's query.
 	 */
 	async setTextObjectOverrides(overrides: Readonly<Record<string, TextObjectOverride>>): Promise<{ languageId: string; message: string }[]> {
 		this.#overrides = overrides;
@@ -85,7 +85,7 @@ export class SyntaxEngine {
 		}
 	}
 
-	/** The query source a language uses: Vanta's, plus or instead of the user's. */
+	/** The query source a language uses: Vedik's, plus or instead of the user's. */
 	textObjectSource(languageId: string, withOverride = true): string | undefined {
 		const adapter = LANGUAGES[languageId];
 		if (!adapter) return undefined;

@@ -1,26 +1,26 @@
 ---
 title: Introduction
-description: What Vanta is, who it's for, and what works today.
+description: What Vedik is, who it's for, and what works today.
 sidebar:
   order: 1
 ---
 
-**Vanta is an open-source, programmable development environment built on Code-OSS**, the MIT-licensed
+**Vedik is an open-source, programmable development environment built on Code-OSS**, the MIT-licensed
 core of VS Code. It brings together ideas from four editors:
 
-| From | Idea | In Vanta |
+| From | Idea | In Vedik |
 |---|---|---|
-| **Emacs** | Everything is programmable | Every action is a command; you configure Vanta in TypeScript (`~/.vanta/config.ts`) |
+| **Emacs** | Everything is programmable | Every action is a command; you configure Vedik in TypeScript (`~/.vedik/config.ts`) |
 | **Vim** | Composable modal editing | Traditional editing by default, plus a real modal engine when you want speed |
 | **JetBrains** | The IDE understands the project | Tree-sitter structure and a persistent project index with Search Everywhere, Find Usages, call and type hierarchy |
 | **VS Code** | A huge extension ecosystem | Code-OSS's extension host, with extensions from [Open VSX](https://open-vsx.org) |
 
-On top of that, Vanta is designed to be **AI-native**: Claude works through the same structured
+On top of that, Vedik is designed to be **AI-native**: Claude works through the same structured
 commands you use, with your approval.
 
 ## Familiar by default
 
-You don't have to learn anything to start. Vanta opens like the editor you already know: tabs,
+You don't have to learn anything to start. Vedik opens like the editor you already know: tabs,
 explorer, `Ctrl+P`, `Ctrl+S`. Power is layered on progressively:
 
 1. **Beginner:** click, type, use the familiar shortcuts.
@@ -30,7 +30,7 @@ explorer, `Ctrl+P`, `Ctrl+S`. Power is layered on progressively:
 
 ## What works today
 
-Vanta is in **early development** (milestone M2). This documentation covers everything planned, and
+Vedik is in **early development** (milestone M2). This documentation covers everything planned, and
 each page carries a status label:
 
 - <span class="status available">Available</span> works in the current build.
@@ -47,8 +47,8 @@ each page carries a status label:
 | Vim mode and structural text objects | <span class="status available">Available</span> |
 | Project index (files, symbols, imports), Search Everywhere | <span class="status available">Available</span> |
 | Find Usages, call and type hierarchy | <span class="status available">Available</span> |
-| Vanta debug API, Smart Step Into | <span class="status planned">Planned · M4</span> |
+| Vedik debug API, Smart Step Into | <span class="status planned">Planned · M4</span> |
 | Native plugin API | <span class="status planned">Planned · M5</span> |
 | Claude agent | <span class="status planned">Planned · M6</span> |
 
-Next: [Install Vanta](/docs/start/installation/), then take the [ten-minute tour](/docs/start/tour/).
+Next: [Install Vedik](/docs/start/installation/), then take the [ten-minute tour](/docs/start/tour/).

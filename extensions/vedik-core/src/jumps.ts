@@ -1,8 +1,8 @@
-import type { StructureKind } from '@vanta/syntax-engine';
+import type { StructureKind } from '@vedik/syntax-engine';
 
 /**
  * Structural jumps for traditional editing, one pair of commands per built-in kind (Vim mode has
- * `]f` `[f`, `]k` `[k`…). Kinds come from the language's text-object query; `vanta.syntax.jump`
+ * `]f` `[f`, `]k` `[k`…). Kinds come from the language's text-object query; `vedik.syntax.jump`
  * takes any kind, including ones a user's query adds.
  */
 export interface Jump {
@@ -28,24 +28,24 @@ export const KINDS: readonly { kind: StructureKind; name: string }[] = [
 ];
 
 export const JUMPS: readonly Jump[] = KINDS.flatMap(({ kind, name }) => [
-	{ id: `vanta.syntax.next${name}`, title: `Go to Next ${name}`, kind, direction: 1 as const, select: false },
-	{ id: `vanta.syntax.previous${name}`, title: `Go to Previous ${name}`, kind, direction: -1 as const, select: false },
+	{ id: `vedik.syntax.next${name}`, title: `Go to Next ${name}`, kind, direction: 1 as const, select: false },
+	{ id: `vedik.syntax.previous${name}`, title: `Go to Previous ${name}`, kind, direction: -1 as const, select: false },
 	...(kind === 'function'
 		? [
-				{ id: 'vanta.syntax.selectToNextFunction', title: 'Select to Next Function', kind, direction: 1 as const, select: true },
-				{ id: 'vanta.syntax.selectToPreviousFunction', title: 'Select to Previous Function', kind, direction: -1 as const, select: true },
+				{ id: 'vedik.syntax.selectToNextFunction', title: 'Select to Next Function', kind, direction: 1 as const, select: true },
+				{ id: 'vedik.syntax.selectToPreviousFunction', title: 'Select to Previous Function', kind, direction: -1 as const, select: true },
 			]
 		: []),
 ]);
 
-/** Arguments of `vanta.syntax.jump`, for keybindings and config commands. */
+/** Arguments of `vedik.syntax.jump`, for keybindings and config commands. */
 export interface JumpArgs {
 	readonly kind: StructureKind;
 	readonly direction?: 'next' | 'previous';
 	readonly select?: boolean;
 }
 
-/** Arguments of `vanta.syntax.select`. */
+/** Arguments of `vedik.syntax.select`. */
 export interface SelectArgs {
 	readonly kind: StructureKind;
 	readonly inner?: boolean;

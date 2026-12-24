@@ -1,11 +1,11 @@
 ---
 title: Installation
-description: Build Vanta from source, run it, and build the Windows installer.
+description: Build Vedik from source, run it, and build the Windows installer.
 sidebar:
   order: 2
 ---
 
-There are no published downloads yet: build Vanta from source, then either run it from the
+There are no published downloads yet: build Vedik from source, then either run it from the
 checkout or [build the Windows installer](#build-the-windows-installer). Signed installers come
 with the public alpha (see the [roadmap](/docs/project/roadmap/)).
 
@@ -29,32 +29,32 @@ release builds are not affected.
 ## Build and run
 
 ```powershell
-git clone --recurse-submodules <repo-url> vanta
-cd vanta
+git clone --recurse-submodules <repo-url> vedik
+cd vedik
 . .\scripts\dev-env.ps1            # Node via fnm; PYTHON for node-gyp from uv
-pnpm install                       # Vanta packages
+pnpm install                       # Vedik packages
 pnpm test
-pnpm -r build                      # packages + the vanta-core extension
-node scripts/apply-product.mjs     # apply Vanta branding to code-oss
-node scripts/apply-patches.mjs     # apply Vanta source patches
+pnpm -r build                      # packages + the vedik-core extension
+node scripts/apply-product.mjs     # apply Vedik branding to code-oss
+node scripts/apply-patches.mjs     # apply Vedik source patches
 cd code-oss
 pnpm install                       # downloads Electron, builds native modules
 pnpm run compile                   # use `pnpm run watch` while developing
 cd ..
-pnpm dev                           # build vanta-core, launch Vanta Dev
+pnpm dev                           # build vedik-core, launch Vedik Dev
 ```
 
 The first Code-OSS compile takes a few minutes. Day to day, `pnpm dev` is all you need:
 
 | Command | Does |
 |---|---|
-| `pnpm dev` | Build the Vanta packages and vanta-core, launch Vanta Dev |
+| `pnpm dev` | Build the Vedik packages and vedik-core, launch Vedik Dev |
 | `pnpm dev C:\src\my_flutter_app` | …and open a folder |
 | `pnpm dev --oss` | Also rebuild the Code-OSS client (after changing `code-oss` or `patches/`) |
 | `pnpm dev --no-build` | Launch only |
 
 Other arguments go to the app, e.g. `--user-data-dir <dir>` for a fresh profile. After changing
-vanta-core while it runs, rebuild (`pnpm -r build`) and run **Developer: Reload Window**.
+vedik-core while it runs, rebuild (`pnpm -r build`) and run **Developer: Reload Window**.
 
 ## Build the Windows installer
 
@@ -64,18 +64,18 @@ After the steps above:
 pnpm package:windows               # ~20 min; add -- --skip-app to reuse the packaged app
 ```
 
-This packages the minified app into `VSCode-win32-x64/` (next to `code-oss/`), adds `vanta-core` to
+This packages the minified app into `VSCode-win32-x64/` (next to `code-oss/`), adds `vedik-core` to
 it as a built-in extension, and builds the per-user installer
-`dist/installer/VantaUserSetup-x64-<version>.exe` with Inno Setup. `-- --target system` builds the
+`dist/installer/VedikUserSetup-x64-<version>.exe` with Inno Setup. `-- --target system` builds the
 all-users installer instead.
 
 The installer isn't code-signed yet, so Windows SmartScreen shows "Windows protected your PC" the
 first time: choose **More info → Run anyway**. The installed app keeps its extensions in
-`~/.vanta/extensions` next to your config, and its settings in `%APPDATA%\Vanta`.
+`~/.vedik/extensions` next to your config, and its settings in `%APPDATA%\Vedik`.
 
 ## Verify
 
-- The window title and data folders say **Vanta**.
-- Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd>. A "Hello from Vanta" notification appears.
+- The window title and data folders say **Vedik**.
+- Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd>. A "Hello from Vedik" notification appears.
 - Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. The [leader popup](/docs/editing/leader-key/) opens.
 - In the Extensions view, search for **Flutter**. Results come from Open VSX.

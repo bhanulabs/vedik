@@ -5,7 +5,7 @@ import type {
 	Disposable,
 	EventBus,
 	ExecuteOptions,
-} from '@vanta/editor-api';
+} from '@vedik/editor-api';
 
 const COMMAND_ID = /^[A-Za-z][\w-]*(\.[\w-]+)+$/;
 

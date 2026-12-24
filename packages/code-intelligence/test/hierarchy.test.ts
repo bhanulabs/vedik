@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { SyntaxEngine } from '@vanta/syntax-engine';
-import { nodeWasmResolver } from '@vanta/syntax-engine/node';
+import { SyntaxEngine } from '@vedik/syntax-engine';
+import { nodeWasmResolver } from '@vedik/syntax-engine/node';
 import { Indexer, extract, type CallGroup, type TypeLink } from '../src/index.js';
 
 let engine: SyntaxEngine;
@@ -61,7 +61,7 @@ describe('Indexer hierarchies', () => {
 	});
 
 	async function project(files: Record<string, string>): Promise<{ ix: Indexer; root: string }> {
-		dir = mkdtempSync(join(tmpdir(), 'vanta-hierarchy-'));
+		dir = mkdtempSync(join(tmpdir(), 'vedik-hierarchy-'));
 		const root = join(dir, 'app');
 		for (const [rel, text] of Object.entries(files)) {
 			const path = join(root, ...rel.split('/'));

@@ -1,5 +1,5 @@
 ---
-title: Claude in Vanta
+title: Claude in Vedik
 description: An AI agent that uses the same tools you do, grounded in the project index.
 sidebar:
   order: 1
@@ -10,12 +10,12 @@ sidebar:
 
 <span class="status planned">Planned · M6</span>
 
-Vanta's AI provider is **Claude**, by Anthropic. The design principle: **Claude works through the
+Vedik's AI provider is **Claude**, by Anthropic. The design principle: **Claude works through the
 same structured APIs that you and your config use**, not by poking at editor internals or only
 reading files and running shell commands.
 
 :::note[GitHub Copilot]
-Code-OSS ships GitHub Copilot's chat and sign-in. Vanta turns them off by default: no sign-in
+Code-OSS ships GitHub Copilot's chat and sign-in. Vedik turns them off by default: no sign-in
 dialog, no Chat panel, no Copilot status items. To use Copilot anyway, set
 `"chat.disableAIFeatures": false` in your settings.
 :::
@@ -48,5 +48,5 @@ Because Claude can see the [project index](/docs/intelligence/project-index/), y
 
 ## Setup (planned)
 
-Bring your own Anthropic API key. Vanta stores it in your operating system's keychain, never in
-plain text. The model is configurable in `vanta.config.ts`.
+Bring your own Anthropic API key. Vedik stores it in your operating system's keychain, never in
+plain text. The model is configurable in `vedik.config.ts`.

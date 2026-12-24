@@ -1,4 +1,4 @@
-# Vanta — Technical Architecture & Implementation Plan
+# Vedik — Technical Architecture & Implementation Plan
 
 > **Familiar by default. Powerful by design.**
 > A programmable development environment: Emacs-style programmability (in TypeScript), Vim-style
@@ -7,9 +7,9 @@
 
 **Two principles that drive every decision**
 
-1. *Vanta is a programmable platform whose default application happens to be a code editor.*
+1. *Vedik is a programmable platform whose default application happens to be a code editor.*
    Keyboard, mouse, config scripts, plugins and AI agents all go through **one** command system.
-2. *Vanta understands the whole project, not just the open file.*
+2. *Vedik understands the whole project, not just the open file.*
 
 ---
 
@@ -25,9 +25,9 @@
 | Syntax | Tree-sitter, a core capability shared by the editing, indexing, plugin and AI layers |
 | Semantics | LSP (+ compiler/build integrations) as the source of truth |
 | Project index | Custom incremental indexer, SQLite + FTS5, behind an `IndexStore` interface |
-| Debugging | Reuse Code-OSS DAP and debug UI; add the Vanta API and JetBrains-style workflows |
-| Configuration | `vanta.config.ts` (`defineConfig`), loaded with esbuild, in an isolated process |
-| Plugins | Native Vanta plugins (permissioned) + VS Code extensions via the existing extension host |
+| Debugging | Reuse Code-OSS DAP and debug UI; add the Vedik API and JetBrains-style workflows |
+| Configuration | `vedik.config.ts` (`defineConfig`), loaded with esbuild, in an isolated process |
+| Plugins | Native Vedik plugins (permissioned) + VS Code extensions via the existing extension host |
 | VS Code compatibility | *Eventual*: keep what Code-OSS gives, measure by tiers, never promise 100% |
 | AI | Agents use the same structured APIs as humans: approvals, audit log, diff preview |
 | Background work | Utility processes / workers; never the renderer |
@@ -51,12 +51,12 @@
    Electron's Node version. Spike both in Phase 0.
 6. **Config is not a sandbox.** Node's `vm` is not a security boundary. User config is *trusted*
    code that runs in its own process. Third-party plugins get permissions and, later, real isolation.
-7. **The name.** Vanta Inc. is a well-known security and compliance company. That's a trademark
+7. **The name.** Vedik Inc. is a well-known security and compliance company. That's a trademark
    risk. Keep the name in `product.json` plus one constants module so a rename is cheap.
 8. **Windows Smart App Control blocks dev builds.** With SAC enforcing, Windows refuses to load
    unsigned native `.node` modules ("An Application Control policy has blocked this file"). Code-OSS
    dev builds compile many of them (node-pty, spdlog, watchers, sqlite). Contributors need SAC off,
-   or must build in WSL2 or a VM. Vanta's own packages avoid native modules (WASM Rollup in tests).
+   or must build in WSL2 or a VM. Vedik's own packages avoid native modules (WASM Rollup in tests).
    Signed release builds are not affected.
 9. **The sprint plan assumed macOS.** You're on Windows, so Phase 0 below uses Windows prerequisites.
 10. **The roadmaps in the chat conflict.** The MVP table makes Vim mode and JS config *required*,
@@ -98,7 +98,7 @@ Platform services (Code-OSS): files · terminal/PTY · git · extension host · 
 ### Repository layout
 
 ```
-vanta/
+vedik/
 ├── code-oss/                    # microsoft/vscode at a pinned release tag (submodule/subtree)
 ├── product/                     # product.json overlay, branding, icons, build scripts
 ├── packages/                    # pnpm workspace; extract to npm only when needed
@@ -108,7 +108,7 @@ vanta/
 │   ├── syntax-engine/           # parser manager, document sync, queries (highlights/textobjects/folds/locals/injections), structural ops
 │   ├── code-intelligence/       # indexer, storage, file/symbol/ref indexes, graphs, search engine
 │   ├── language-engine/         # LSP glue, diagnostics, refactoring, language adapters (TS, Dart, Python…)
-│   ├── debug-engine/            # Vanta debug API over IDebugService, Smart Step Into, index links
+│   ├── debug-engine/            # Vedik debug API over IDebugService, Smart Step Into, index links
 │   ├── plugin-runtime/          # manifests, lifecycle, permissions
 │   └── ai-engine/               # context engine, agent tools, approvals, audit log
 ├── extensions/                  # built-in extensions hosting the packages in the workbench
@@ -133,7 +133,7 @@ Five primitives, all typed:
 Public surface: `editor.{commands,keymaps,events,hooks,workspace,buffers,windows,syntax,index,language,debug,ui,terminal,plugins}`.
 It is versioned with semver, independently of `vscode`.
 
-**Config runtime:** `~/.vanta/config.ts` (plus `keymaps.ts`, `commands.ts`, `hooks.ts`, `plugins.ts`).
+**Config runtime:** `~/.vedik/config.ts` (plus `keymaps.ts`, `commands.ts`, `hooks.ts`, `plugins.ts`).
 Lifecycle: locate → esbuild bundle → validate (schema) → register commands, keymaps and hooks →
 activate plugins → publish diagnostics with source locations → hot-reload on change. Config runs
 in its **own process over typed RPC**. A crashing config drops you into **recovery mode** (defaults
@@ -214,7 +214,7 @@ uses the index to check usages first.
 
 Code-OSS already has the DAP client, breakpoints (conditional, hit-count, logpoints, function,
 exception, inline), variables, watches, call stack, debug console, `launch.json`, attach and
-multi-session. **Don't rebuild any of that.** Vanta adds:
+multi-session. **Don't rebuild any of that.** Vedik adds:
 1. `editor.debug.*`, a typed facade over `IDebugService` (`start`, `continue`, `stepOver/Into/Out`,
    `breakpoints.add`, `sessions.active`, `variables.get`, `callStack.get`).
 2. `defineConfig({ debug: { configurations } })`, merged with `launch.json`.
@@ -245,11 +245,11 @@ cancellation, and an audit log of every tool call. Flagship query: *"What breaks
 interface? Include implementations, usages, dependent modules and tests, then propose a refactor."*
 
 **Provider: Claude.** The `ai-engine` calls Claude through the Anthropic TypeScript SDK. The SDK
-runs in a separate process, never the renderer. Vanta's agent APIs are exposed to Claude as tools
+runs in a separate process, never the renderer. Vedik's agent APIs are exposed to Claude as tools
 (tool use), with prompt caching for the large stable context such as the project map and index
 summaries. Users bring their own API key, stored in the OS keychain through Code-OSS
 `SecretStorage`. Choose model IDs and check SDK features against the current Anthropic docs when
-M6 starts, and keep the model configurable in `vanta.config.ts`.
+M6 starts, and keep the model configurable in `vedik.config.ts`.
 
 ### 4.9 Flutter integration (first-class, on par with VS Code)
 
@@ -257,19 +257,19 @@ VS Code's Flutter experience comes from the **Dart-Code** extension (`Dart-Code.
 `Dart-Code.flutter`, MIT, published on Open VSX). It drives the Dart analysis server (LSP), the
 Flutter daemon (devices, emulators) and the Dart Debug Adapter (DAP).
 
-- **Ship Dart-Code as a recommended built-in.** Vanta's first-run Flutter preset installs it.
+- **Ship Dart-Code as a recommended built-in.** Vedik's first-run Flutter preset installs it.
   Everything VS Code users get works from day one: device picker, hot reload/restart, DevTools,
   widget inspector, Flutter Outline, pub commands, test runner, debugging, and `launch.json`.
-- **Vanta adds on top** (no fork of Dart-Code):
-  - Its commands and debug sessions exposed as Vanta commands, so they can be bound to the leader
+- **Vedik adds on top** (no fork of Dart-Code):
+  - Its commands and debug sessions exposed as Vedik commands, so they can be bound to the leader
     key and called from config, plugins and Claude (`SPC f r` hot reload, `SPC f d` select device).
   - Dart/Flutter tree-sitter text objects: widget (`ax/ix`, `]x/[x`; `aw/iw` stay Vim's word),
     build method, named argument. "Wrap/unwrap widget" acts on the same widget. ✓ widget, wrap.
   - Indexer adapter: pubspec packages, `part`/`part of`, exports, generated `*.g.dart` and
     `*.freezed.dart` linked to their sources, **Riverpod providers** (definition → `ref.watch/read`
     usages ✓) and `go_router` routes as indexed symbols.
-  - A Flutter workspace preset in `vanta.config.ts`: layout, keymaps, run configs, `flutter test` tasks.
-- **Acceptance test (M2):** create, run, hot-reload, debug and test a Flutter app in Vanta with no
+  - A Flutter workspace preset in `vedik.config.ts`: layout, keymaps, run configs, `flutter test` tasks.
+- **Acceptance test (M2):** create, run, hot-reload, debug and test a Flutter app in Vedik with no
   steps that differ from VS Code. ✓ Passed 2026-12-23 (Flutter 3.50.4, Dart-Code 3.150 from Open VSX,
   Windows desktop): New Project → run → hot reload → breakpoint, stack, variables, evaluate → stop →
   Test Explorer run all. Rerun with `pnpm test:flutter-acceptance`.
@@ -293,9 +293,9 @@ Estimates assume one experienced full-time engineer reusing Code-OSS. Treat them
 
 | Milestone | Track A: Platform & editing | Track B: Intelligence | Exit criterion |
 |---|---|---|---|
-| **M0 Foundation** (wk 1–2) | Code-OSS at a pinned tag, branding, Open VSX, pnpm workspace, Windows build, CI, ADRs | Spikes: tree-sitter (built-in vs. web-tree-sitter), SQLite option | `Vanta.exe` runs, installs the Dart extension from Open VSX, and loads `vanta-core` |
-| **M1 Programmable core** (wk 3–5) | Command registry, event bus, hooks, keymap engine (leader + which-key), `vanta.config.ts` runtime + hot reload + recovery mode | Syntax engine: document sync, query packs (TS/Dart/Py), expand/shrink selection | A config file adds a command + leader binding live; syntax selection works in Dart |
-| **M2 Daily driver = MVP** (wk 6–9) | Hybrid Vim: modes, motions, operators, text objects, registers, counts, repeat, macros; structural `af/ic/]f` | File index + **Go to File**; symbol index + **Search Everywhere** | **You use Vanta daily** for Flutter + FastAPI work |
+| **M0 Foundation** (wk 1–2) | Code-OSS at a pinned tag, branding, Open VSX, pnpm workspace, Windows build, CI, ADRs | Spikes: tree-sitter (built-in vs. web-tree-sitter), SQLite option | `Vedik.exe` runs, installs the Dart extension from Open VSX, and loads `vedik-core` |
+| **M1 Programmable core** (wk 3–5) | Command registry, event bus, hooks, keymap engine (leader + which-key), `vedik.config.ts` runtime + hot reload + recovery mode | Syntax engine: document sync, query packs (TS/Dart/Py), expand/shrink selection | A config file adds a command + leader binding live; syntax selection works in Dart |
+| **M2 Daily driver = MVP** (wk 6–9) | Hybrid Vim: modes, motions, operators, text objects, registers, counts, repeat, macros; structural `af/ic/]f` | File index + **Go to File**; symbol index + **Search Everywhere** | **You use Vedik daily** for Flutter + FastAPI work |
 | **M3 Project intelligence** (wk 10–14) | Onboarding (mode picker, keymap discovery), settings UI, packaging, installer | `symbol_refs` + LSP semantic pass + dirty overlay → **Find Usages** (✓ 2026-12-24: word index + on-demand Tree-sitter pass + LSP confirmation + unsaved-editor overlay); call and type hierarchy (✓ 2026-12-24: language server first, else the index by name: callers from the word index, callees from the body, supertypes table) | Private alpha |
 | **M4 Debug & refactor** (wk 15–18) | `editor.debug` API, TS debug config, Smart Step Into, frame → symbol | Refactoring surface + Safe Delete; dependency graph viewer, cycle and unused detection | Debug a Flutter app and a FastAPI service fully from config |
 | **M5 Plugins** (wk 19–22) | Native plugin API, manifests, permissions, docs | Index query API exposed to plugins | A third-party plugin adds a command + index query |
@@ -325,23 +325,23 @@ Estimates assume one experienced full-time engineer reusing Code-OSS. Treat them
 
 | Day | Task |
 |---|---|
-| 1 | Install Node 24.22.3 (fnm, from `code-oss/.nvmrc`), Python 3.12 (**uv**), VS 2022 Build Tools ("Desktop development with C++" + Spectre libs), Git; `git init` vanta |
+| 1 | Install Node 24.22.3 (fnm, from `code-oss/.nvmrc`), Python 3.12 (**uv**), VS 2022 Build Tools ("Desktop development with C++" + Spectre libs), Git; `git init` vedik |
 | 1–2 | Add `microsoft/vscode` at the latest stable tag; `npm ci`, `npm run watch`, `scripts\code.bat`; confirm the stock build |
-| 2 | Branding in `product.json`: names, `applicationName: vanta`, `dataFolderName: .vanta`, win32 IDs, Open VSX gallery |
+| 2 | Branding in `product.json`: names, `applicationName: vedik`, `dataFolderName: .vedik`, win32 IDs, Open VSX gallery |
 | 3 | Upstream merge script + CI (GitHub Actions on Windows) |
 | 3–4 | Write ADRs 1–5 |
 | 4–5 | Spikes: inventory Code-OSS tree-sitter; SQLite in a utility process (native vs. `node:sqlite`) |
 | 5–6 | pnpm workspace; `editor-api` + command registry prototype with tests |
 | 7 | Typed event bus + hook runner with tests |
 | 8 | Keymap abstraction (sequences, leader, contexts) with tests |
-| 9 | `extensions/vanta-core` wires the registry into the workbench; `vanta.hello` via the leader key |
+| 9 | `extensions/vedik-core` wires the registry into the workbench; `vedik.hello` via the leader key |
 | 10 | Config API prototype (`defineConfig` loaded via esbuild); docs update |
 
 ## 10. Decided (2026-12-22)
 
 | Question | Decision |
 |---|---|
-| Open source? | **Yes, from day one.** The Vanta layer is MIT, matching Code-OSS. Public GitHub repo, open ADRs and roadmap |
+| Open source? | **Yes, from day one.** The Vedik layer is MIT, matching Code-OSS. Public GitHub repo, open ADRs and roadmap |
 | Flutter | **First-class, on par with VS Code.** See §4.9 |
 | AI provider | **Claude (Anthropic)** via the official Anthropic TypeScript SDK. See §4.8 |
 | Python tooling | **uv** for interpreters, venvs and any Python scripts in the repo |

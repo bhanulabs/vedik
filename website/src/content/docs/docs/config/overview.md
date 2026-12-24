@@ -1,33 +1,33 @@
 ---
 title: Configuration overview
-description: Configure Vanta in TypeScript with ~/.vanta/config.ts.
+description: Configure Vedik in TypeScript with ~/.vedik/config.ts.
 sidebar:
   order: 1
 ---
 
 <span class="status available">Available</span>
 
-Vanta is configured in **TypeScript**, not in a large JSON file. Your config is a small program:
+Vedik is configured in **TypeScript**, not in a large JSON file. Your config is a small program:
 it defines commands, binds keys and reacts to events. It is Emacs' `init.el` idea, in a language
 you already know.
 
 ## Getting started
 
-Run **Vanta: Open Config** (leader <kbd>v</kbd> <kbd>c</kbd>, or click ⚙ **Vanta** in the status
-bar). The first time, Vanta creates:
+Run **Vedik: Open Config** (leader <kbd>v</kbd> <kbd>c</kbd>, or click ⚙ **Vedik** in the status
+bar). The first time, Vedik creates:
 
 | File | Purpose |
 |---|---|
-| `~/.vanta/config.ts` | Your config, starting from a commented example |
-| `~/.vanta/tsconfig.json` | Makes `import … from 'vanta'` type-check |
-| `~/.vanta/types/vanta.d.ts` | The API types, refreshed on every Vanta start |
+| `~/.vedik/config.ts` | Your config, starting from a commented example |
+| `~/.vedik/tsconfig.json` | Makes `import … from 'vedik'` type-check |
+| `~/.vedik/types/vedik.d.ts` | The API types, refreshed on every Vedik start |
 
 You get completions and type errors in `config.ts` as you type.
 
 ## Shape of a config
 
 ```ts
-import { defineConfig } from 'vanta';
+import { defineConfig } from 'vedik';
 
 export default defineConfig({
 	leader: 'space',                 // leader key (see Keymaps)
@@ -49,11 +49,11 @@ export default defineConfig({
 
 ## Splitting your config
 
-`config.ts` can import other files and npm packages. Vanta bundles everything with esbuild:
+`config.ts` can import other files and npm packages. Vedik bundles everything with esbuild:
 
 ```ts
-// ~/.vanta/config.ts
-import { defineConfig } from 'vanta';
+// ~/.vedik/config.ts
+import { defineConfig } from 'vedik';
 import { flutterCommands } from './flutter';
 
 export default defineConfig({ commands: { ...flutterCommands } });
@@ -62,11 +62,11 @@ export default defineConfig({ commands: { ...flutterCommands } });
 ## Where it runs
 
 Your config runs in its **own process**, not inside the editor UI. A slow or crashing config can't
-freeze or crash Vanta, and it reaches the editor only through the [Editor API](/docs/config/editor-api/).
+freeze or crash Vedik, and it reaches the editor only through the [Editor API](/docs/config/editor-api/).
 
 :::note[Trust]
 Your config is **trusted code**, like any script you run yourself: it can use Node.js (files,
 network, processes). Only put code there that you wrote or have reviewed.
 :::
 
-To try a different config folder, set `VANTA_CONFIG_DIR` before starting Vanta.
+To try a different config folder, set `VEDIK_CONFIG_DIR` before starting Vedik.

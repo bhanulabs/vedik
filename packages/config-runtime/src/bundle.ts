@@ -14,12 +14,12 @@ export type BundleResult =
 	| { readonly ok: true; readonly outFile: string; readonly inputs: readonly string[] }
 	| { readonly ok: false; readonly problems: readonly BundleProblem[]; readonly inputs: readonly string[] };
 
-/** `import { defineConfig } from 'vanta'` resolves to this tiny runtime shim. */
-const vantaModule: Plugin = {
-	name: 'vanta-config-module',
+/** `import { defineConfig } from 'vedik'` resolves to this tiny runtime shim. */
+const vedikModule: Plugin = {
+	name: 'vedik-config-module',
 	setup(b) {
-		b.onResolve({ filter: /^(vanta|@vanta\/config)$/ }, () => ({ path: 'vanta', namespace: 'vanta' }));
-		b.onLoad({ filter: /.*/, namespace: 'vanta' }, () => ({
+		b.onResolve({ filter: /^(vedik|@vedik\/config)$/ }, () => ({ path: 'vedik', namespace: 'vedik' }));
+		b.onLoad({ filter: /.*/, namespace: 'vedik' }, () => ({
 			contents: 'export const CONFIG_API_VERSION = 1; export function defineConfig(c) { return c; }',
 			loader: 'js',
 		}));
@@ -46,10 +46,10 @@ export async function bundleConfig(entry: string, outFile: string): Promise<Bund
 			sourcesContent: false,
 			metafile: true,
 			logLevel: 'silent',
-			plugins: [vantaModule],
+			plugins: [vedikModule],
 		});
 		const inputs = Object.keys(result.metafile.inputs)
-			.filter((p) => !p.startsWith('vanta:'))
+			.filter((p) => !p.startsWith('vedik:'))
 			.map(toAbsolute);
 		return { ok: true, outFile, inputs };
 	} catch (error) {

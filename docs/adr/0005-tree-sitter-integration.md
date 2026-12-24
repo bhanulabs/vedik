@@ -1,11 +1,11 @@
-# ADR 0005: Tree-sitter via web-tree-sitter in Vanta's own processes
+# ADR 0005: Tree-sitter via web-tree-sitter in Vedik's own processes
 
 - Status: Accepted (spike done 2026-12-23)
 - Date: 2026-12-23
 
 ## Context
 
-Tree-sitter is core to Vanta: structural text objects, syntax selection, folding, index
+Tree-sitter is core to Vedik: structural text objects, syntax selection, folding, index
 extraction and AI context. We first proposed reusing Code-OSS's built-in Tree-sitter. The spike
 found:
 
@@ -25,7 +25,7 @@ found:
 
 ## Decision
 
-- `@vanta/syntax-engine` uses **`web-tree-sitter` 0.27.x** and runs in Node processes we control:
+- `@vedik/syntax-engine` uses **`web-tree-sitter` 0.27.x** and runs in Node processes we control:
   the extension host for open documents, and later the indexer utility process. It never runs in
   the renderer.
 - Grammars:

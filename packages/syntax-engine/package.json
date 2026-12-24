@@ -1,7 +1,7 @@
 {
-	"name": "@vanta/syntax-engine",
+	"name": "@vedik/syntax-engine",
 	"version": "0.0.1",
-	"description": "Tree-sitter syntax engine for Vanta: incremental documents, structural selection.",
+	"description": "Tree-sitter syntax engine for Vedik: incremental documents, structural selection.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",

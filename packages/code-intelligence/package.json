@@ -1,7 +1,7 @@
 {
-	"name": "@vanta/code-intelligence",
+	"name": "@vedik/code-intelligence",
 	"version": "0.0.1",
-	"description": "Vanta project index: discovery, Tree-sitter symbol extraction, SQLite/FTS5 storage, fuzzy search.",
+	"description": "Vedik project index: discovery, Tree-sitter symbol extraction, SQLite/FTS5 storage, fuzzy search.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -19,7 +19,7 @@
 		"typecheck": "tsc -b --noEmit false"
 	},
 	"dependencies": {
-		"@vanta/syntax-engine": "workspace:*",
+		"@vedik/syntax-engine": "workspace:*",
 		"ignore": "^7.0.0",
 		"web-tree-sitter": "0.27.3"
 	}

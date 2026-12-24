@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
-import type { SyntaxEngine } from '@vanta/syntax-engine';
+import type { SyntaxEngine } from '@vedik/syntax-engine';
 import { extract } from './extract.js';
 import { findCalls, findOccurrences } from './usages.js';
 import type { CallOccurrence, ExtractedDependency, ExtractedReference, ExtractedSymbol, Occurrence } from './types.js';

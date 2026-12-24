@@ -1,4 +1,4 @@
-// Applies Vanta's source patches (patches/*.patch) to the code-oss submodule. Idempotent: a patch
+// Applies Vedik's source patches (patches/*.patch) to the code-oss submodule. Idempotent: a patch
 // that is already applied is skipped. Every patch is listed in docs/fork-patches.md.
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';

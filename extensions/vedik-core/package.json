@@ -1,0 +1,768 @@
+{
+	"name": "vedik-core",
+	"displayName": "Vedik Core",
+	"description": "Hosts the Vedik programmable environment: commands, keymaps, hooks, config runtime, syntax engine and Vim mode.",
+	"version": "0.0.1",
+	"publisher": "vedik",
+	"license": "MIT",
+	"private": true,
+	"engines": {
+		"vscode": "^1.100.0"
+	},
+	"categories": [
+		"Other"
+	],
+	"activationEvents": [
+		"onStartupFinished"
+	],
+	"main": "./dist/extension.js",
+	"contributes": {
+		"themes": [
+			{
+				"label": "Vedik",
+				"uiTheme": "vs-dark",
+				"path": "./themes/vedik-color-theme.json"
+			},
+			{
+				"label": "Mariana",
+				"uiTheme": "vs-dark",
+				"path": "./themes/mariana-color-theme.json"
+			}
+		],
+		"commands": [
+			{
+				"command": "vedik.hello",
+				"title": "Hello from Vedik",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.listCommands",
+				"title": "List Vedik Commands",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.leader",
+				"title": "Leader Key (Which-Key)",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.syntax.expandSelection",
+				"title": "Expand Selection (Syntax)",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.syntax.shrinkSelection",
+				"title": "Shrink Selection (Syntax)",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.syntax.nextFunction",
+				"title": "Go to Next Function",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousFunction",
+				"title": "Go to Previous Function",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextClass",
+				"title": "Go to Next Class",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousClass",
+				"title": "Go to Previous Class",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextParameter",
+				"title": "Go to Next Parameter",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousParameter",
+				"title": "Go to Previous Parameter",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextBlock",
+				"title": "Go to Next Block",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousBlock",
+				"title": "Go to Previous Block",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextVariable",
+				"title": "Go to Next Variable",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousVariable",
+				"title": "Go to Previous Variable",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextConditional",
+				"title": "Go to Next Conditional",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousConditional",
+				"title": "Go to Previous Conditional",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextLoop",
+				"title": "Go to Next Loop",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousLoop",
+				"title": "Go to Previous Loop",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextCall",
+				"title": "Go to Next Call",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousCall",
+				"title": "Go to Previous Call",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextComment",
+				"title": "Go to Next Comment",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousComment",
+				"title": "Go to Previous Comment",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextWidget",
+				"title": "Go to Next Widget",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousWidget",
+				"title": "Go to Previous Widget",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.selectToNextFunction",
+				"title": "Select to Next Function",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.selectToPreviousFunction",
+				"title": "Select to Previous Function",
+				"category": "Vedik",
+				"enablement": "vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.inspect",
+				"title": "Inspect Syntax Node at Cursor",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.config.open",
+				"title": "Open Config",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.config.reload",
+				"title": "Reload Config",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.config.showLog",
+				"title": "Show Config Log",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.vim.toggle",
+				"title": "Toggle Vim Mode",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.search.everywhere",
+				"title": "Search Everywhere",
+				"category": "Vedik",
+				"icon": "$(search)"
+			},
+			{
+				"command": "vedik.search.files",
+				"title": "Go to File (Project Index)",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.search.symbols",
+				"title": "Go to Symbol in Project",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.index.status",
+				"title": "Project Index Status",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.index.rescan",
+				"title": "Rescan Project Index",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.flutter.menu",
+				"title": "Flutter Actions",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.run",
+				"title": "Flutter: Run App",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.runWithoutDebugging",
+				"title": "Flutter: Run Without Debugging",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.runProfile",
+				"title": "Flutter: Run in Profile Mode",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.createLaunchConfigs",
+				"title": "Flutter: Create Run Configurations",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.buildRunner",
+				"title": "Flutter: build_runner build",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.buildRunnerWatch",
+				"title": "Flutter: build_runner watch",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.analyze",
+				"title": "Flutter: Analyze",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.installExtension",
+				"title": "Flutter: Install Dart-Code Extension",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.flutter.providerUsages",
+				"title": "Flutter: Find Provider Usages",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.flutter.selectWidget",
+				"title": "Flutter: Select Widget",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.flutter.widgetActions",
+				"title": "Flutter: Widget Actions…",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.wrap",
+				"title": "Flutter: Wrap with Widget",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.wrapColumn",
+				"title": "Flutter: Wrap with Column",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.wrapRow",
+				"title": "Flutter: Wrap with Row",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.wrapPadding",
+				"title": "Flutter: Wrap with Padding",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.wrapCenter",
+				"title": "Flutter: Wrap with Center",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.wrapBuilder",
+				"title": "Flutter: Wrap with Builder",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.removeWidget",
+				"title": "Flutter: Remove Widget (Unwrap)",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.moveWidgetUp",
+				"title": "Flutter: Move Widget Up",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.moveWidgetDown",
+				"title": "Flutter: Move Widget Down",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.flutter.convertToStateful",
+				"title": "Flutter: Convert to StatefulWidget",
+				"category": "Vedik",
+				"enablement": "vedik.flutter.project"
+			},
+			{
+				"command": "vedik.findUsages",
+				"title": "Find Usages",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.callHierarchy",
+				"title": "Call Hierarchy",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.typeHierarchy",
+				"title": "Type Hierarchy",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.onboarding.open",
+				"title": "Get Started with Vedik",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.onboarding.setMode",
+				"title": "Choose Editing Mode (Traditional or Vim)",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.onboarding.setUpLanguages",
+				"title": "Install Language Support",
+				"category": "Vedik"
+			}
+		],
+		"keybindings": [
+			{
+				"command": "vedik.hello",
+				"key": "ctrl+alt+v"
+			},
+			{
+				"command": "vedik.leader",
+				"key": "ctrl+alt+space",
+				"mac": "cmd+alt+space"
+			},
+			{
+				"command": "vedik.syntax.expandSelection",
+				"key": "shift+alt+right",
+				"mac": "ctrl+shift+cmd+right",
+				"when": "editorTextFocus && vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.shrinkSelection",
+				"key": "shift+alt+left",
+				"mac": "ctrl+shift+cmd+left",
+				"when": "editorTextFocus && vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.nextFunction",
+				"key": "ctrl+alt+pagedown",
+				"mac": "cmd+alt+pagedown",
+				"when": "editorTextFocus && vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.syntax.previousFunction",
+				"key": "ctrl+alt+pageup",
+				"mac": "cmd+alt+pageup",
+				"when": "editorTextFocus && vedik.syntaxSupported"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "escape",
+				"args": "<Esc>",
+				"when": "editorTextFocus && vedik.vim.active && !suggestWidgetVisible && !parameterHintsVisible && !findWidgetVisible && !inSnippetMode && !renameInputVisible"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+[",
+				"args": "<Esc>",
+				"when": "editorTextFocus && vedik.vim.active && !suggestWidgetVisible && !parameterHintsVisible && !findWidgetVisible && !inSnippetMode && !renameInputVisible"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "enter",
+				"args": "<CR>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && !suggestWidgetVisible"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "backspace",
+				"args": "<BS>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert'"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "delete",
+				"args": "<Del>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert'"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "up",
+				"args": "<Up>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && !suggestWidgetVisible"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "down",
+				"args": "<Down>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && !suggestWidgetVisible"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "left",
+				"args": "<Left>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert'"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "right",
+				"args": "<Right>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert'"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "home",
+				"args": "<Home>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert'"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "end",
+				"args": "<End>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert'"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "tab",
+				"args": "<Tab>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && !suggestWidgetVisible"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+r",
+				"args": "<C-r>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+d",
+				"args": "<C-d>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+u",
+				"args": "<C-u>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+y",
+				"args": "<C-y>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+e",
+				"args": "<C-e>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+f",
+				"args": "<C-f>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+b",
+				"args": "<C-b>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+a",
+				"args": "<C-a>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+x",
+				"args": "<C-x>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+o",
+				"args": "<C-o>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.vim.key",
+				"key": "ctrl+i",
+				"args": "<C-i>",
+				"when": "editorTextFocus && vedik.vim.active && vedik.vim.mode != 'insert' && vedik.vim.ctrlKeys"
+			},
+			{
+				"command": "vedik.search.everywhere",
+				"key": "ctrl+alt+p",
+				"mac": "cmd+alt+p"
+			},
+			{
+				"command": "vedik.search.symbols",
+				"key": "ctrl+alt+shift+o",
+				"mac": "cmd+alt+shift+o"
+			},
+			{
+				"command": "vedik.findUsages",
+				"key": "alt+f7",
+				"when": "editorTextFocus"
+			},
+			{
+				"command": "vedik.callHierarchy",
+				"key": "ctrl+alt+h",
+				"mac": "cmd+alt+h",
+				"when": "editorTextFocus"
+			}
+		],
+		"configuration": {
+			"title": "Vedik",
+			"properties": {
+				"vedik.vim.enabled": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Use Vim modal editing (normal, insert, visual). Off by default: Vedik starts with traditional editing."
+				},
+				"vedik.vim.useSystemClipboard": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Yanks, deletes and pastes use the system clipboard, as with Vim's `clipboard=unnamedplus`."
+				},
+				"vedik.vim.useCtrlKeys": {
+					"type": "boolean",
+					"default": true,
+					"markdownDescription": "Let Vim handle `Ctrl+R`, `Ctrl+D`, `Ctrl+U`, `Ctrl+E`, `Ctrl+Y`, `Ctrl+F`, `Ctrl+B`, `Ctrl+A`, `Ctrl+X`, `Ctrl+O` and `Ctrl+I` in normal and visual mode. `Ctrl+P`, `Ctrl+Shift+P`, `Ctrl+C` and `Ctrl+V` always keep their usual meaning."
+				},
+				"vedik.flutter.preset": {
+					"type": "string",
+					"enum": [
+						"auto",
+						"off"
+					],
+					"default": "auto",
+					"enumDescriptions": [
+						"Turn the Flutter preset on when the workspace contains a Flutter project (pubspec.yaml depending on the Flutter SDK).",
+						"Never turn the Flutter preset on."
+					],
+					"markdownDescription": "Flutter workspace preset: `<leader> m` bindings, run configurations, build_runner/analyze tasks and widget refactors. Needs the Dart-Code extension for the analyzer, devices, hot reload and debugging."
+				}
+			}
+		},
+		"taskDefinitions": [
+			{
+				"type": "vedik-flutter",
+				"required": [
+					"task"
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"enum": [
+							"buildRunner",
+							"buildRunnerWatch",
+							"analyze",
+							"test",
+							"pubGet",
+							"genL10n"
+						],
+						"description": "The Flutter task to run."
+					},
+					"cwd": {
+						"type": "string",
+						"description": "Project directory (containing pubspec.yaml)."
+					}
+				}
+			}
+		],
+		"menus": {
+			"editor/context": [
+				{
+					"command": "vedik.findUsages",
+					"group": "navigation@1.5",
+					"when": "editorTextFocus && resourceScheme == file"
+				},
+				{
+					"command": "vedik.callHierarchy",
+					"group": "navigation@1.6",
+					"when": "editorTextFocus && resourceScheme == file && !editorHasCallHierarchyProvider"
+				},
+				{
+					"command": "vedik.typeHierarchy",
+					"group": "navigation@1.7",
+					"when": "editorTextFocus && resourceScheme == file && !editorHasTypeHierarchyProvider"
+				}
+			]
+		},
+		"walkthroughs": [
+			{
+				"id": "vedik.start",
+				"title": "Get Started with Vedik",
+				"description": "Pick how you edit, meet the leader key, make the editor yours in TypeScript, and set up your languages.",
+				"featuredFor": [
+					"pubspec.yaml",
+					"package.json",
+					"pyproject.toml",
+					"requirements.txt"
+				],
+				"steps": [
+					{
+						"id": "mode",
+						"title": "Traditional or Vim",
+						"description": "Edit the way you already do. Vedik's Vim mode understands code structure: functions, classes, Flutter widgets.\n[Traditional](command:vedik.onboarding.setMode?%5B%22traditional%22%5D)\n[Vim](command:vedik.onboarding.setMode?%5B%22vim%22%5D)",
+						"media": {
+							"markdown": "media/walkthrough/mode.md"
+						},
+						"completionEvents": [
+							"onCommand:vedik.onboarding.setMode",
+							"onCommand:vedik.vim.toggle"
+						]
+					},
+					{
+						"id": "leader",
+						"title": "Meet the leader key",
+						"description": "One key opens a popup with everything that comes next: files, search, Flutter, config.\n[Open the Leader Popup](command:vedik.leader)",
+						"media": {
+							"markdown": "media/walkthrough/leader.md"
+						},
+						"completionEvents": [
+							"onCommand:vedik.leader"
+						]
+					},
+					{
+						"id": "config",
+						"title": "Make it yours in TypeScript",
+						"description": "Commands, keybindings and hooks in ~/.vedik/config.ts, typed and reloaded on save.\n[Open Your Config](command:vedik.config.open)",
+						"media": {
+							"markdown": "media/walkthrough/config.md"
+						},
+						"completionEvents": [
+							"onCommand:vedik.config.open"
+						]
+					},
+					{
+						"id": "search",
+						"title": "Find anything",
+						"description": "Search Everywhere and Find Usages work from a project index that stays on disk.\n[Search Everywhere](command:vedik.search.everywhere)",
+						"media": {
+							"markdown": "media/walkthrough/search.md"
+						},
+						"completionEvents": [
+							"onCommand:vedik.search.everywhere",
+							"onCommand:vedik.findUsages"
+						]
+					},
+					{
+						"id": "languages",
+						"title": "Set up your languages",
+						"description": "Install Flutter, Python and other language support from Open VSX, picked for this workspace.\n[Install Language Support](command:vedik.onboarding.setUpLanguages)",
+						"media": {
+							"markdown": "media/walkthrough/languages.md"
+						},
+						"completionEvents": [
+							"onCommand:vedik.onboarding.setUpLanguages",
+							"onExtensionInstalled:Dart-Code.flutter",
+							"onExtensionInstalled:ms-python.python"
+						]
+					}
+				]
+			}
+		]
+	},
+	"scripts": {
+		"build": "node build.mjs",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@vedik/code-intelligence": "workspace:*",
+		"@vedik/config": "workspace:*",
+		"@vedik/config-runtime": "workspace:*",
+		"@vedik/editor-api": "workspace:*",
+		"@vedik/editor-core": "workspace:*",
+		"@vedik/modal-engine": "workspace:*",
+		"@vedik/syntax-engine": "workspace:*",
+		"esbuild": "^0.28.0"
+	},
+	"devDependencies": {
+		"@types/vscode": "^1.100.0"
+	},
+	"enabledApiProposals": [
+		"quickPickSortByLabel"
+	]
+}

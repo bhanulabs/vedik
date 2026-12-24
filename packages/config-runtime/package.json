@@ -1,7 +1,7 @@
 {
-	"name": "@vanta/config-runtime",
+	"name": "@vedik/config-runtime",
 	"version": "0.0.1",
-	"description": "Bundles and runs ~/.vanta/config.ts in an isolated process, with typed RPC to the editor.",
+	"description": "Bundles and runs ~/.vedik/config.ts in an isolated process, with typed RPC to the editor.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -18,7 +18,7 @@
 		"typecheck": "tsc -b --noEmit false"
 	},
 	"dependencies": {
-		"@vanta/config": "workspace:*",
+		"@vedik/config": "workspace:*",
 		"esbuild": "^0.28.0"
 	}
 }

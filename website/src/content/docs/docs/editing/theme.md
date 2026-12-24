@@ -1,12 +1,12 @@
 ---
 title: Color theme
-description: Vanta's own theme, designed to stay easy on the eyes through long sessions.
+description: Vedik's own theme, designed to stay easy on the eyes through long sessions.
 sidebar:
   order: 5
 ---
 <span class="status available">Available</span>
 
-Vanta ships its own dark theme, **Vanta**, and uses it by default. It starts from Mariana, Sublime
+Vedik ships its own dark theme, **Vedik**, and uses it by default. It starts from Mariana, Sublime
 Text's color scheme, and is tuned to stay easy on the eyes through a long day:
 
 - **A dim slate background, never black.** The editor is `#222831`, and the side bar, tabs and status
@@ -46,7 +46,7 @@ own color scheme, is built in too:
 ```
 
 Every theme from VS Code and from Open VSX works. To change a few colors, use
-`workbench.colorCustomizations` and `editor.tokenColorCustomizations` with `"[Vanta]"`.
+`workbench.colorCustomizations` and `editor.tokenColorCustomizations` with `"[Vedik]"`.
 
 ## Working on the theme
 

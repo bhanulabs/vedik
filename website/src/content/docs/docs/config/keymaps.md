@@ -46,12 +46,12 @@ Modifiers: `ctrl`, `alt` (`option`), `shift`, `meta` (`cmd`, `super`, `win`), co
 
 ## Precedence
 
-Keymaps come in layers: **your config** beats **plugins**, which beat **Vanta defaults**. Within a
+Keymaps come in layers: **your config** beats **plugins**, which beat **Vedik defaults**. Within a
 layer, the most recent keymap wins. So you can override any default leader binding by binding the
 same keys.
 
 Avoid binding a sequence that is also the start of a longer one (say `u` when you also have
-`u t`): the longer bindings win, so `u` alone can't be reached. Vanta doesn't use timeouts.
+`u t`): the longer bindings win, so `u` alone can't be reached. Vedik doesn't use timeouts.
 
 In Vim mode a sequence that matches no keymap falls through to Vim: with `g d` bound, `g g`
 still goes to the top of the file.
@@ -64,4 +64,4 @@ still goes to the top of the file.
 - by `<leader>` in mode keymaps, e.g. `normal: { '<leader> x': '…' }`.
 
 The popup itself opens with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. You can rebind it in
-`keybindings.json` (command `vanta.leader`).
+`keybindings.json` (command `vedik.leader`).

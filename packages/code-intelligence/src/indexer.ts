@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, normalize, relative, sep } from 'node:path';
-import { SyntaxEngine, type WasmResolver } from '@vanta/syntax-engine';
+import { SyntaxEngine, type WasmResolver } from '@vedik/syntax-engine';
 import { discover, isExcluded, isGenerated, languageOf } from './discovery.js';
 import { canExtract } from './extract.js';
 import { fuzzyMatch, fuzzyMatchPath, isSubsequence } from './fuzzy.js';

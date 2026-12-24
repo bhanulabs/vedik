@@ -1,11 +1,11 @@
 # Make it yours, in TypeScript
 
-`~/.vanta/config.ts` is your editor, programmable. It's TypeScript with full typings, and it
+`~/.vedik/config.ts` is your editor, programmable. It's TypeScript with full typings, and it
 **reloads when you save**. A mistake never breaks the editor: the old config keeps running and
 the error points at your line.
 
 ```ts
-import { defineConfig } from 'vanta';
+import { defineConfig } from 'vedik';
 
 export default defineConfig({
   commands: {

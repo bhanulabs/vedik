@@ -12,7 +12,7 @@
    `worker_threads` (cores − 1, max 8) reads, hashes, parses and extracts. The main thread of the
    index process only writes SQLite, resolves imports and answers queries. The UI thread and
    the extension host do no indexing work.
-2. **Storage: `node:sqlite`.** Vanta's Electron ships Node 24 with SQLite 3.5x, FTS5 and the
+2. **Storage: `node:sqlite`.** Vedik's Electron ships Node 24 with SQLite 3.5x, FTS5 and the
    trigram tokenizer built in. Using it means no native module to rebuild per Electron version or
    platform. WAL, `synchronous=NORMAL`, 64 MiB page cache.
 3. **Search = candidates in SQL, ranking in JS.** Symbol candidates come from a name prefix

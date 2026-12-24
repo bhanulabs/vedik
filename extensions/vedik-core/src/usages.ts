@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import type { Overlay, Usage, UsageKind } from '@vanta/code-intelligence';
+import type { Overlay, Usage, UsageKind } from '@vedik/code-intelligence';
 import type { IndexService } from './index-service.js';
 
 /**
@@ -314,7 +314,7 @@ export class FindUsages {
 	#input(location: vscode.Location): SymbolTreeInput<Node> {
 		const self = this;
 		return {
-			contextValue: 'vantaUsages',
+			contextValue: 'vedikUsages',
 			title: 'Usages',
 			location,
 			async resolve() {

@@ -4,7 +4,7 @@ import type {
 	KeymapDefinition,
 	KeymapLayer,
 	KeyResolution,
-} from '@vanta/editor-api';
+} from '@vedik/editor-api';
 
 const LAYER_RANK: Record<KeymapLayer, number> = { default: 0, plugin: 1, user: 2 };
 const MODIFIER_ORDER = ['ctrl', 'alt', 'shift', 'meta'] as const;

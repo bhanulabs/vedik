@@ -9,7 +9,7 @@ index 94592fa2..0f8dc423 100644
 -		if (this.contextService.isInsideWorkspace(extension.location)) {
 +		// Built-in extensions ship with the application. In a development build they load from the
 +		// source checkout, which is inside the workspace when that checkout is opened; they must not
-+		// be treated as workspace-provided code (Vanta fork patch, see docs/fork-patches.md).
++		// be treated as workspace-provided code (Vedik fork patch, see docs/fork-patches.md).
 +		if (!extension.isBuiltin && this.contextService.isInsideWorkspace(extension.location)) {
  			return true;
  		}

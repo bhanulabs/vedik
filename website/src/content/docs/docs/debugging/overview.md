@@ -6,11 +6,11 @@ sidebar:
 ---
 
 <span class="status available">Debugger: available</span>
-<span class="status planned">Vanta debug API & extras: planned · M4</span>
+<span class="status planned">Vedik debug API & extras: planned · M4</span>
 
 ## Today
 
-Vanta includes Code-OSS's complete debugger, built on the **Debug Adapter Protocol (DAP)**:
+Vedik includes Code-OSS's complete debugger, built on the **Debug Adapter Protocol (DAP)**:
 
 - Breakpoints: line, conditional, hit-count, logpoints, function, exception and inline.
 - Variables, watches, call stack, threads, and a debug console that evaluates expressions.
@@ -30,7 +30,7 @@ Debug adapters come with language extensions from Open VSX:
 
 ## Coming in M4
 
-- **Debug configs in TypeScript.** Define launch configurations in `vanta.config.ts`, merged
+- **Debug configs in TypeScript.** Define launch configurations in `vedik.config.ts`, merged
   with `launch.json`:
 
   ```ts

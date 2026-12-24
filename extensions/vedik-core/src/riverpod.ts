@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as vscode from 'vscode';
-import type { Location, ReferenceKind } from '@vanta/code-intelligence';
+import type { Location, ReferenceKind } from '@vedik/code-intelligence';
 import type { IndexService } from './index-service.js';
 
 /**
@@ -56,7 +56,7 @@ export class ProviderLensProvider implements vscode.CodeLensProvider {
 			return new vscode.CodeLens(at, {
 				title: `$(radio-tower) ${describeCounts(p.counts)}`,
 				tooltip: `Uses of ${p.name}`,
-				command: 'vanta.flutter.providerUsages',
+				command: 'vedik.flutter.providerUsages',
 				arguments: [p.name],
 			});
 		});

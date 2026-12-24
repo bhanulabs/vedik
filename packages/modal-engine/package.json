@@ -1,7 +1,7 @@
 {
-	"name": "@vanta/modal-engine",
+	"name": "@vedik/modal-engine",
 	"version": "0.0.1",
-	"description": "Headless Vim engine for Vanta: modes, motions, operators, text objects, registers, repeat, macros.",
+	"description": "Headless Vim engine for Vedik: modes, motions, operators, text objects, registers, repeat, macros.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",

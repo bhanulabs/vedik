@@ -1,7 +1,7 @@
 {
-	"name": "@vanta/editor-core",
+	"name": "@vedik/editor-core",
 	"version": "0.0.1",
-	"description": "Vanta programmable environment: command registry, event bus, hooks, keymap engine.",
+	"description": "Vedik programmable environment: command registry, event bus, hooks, keymap engine.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -17,6 +17,6 @@
 		"typecheck": "tsc -b --noEmit false"
 	},
 	"dependencies": {
-		"@vanta/editor-api": "workspace:*"
+		"@vedik/editor-api": "workspace:*"
 	}
 }

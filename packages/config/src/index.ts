@@ -1,8 +1,8 @@
 /**
- * Vanta configuration API. In `~/.vanta/config.ts`:
+ * Vedik configuration API. In `~/.vedik/config.ts`:
  *
  * ```ts
- * import { defineConfig } from 'vanta';
+ * import { defineConfig } from 'vedik';
  *
  * export default defineConfig({
  *   leader: 'space',
@@ -19,7 +19,7 @@
  * ```
  *
  * Config runs in its own process (trusted code, like Emacs' init.el). A broken config never
- * breaks the editor: Vanta starts with defaults and shows the error.
+ * breaks the editor: Vedik starts with defaults and shows the error.
  */
 
 export const CONFIG_API_VERSION = 1;
@@ -202,7 +202,7 @@ export interface Selections {
 /** The editor, as seen from config code. Every call goes to the editor over RPC. */
 export interface Editor {
 	readonly commands: {
-		/** Run any command: Vanta, built-in (`workbench.action.files.save`) or extension-provided. */
+		/** Run any command: Vedik, built-in (`workbench.action.files.save`) or extension-provided. */
 		execute<T = unknown>(id: string, ...args: unknown[]): Promise<T>;
 	};
 	readonly ui: {
@@ -223,7 +223,7 @@ export interface Editor {
 		/** Run a shell command in a (reused) named terminal. */
 		run(command: string, options?: { name?: string; cwd?: string }): Promise<void>;
 	};
-	/** Write to the "Vanta Config" output channel. */
+	/** Write to the "Vedik Config" output channel. */
 	/** Go to / select the next function, class, block…, and read the syntax tree. */
 	readonly syntax: SyntaxApi;
 	readonly selections: Selections;
@@ -249,7 +249,7 @@ export interface Hooks {
 /** Key sequence → command id. Sequences: `ctrl+s`, `g d`, `<leader> f s`. */
 export type Bindings = Readonly<Record<string, string>>;
 
-/** A text-object query for one language: added to Vanta's, or (`replace: true`) used instead. */
+/** A text-object query for one language: added to Vedik's, or (`replace: true`) used instead. */
 export interface TextObjectQuery {
 	readonly query: string;
 	readonly replace?: boolean;
@@ -263,7 +263,7 @@ export interface TextObjectQuery {
 export interface SyntaxConfig {
 	/**
 	 * Queries by language id (`typescript`, `typescriptreact`, `javascript`, `dart`, `python`…),
-	 * added to Vanta's. Capture `@<kind>.outer`, `@<kind>.inner` and optionally `@<kind>.jump`
+	 * added to Vedik's. Capture `@<kind>.outer`, `@<kind>.inner` and optionally `@<kind>.jump`
 	 * (where `]` / `[` land) for any kind name:
 	 *
 	 * ```ts
@@ -279,7 +279,7 @@ export interface SyntaxConfig {
 	readonly keys?: Readonly<Record<string, string | null>>;
 }
 
-export interface VantaConfig {
+export interface VedikConfig {
 	/** Leader key for leader bindings. Default `space` (the which-key popup uses it implicitly). */
 	readonly leader?: string;
 	/** Commands keyed by id. Ids must be dotted, e.g. `user.hello`. */
@@ -295,6 +295,6 @@ export interface VantaConfig {
 }
 
 /** Identity function that gives your config type checking and completion. */
-export function defineConfig(config: VantaConfig): VantaConfig {
+export function defineConfig(config: VedikConfig): VedikConfig {
 	return config;
 }

@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { CallGroup, HierarchySymbol, TypeLink } from '@vanta/code-intelligence';
+import type { CallGroup, HierarchySymbol, TypeLink } from '@vedik/code-intelligence';
 import { SYMBOL_ICONS, type IndexService } from './index-service.js';
 import { referencesView, unsavedOverlays, type SymbolTreeInput, type SymbolTreeModel } from './usages.js';
 
@@ -169,7 +169,7 @@ class HierarchyTree implements vscode.TreeDataProvider<Node> {
 		const target = site ? new vscode.Location(siteFile(node), new vscode.Range(site.line, site.column, site.line, site.column)) : new vscode.Location(uri, declaration);
 		item.tooltip = node.sites.length > 0 ? node.sites.map((c) => `${c.line + 1}: ${c.lineText.trim()}`).join('\n') : `${s.relativePath}:${s.line + 1}`;
 		item.command = { command: 'vscode.open', title: 'Open', arguments: [target.uri, { selection: target.range, preserveFocus: true }] };
-		item.contextValue = isRoot ? 'vanta-hierarchy-root' : 'vanta-hierarchy-item';
+		item.contextValue = isRoot ? 'vedik-hierarchy-root' : 'vedik-hierarchy-item';
 		return item;
 	}
 
@@ -231,7 +231,7 @@ export class Hierarchies {
 		const self = this;
 		const title = kind === 'call' ? 'Call Hierarchy' : 'Type Hierarchy';
 		return {
-			contextValue: kind === 'call' ? 'vantaCallHierarchy' : 'vantaTypeHierarchy',
+			contextValue: kind === 'call' ? 'vedikCallHierarchy' : 'vedikTypeHierarchy',
 			title,
 			location,
 			async resolve() {

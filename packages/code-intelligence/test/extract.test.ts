@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { SyntaxEngine } from '@vanta/syntax-engine';
-import { nodeWasmResolver } from '@vanta/syntax-engine/node';
+import { SyntaxEngine } from '@vedik/syntax-engine';
+import { nodeWasmResolver } from '@vedik/syntax-engine/node';
 import { extract } from '../src/index.js';
 
 let engine: SyntaxEngine;

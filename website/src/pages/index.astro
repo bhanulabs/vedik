@@ -2,13 +2,13 @@
 import '@fontsource-variable/inter-tight';
 import '@fontsource-variable/jetbrains-mono';
 
-const GITHUB = 'https://github.com/vanta-editor/vanta';
+const GITHUB = 'https://github.com/bhanulabs/vedik';
 
 const pillars = [
 	{
 		from: 'Emacs',
 		title: 'Programmable',
-		body: 'Every action is a command. Configure Vanta in TypeScript: commands, keymaps and hooks, hot-reloaded on save.',
+		body: 'Every action is a command. Configure Vedik in TypeScript: commands, keymaps and hooks, hot-reloaded on save.',
 		status: 'available',
 		statusText: 'Available',
 	},
@@ -61,7 +61,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Vanta: the programmable development environment</title>
+		<title>Vedik: the programmable development environment</title>
 		<meta
 			name="description"
 			content="Open-source editor built on Code-OSS: TypeScript config like Emacs, Vim when you want it, project intelligence like JetBrains, and your VS Code extensions."
@@ -72,7 +72,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 		<header class="nav">
 			<a class="brand" href="/">
 				<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 9l8 15 8-15" /><path class="bar" d="M12.5 9h7" /></svg>
-				Vanta
+				Vedik
 			</a>
 			<nav>
 				<a href="/docs/start/introduction/">Docs</a>
@@ -88,7 +88,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 					<p class="eyebrow"><span class="dot"></span> Open source · early development · milestone M2</p>
 					<h1>Familiar by default.<br /><em>Powerful by design.</em></h1>
 					<p class="lede">
-						Vanta is an open-source development environment built on Code-OSS. Configure it in TypeScript like Emacs,
+						Vedik is an open-source development environment built on Code-OSS. Configure it in TypeScript like Emacs,
 						edit like Vim when you want to, navigate like JetBrains, and keep your VS Code extensions.
 					</p>
 					<div class="ctas">
@@ -98,13 +98,13 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 					<p class="fineprint">MIT licensed · Windows first · Flutter, TypeScript and Python ready</p>
 				</div>
 
-				<div class="window" aria-label="Vanta editor showing a config file and the leader-key popup">
+				<div class="window" aria-label="Vedik editor showing a config file and the leader-key popup">
 					<div class="titlebar">
 						<span class="lights"><i></i><i></i><i></i></span>
 						<span class="tab active">config.ts</span>
 						<span class="tab">user_repository.dart</span>
 					</div>
-					<pre class="code"><code><span class="k">import</span> {'{'} defineConfig {'}'} <span class="k">from</span> <span class="s">'vanta'</span>;
+					<pre class="code"><code><span class="k">import</span> {'{'} defineConfig {'}'} <span class="k">from</span> <span class="s">'vedik'</span>;
 
 <span class="k">export default</span> <span class="f">defineConfig</span>({'{'}
   leader: <span class="s">'space'</span>,
@@ -123,11 +123,11 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
   {'}'},
 {'}'});<span class="cursor"></span></code></pre>
 					<div class="whichkey">
-						<div class="wk-title">Vanta <kbd>SPC</kbd> <kbd>u</kbd></div>
+						<div class="wk-title">Vedik <kbd>SPC</kbd> <kbd>u</kbd></div>
 						<div class="wk-row"><kbd>r</kbd><span>Flutter hot reload</span></div>
 						<div class="wk-row"><kbd>t</kbd><span>Flutter: run tests</span></div>
 					</div>
-					<div class="statusbar"><span>⚙ Vanta</span><span>config reloaded · 1 command</span><span class="mode">TRADITIONAL</span></div>
+					<div class="statusbar"><span>⚙ Vedik</span><span>config reloaded · 1 command</span><span class="mode">TRADITIONAL</span></div>
 				</div>
 			</section>
 
@@ -154,12 +154,12 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 					<span class="chip available">Available</span>
 					<h2>Your config is code.</h2>
 					<p>
-						<code>~/.vanta/config.ts</code> is a real TypeScript program, with completions and type checking. Define
+						<code>~/.vedik/config.ts</code> is a real TypeScript program, with completions and type checking. Define
 						commands, bind keys and react to events. Call any command from the workbench or your extensions.
 					</p>
 					<ul>
 						<li><strong>Hot reload:</strong> save, and it applies in under a second.</li>
-						<li><strong>Recovery mode:</strong> a broken config never breaks the editor. Vanta runs on defaults and points at the line.</li>
+						<li><strong>Recovery mode:</strong> a broken config never breaks the editor. Vedik runs on defaults and points at the line.</li>
 						<li><strong>Isolated:</strong> config runs in its own process, so it can't freeze the UI.</li>
 					</ul>
 					<a class="more" href="/docs/config/overview/">Configuration docs →</a>
@@ -210,7 +210,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 					<span class="chip available">Available</span>
 					<h2>Flutter, first-class.</h2>
 					<p>
-						Open a Flutter project and Vanta sets it up: the Flutter extension from Open VSX for everything VS Code
+						Open a Flutter project and Vedik sets it up: the Flutter extension from Open VSX for everything VS Code
 						does (devices, hot reload, debugging, DevTools), plus a keyboard-first preset on top.
 					</p>
 					<ul>
@@ -269,7 +269,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 						Claude works through the same commands, project index and debugger that you do, so its answers are
 						grounded in your codebase. Every edit comes as a diff, and risky actions wait for your approval.
 					</p>
-					<a class="more" href="/docs/ai/claude-agent/">Claude in Vanta →</a>
+					<a class="more" href="/docs/ai/claude-agent/">Claude in Vedik →</a>
 				</div>
 				<div class="panel agent">
 					<p class="ask">What breaks if I change <code>UserRepository.fetchUser</code> to return <code>User?</code>?</p>
@@ -301,7 +301,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 			<section class="oss">
 				<h2>Built in the open.</h2>
 				<p>
-					Vanta is MIT-licensed. The plan, architecture decisions and every change to the Code-OSS fork are public.
+					Vedik is MIT-licensed. The plan, architecture decisions and every change to the Code-OSS fork are public.
 				</p>
 				<div class="ctas center">
 					<a class="btn primary" href={GITHUB}>Star on GitHub</a>
@@ -311,8 +311,8 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 		</main>
 
 		<footer>
-			<span>© Vanta contributors · MIT</span>
-			<span>Built on Code-OSS (MIT, © Microsoft). Vanta is not affiliated with Microsoft or Anthropic.</span>
+			<span>© Vedik contributors · MIT</span>
+			<span>Built on Code-OSS (MIT, © Microsoft). Vedik is not affiliated with Microsoft or Anthropic.</span>
 		</footer>
 	</body>
 </html>

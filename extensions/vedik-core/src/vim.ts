@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import type { KeymapContext } from '@vanta/editor-api';
-import type { KeymapEngine } from '@vanta/editor-core';
+import type { KeymapContext } from '@vedik/editor-api';
+import type { KeymapEngine } from '@vedik/editor-core';
 import {
 	Registers,
 	BUILTIN_OBJECT_KEYS,
@@ -10,7 +10,7 @@ import {
 	type KeymapResolver,
 	type Mode,
 	type StructuralProvider,
-} from '@vanta/modal-engine';
+} from '@vedik/modal-engine';
 import type { SyntaxService } from './syntax.js';
 
 export interface VimServiceDeps {
@@ -37,10 +37,10 @@ const CURSOR_STYLES: Record<string, vscode.TextEditorCursorStyle> = {
 };
 
 /**
- * Hosts the headless Vim engine (`@vanta/modal-engine`) in the workbench.
+ * Hosts the headless Vim engine (`@vedik/modal-engine`) in the workbench.
  *
  * Keys arrive through the `type` command (printable characters) and mode-scoped keybindings
- * (`vanta.vim.key`, for Escape, Enter, Ctrl keys…). In insert mode typing goes straight to the
+ * (`vedik.vim.key`, for Escape, Enter, Ctrl keys…). In insert mode typing goes straight to the
  * editor; the engine only sees Escape. One engine per document; registers are shared.
  */
 export class VimService implements vscode.Disposable {
@@ -55,14 +55,14 @@ export class VimService implements vscode.Disposable {
 	#queue: Promise<void> = Promise.resolve();
 
 	constructor(private readonly deps: VimServiceDeps) {
-		this.#status = vscode.window.createStatusBarItem('vanta.vim.mode', vscode.StatusBarAlignment.Left, 1000);
-		this.#status.name = 'Vanta Vim Mode';
-		this.#status.command = 'vanta.vim.toggle';
-		this.#status.tooltip = 'Vanta: Vim mode (click to turn off)';
+		this.#status = vscode.window.createStatusBarItem('vedik.vim.mode', vscode.StatusBarAlignment.Left, 1000);
+		this.#status.name = 'Vedik Vim Mode';
+		this.#status.command = 'vedik.vim.toggle';
+		this.#status.tooltip = 'Vedik: Vim mode (click to turn off)';
 		this.#subscriptions.push(
 			this.#status,
 			vscode.workspace.onDidChangeConfiguration((e) => {
-				if (e.affectsConfiguration('vanta.vim')) this.#applySettings();
+				if (e.affectsConfiguration('vedik.vim')) this.#applySettings();
 			}),
 			vscode.window.onDidChangeActiveTextEditor((editor) => this.#refresh(editor)),
 			vscode.workspace.onDidCloseTextDocument((doc) => this.#engines.delete(doc.uri.toString())),
@@ -76,10 +76,10 @@ export class VimService implements vscode.Disposable {
 	}
 
 	async toggle(): Promise<void> {
-		await vscode.workspace.getConfiguration('vanta.vim').update('enabled', !this.#enabled, vscode.ConfigurationTarget.Global);
+		await vscode.workspace.getConfiguration('vedik.vim').update('enabled', !this.#enabled, vscode.ConfigurationTarget.Global);
 	}
 
-	/** Entry point for `vanta.vim.key` keybindings: `<Esc>`, `<CR>`, `<C-r>`… */
+	/** Entry point for `vedik.vim.key` keybindings: `<Esc>`, `<CR>`, `<C-r>`… */
 	key(key: string): Promise<void> {
 		return this.#enqueue(() => this.#process(key));
 	}
@@ -92,8 +92,8 @@ export class VimService implements vscode.Disposable {
 	// ------------------------------------------------------------ settings & lifecycle
 
 	#applySettings(): void {
-		const config = vscode.workspace.getConfiguration('vanta.vim');
-		void vscode.commands.executeCommand('setContext', 'vanta.vim.ctrlKeys', config.get<boolean>('useCtrlKeys', true));
+		const config = vscode.workspace.getConfiguration('vedik.vim');
+		void vscode.commands.executeCommand('setContext', 'vedik.vim.ctrlKeys', config.get<boolean>('useCtrlKeys', true));
 		this.#engines.clear(); // clipboard option is per engine
 		this.#setEnabled(config.get<boolean>('enabled', false));
 	}
@@ -104,7 +104,7 @@ export class VimService implements vscode.Disposable {
 				this.#typeOverride = vscode.commands.registerCommand('type', (args: { text: string }) => this.#type(args));
 			} catch (error) {
 				this.deps.output.error('Vim mode could not take over typing (is another Vim extension installed?)', error);
-				void vscode.window.showErrorMessage('Vanta Vim mode could not start: another extension already handles typing (e.g. VSCodeVim). Disable it to use Vanta Vim.');
+				void vscode.window.showErrorMessage('Vedik Vim mode could not start: another extension already handles typing (e.g. VSCodeVim). Disable it to use Vedik Vim.');
 				return;
 			}
 		} else if (!enabled && this.#typeOverride) {
@@ -115,7 +115,7 @@ export class VimService implements vscode.Disposable {
 		if (!enabled) {
 			this.#engines.clear();
 		}
-		void vscode.commands.executeCommand('setContext', 'vanta.vim.active', enabled);
+		void vscode.commands.executeCommand('setContext', 'vedik.vim.active', enabled);
 		for (const editor of vscode.window.visibleTextEditors) {
 			this.#applyCursor(editor, enabled ? this.#engineFor(editor.document).mode : undefined);
 		}
@@ -132,7 +132,7 @@ export class VimService implements vscode.Disposable {
 				keymap: this.#keymapResolver(document),
 				structural: this.#structural(document),
 				structuralKeys: this.#structuralKeys,
-				useSystemClipboard: vscode.workspace.getConfiguration('vanta.vim').get<boolean>('useSystemClipboard', false),
+				useSystemClipboard: vscode.workspace.getConfiguration('vedik.vim').get<boolean>('useSystemClipboard', false),
 			});
 			this.#engines.set(key, engine);
 		}
@@ -172,7 +172,7 @@ export class VimService implements vscode.Disposable {
 					const leader = keymaps.leader;
 					if (result.sequence.length === leader.length && result.sequence.every((k, i) => k === leader[i])) {
 						keymaps.reset();
-						return { kind: 'match', command: 'vanta.leader' };
+						return { kind: 'match', command: 'vedik.leader' };
 					}
 					return { kind: 'pending' };
 				}
@@ -227,7 +227,7 @@ export class VimService implements vscode.Disposable {
 		}
 		const doc = editor.document;
 		const engine = this.#engineFor(doc);
-		const config = vscode.workspace.getConfiguration('vanta.vim');
+		const config = vscode.workspace.getConfiguration('vedik.vim');
 		const wantsClipboard = (key === 'p' || key === 'P') && config.get<boolean>('useSystemClipboard', false);
 		const visible = editor.visibleRanges[0];
 		const tabSize = typeof editor.options.tabSize === 'number' ? editor.options.tabSize : 4;
@@ -266,11 +266,11 @@ export class VimService implements vscode.Disposable {
 		this.#render(out.mode, out.status, out.recording);
 		for (const { command, args } of out.commands) {
 			try {
-				const callArgs = command === 'vanta.leader' ? [{ mode: out.mode === 'normal' ? 'normal' : 'visual' }] : (args ?? []);
+				const callArgs = command === 'vedik.leader' ? [{ mode: out.mode === 'normal' ? 'normal' : 'visual' }] : (args ?? []);
 				await this.deps.executeAny(command, callArgs, 'keyboard');
 			} catch (error) {
 				this.deps.output.warn(`Vim: ${command} failed`, error);
-				vscode.window.setStatusBarMessage(`Vanta: ${command} failed`, 3000);
+				vscode.window.setStatusBarMessage(`Vedik: ${command} failed`, 3000);
 			}
 		}
 	}
@@ -289,7 +289,7 @@ export class VimService implements vscode.Disposable {
 	#refresh(editor: vscode.TextEditor | undefined): void {
 		if (!this.#enabled || !editor) {
 			this.#status.hide();
-			void vscode.commands.executeCommand('setContext', 'vanta.vim.mode', undefined);
+			void vscode.commands.executeCommand('setContext', 'vedik.vim.mode', undefined);
 			return;
 		}
 		const engine = this.#engineFor(editor.document);
@@ -298,7 +298,7 @@ export class VimService implements vscode.Disposable {
 	}
 
 	#render(mode: Mode, status: string, recording: string | undefined): void {
-		void vscode.commands.executeCommand('setContext', 'vanta.vim.mode', mode);
+		void vscode.commands.executeCommand('setContext', 'vedik.vim.mode', mode);
 		const parts = [MODE_LABEL[mode]];
 		if (recording) parts.push(`recording @${recording}`);
 		if (status) parts.push(status);

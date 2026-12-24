@@ -1,5 +1,5 @@
 // Mariana, the default dark color scheme of Sublime Text (by Sublime HQ, from Oceanic Next by Dmitri Voronianski),
-// converted for Vanta: the same palette and token rules, mapped onto VS Code theme keys and scopes.
+// converted for Vedik: the same palette and token rules, mapped onto VS Code theme keys and scopes.
 {
 	"$schema": "vscode://schemas/color-theme",
 	"name": "Mariana",

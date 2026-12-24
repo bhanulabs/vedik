@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import type { KeymapDefinition } from '@vanta/editor-api';
-import type { KeymapEngine } from '@vanta/editor-core';
+import type { KeymapDefinition } from '@vedik/editor-api';
+import type { KeymapEngine } from '@vedik/editor-core';
 import type { SyntaxService } from './syntax.js';
 
 /** Dart-Code (Open VSX). `Dart-Code.flutter` depends on `Dart-Code.dart-code`, so installing it brings both. */
@@ -14,14 +14,14 @@ export const DART_CODE_DART = 'Dart-Code.dart-code';
  * while the workspace contains a Flutter project. User keymaps override them.
  */
 export const FLUTTER_KEYMAP: KeymapDefinition = {
-	id: 'vanta.preset.flutter',
+	id: 'vedik.preset.flutter',
 	layer: 'default',
 	bindings: {
-		'<leader> m m': 'vanta.flutter.menu',
-		'<leader> m s': 'vanta.flutter.run',
+		'<leader> m m': 'vedik.flutter.menu',
+		'<leader> m s': 'vedik.flutter.run',
 		'<leader> m S': 'workbench.action.debug.stop',
-		'<leader> m n': 'vanta.flutter.runWithoutDebugging',
-		'<leader> m P': 'vanta.flutter.runProfile',
+		'<leader> m n': 'vedik.flutter.runWithoutDebugging',
+		'<leader> m P': 'vedik.flutter.runProfile',
 		'<leader> m r': 'flutter.hotReload',
 		'<leader> m R': 'flutter.hotRestart',
 		'<leader> m d': 'flutter.selectDevice',
@@ -31,32 +31,32 @@ export const FLUTTER_KEYMAP: KeymapDefinition = {
 		'<leader> m o': 'outline.focus',
 		'<leader> m c': 'flutter.clean',
 		'<leader> m h': 'flutter.doctor',
-		'<leader> m l': 'vanta.flutter.createLaunchConfigs',
-		'<leader> m a': 'vanta.flutter.analyze',
+		'<leader> m l': 'vedik.flutter.createLaunchConfigs',
+		'<leader> m a': 'vedik.flutter.analyze',
 		'<leader> m t t': 'testing.runAtCursor',
 		'<leader> m t f': 'testing.runCurrentFile',
 		'<leader> m t a': 'testing.runAll',
 		'<leader> m t l': 'testing.reRunLastRun',
 		'<leader> m t d': 'testing.debugAtCursor',
 		'<leader> m t g': 'dart.goToTestOrImplementationFile',
-		'<leader> m b b': 'vanta.flutter.buildRunner',
-		'<leader> m b w': 'vanta.flutter.buildRunnerWatch',
+		'<leader> m b b': 'vedik.flutter.buildRunner',
+		'<leader> m b w': 'vedik.flutter.buildRunnerWatch',
 		'<leader> m p g': 'flutter.packages.get',
 		'<leader> m p u': 'flutter.packages.upgrade',
 		'<leader> m p o': 'flutter.packages.outdated',
-		'<leader> m w w': 'vanta.flutter.wrap',
-		'<leader> m w c': 'vanta.flutter.wrapColumn',
-		'<leader> m w r': 'vanta.flutter.wrapRow',
-		'<leader> m w p': 'vanta.flutter.wrapPadding',
-		'<leader> m w C': 'vanta.flutter.wrapCenter',
-		'<leader> m w b': 'vanta.flutter.wrapBuilder',
-		'<leader> m w d': 'vanta.flutter.removeWidget',
-		'<leader> m w k': 'vanta.flutter.moveWidgetUp',
-		'<leader> m w j': 'vanta.flutter.moveWidgetDown',
-		'<leader> m w s': 'vanta.flutter.convertToStateful',
-		'<leader> m w a': 'vanta.flutter.widgetActions',
-		'<leader> m w v': 'vanta.flutter.selectWidget',
-		'<leader> m u': 'vanta.flutter.providerUsages',
+		'<leader> m w w': 'vedik.flutter.wrap',
+		'<leader> m w c': 'vedik.flutter.wrapColumn',
+		'<leader> m w r': 'vedik.flutter.wrapRow',
+		'<leader> m w p': 'vedik.flutter.wrapPadding',
+		'<leader> m w C': 'vedik.flutter.wrapCenter',
+		'<leader> m w b': 'vedik.flutter.wrapBuilder',
+		'<leader> m w d': 'vedik.flutter.removeWidget',
+		'<leader> m w k': 'vedik.flutter.moveWidgetUp',
+		'<leader> m w j': 'vedik.flutter.moveWidgetDown',
+		'<leader> m w s': 'vedik.flutter.convertToStateful',
+		'<leader> m w a': 'vedik.flutter.widgetActions',
+		'<leader> m w v': 'vedik.flutter.selectWidget',
+		'<leader> m u': 'vedik.flutter.providerUsages',
 	},
 };
 
@@ -141,7 +141,7 @@ const PUBSPEC_EXCLUDES = '{**/node_modules/**,**/.dart_tool/**,**/build/**,**/.s
 
 /**
  * The Flutter workspace preset: detects Flutter projects, offers Dart-Code (which provides the
- * analyzer, devices, hot reload, debugging and DevTools, exactly as in VS Code), and adds Vanta's
+ * analyzer, devices, hot reload, debugging and DevTools, exactly as in VS Code), and adds Vedik's
  * layer on top: `<leader> m` bindings, build_runner/analyze tasks, run configs and widget
  * refactors as commands.
  */
@@ -170,9 +170,9 @@ export class FlutterService implements vscode.Disposable {
 			watcher.onDidDelete(redetect),
 			vscode.workspace.onDidChangeWorkspaceFolders(redetect),
 			vscode.workspace.onDidChangeConfiguration((e) => {
-				if (e.affectsConfiguration('vanta.flutter.preset')) redetect();
+				if (e.affectsConfiguration('vedik.flutter.preset')) redetect();
 			}),
-			vscode.tasks.registerTaskProvider('vanta-flutter', {
+			vscode.tasks.registerTaskProvider('vedik-flutter', {
 				provideTasks: () => this.#projects.flatMap((p) => this.#tasksFor(p)),
 				resolveTask: (task) => {
 					const def = task.definition as FlutterTaskDefinition;
@@ -189,7 +189,7 @@ export class FlutterService implements vscode.Disposable {
 	}
 
 	get enabled(): boolean {
-		return vscode.workspace.getConfiguration('vanta.flutter').get<string>('preset', 'auto') !== 'off';
+		return vscode.workspace.getConfiguration('vedik.flutter').get<string>('preset', 'auto') !== 'off';
 	}
 
 	/** Find Flutter projects in the workspace and turn the preset on or off. */
@@ -238,7 +238,7 @@ export class FlutterService implements vscode.Disposable {
 			this.#keymap?.dispose();
 			this.#keymap = undefined;
 		}
-		await vscode.commands.executeCommand('setContext', 'vanta.flutter.project', projects.length > 0);
+		await vscode.commands.executeCommand('setContext', 'vedik.flutter.project', projects.length > 0);
 		if (before !== projects.map((p) => p.root).join('\n')) {
 			if (projects.length > 0) this.output.info(`[flutter] preset on: ${projects.map((p) => p.name).join(', ')}`);
 			this.#changed.fire(projects);
@@ -263,7 +263,7 @@ export class FlutterService implements vscode.Disposable {
 	}
 
 	async #offerDartCode(): Promise<void> {
-		const key = 'vanta.flutter.dartCodePrompt';
+		const key = 'vedik.flutter.dartCodePrompt';
 		if (this.dartCodeInstalled || this.context.globalState.get<boolean>(key) === false) return;
 		const install = 'Install';
 		const never = "Don't ask again";
@@ -365,7 +365,7 @@ export class FlutterService implements vscode.Disposable {
 		const spec: TaskSpec = TASKS[name];
 		const sdk = flutterSdk();
 		const exe = (tool: 'flutter' | 'dart') => (sdk ? path.join(sdk, 'bin', process.platform === 'win32' ? `${tool}.bat` : tool) : tool);
-		const definition: FlutterTaskDefinition = { type: 'vanta-flutter', task: name, cwd: project.root };
+		const definition: FlutterTaskDefinition = { type: 'vedik-flutter', task: name, cwd: project.root };
 		const scope = project.folder;
 		const label = this.#projects.length > 1 ? `${spec.label} (${project.name})` : spec.label;
 		const task = new vscode.Task(definition, scope, label, 'Flutter', new vscode.ShellExecution(exe(spec.tool), [...spec.args], { cwd: project.root }), spec.problemMatchers ?? []);
@@ -430,7 +430,7 @@ export class FlutterService implements vscode.Disposable {
 	/** Pick from every action the preset offers. */
 	async menu(execute: (id: string) => unknown, label: (id: string) => string): Promise<void> {
 		const items = Object.entries(FLUTTER_KEYMAP.bindings)
-			.filter(([, id]) => id !== 'vanta.flutter.menu')
+			.filter(([, id]) => id !== 'vedik.flutter.menu')
 			.map(([keys, id]) => ({ label: label(id), description: keys.replace('<leader>', 'SPC'), id }));
 		const picked = await vscode.window.showQuickPick(items, { title: 'Flutter', placeHolder: this.activeProject()?.name ?? 'Flutter' });
 		if (picked) await execute(picked.id);
@@ -445,7 +445,7 @@ export class FlutterService implements vscode.Disposable {
 export type FlutterTaskName = keyof typeof TASKS;
 
 interface FlutterTaskDefinition extends vscode.TaskDefinition {
-	readonly type: 'vanta-flutter';
+	readonly type: 'vedik-flutter';
 	readonly task: FlutterTaskName;
 	readonly cwd: string;
 }

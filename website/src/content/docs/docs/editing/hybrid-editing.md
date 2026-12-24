@@ -8,26 +8,26 @@ sidebar:
 <span class="status available">Traditional editing: available</span>
 <span class="status available">Vim mode: available</span>
 
-Vanta starts in **traditional mode**: the editing you know from VS Code, with the same keyboard
+Vedik starts in **traditional mode**: the editing you know from VS Code, with the same keyboard
 shortcuts, mouse behavior and multi-cursor. Nothing to learn.
 
-**Vim mode** is an opt-in modal engine built into Vanta, not an extension you install.
+**Vim mode** is an opt-in modal engine built into Vedik, not an extension you install.
 
 ## Turning it on
 
 Any of these works:
 
-- **Vanta: Toggle Vim Mode** in the command palette
+- **Vedik: Toggle Vim Mode** in the command palette
 - Leader <kbd>v</kbd> <kbd>v</kbd>
-- The setting `"vanta.vim.enabled": true`
+- The setting `"vedik.vim.enabled": true`
 
 The status bar then shows `-- NORMAL --`, `-- INSERT --`, `-- VISUAL --` or `-- VISUAL LINE --`,
 plus any pending keys and the command line. Click it to turn Vim mode off. The cursor is a block in
 normal and visual mode and a line in insert mode.
 
 :::caution[Other Vim extensions]
-Only one extension can handle typing. Disable VSCodeVim or similar before turning on Vanta's Vim
-mode. Vanta tells you if another extension already has it.
+Only one extension can handle typing. Disable VSCodeVim or similar before turning on Vedik's Vim
+mode. Vedik tells you if another extension already has it.
 :::
 
 ## What's supported
@@ -53,7 +53,7 @@ Patterns in `/` and `:s` are **JavaScript regular expressions** (`\d`, `(…)`, 
 dialect. Search is case-insensitive unless the pattern has an uppercase letter (smartcase).
 Replacements accept `&`, `\0`–`\9` and `\n`.
 
-## Vanta bindings in Vim mode
+## Vedik bindings in Vim mode
 
 These sit on top of Vim's keys. Your `keymaps.normal` and `keymaps.visual` override them.
 
@@ -73,17 +73,17 @@ These sit on top of Vim's keys. Your `keymaps.normal` and `keymaps.visual` overr
 
 - <kbd>Ctrl</kbd>+<kbd>P</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>,
   <kbd>Ctrl</kbd>+<kbd>V</kbd> and the other workbench shortcuts keep working in every mode.
-- In insert mode all your normal keybindings, completions and snippets work: Vanta only takes
+- In insert mode all your normal keybindings, completions and snippets work: Vedik only takes
   <kbd>Esc</kbd>. If a completion list or a snippet is active, <kbd>Esc</kbd> closes it first.
-- If Vim's Ctrl keys get in your way, set `"vanta.vim.useCtrlKeys": false`.
+- If Vim's Ctrl keys get in your way, set `"vedik.vim.useCtrlKeys": false`.
 
 ## Settings
 
 | Setting | Default | |
 |---|---|---|
-| `vanta.vim.enabled` | `false` | Vim mode on or off |
-| `vanta.vim.useSystemClipboard` | `false` | Yanks, deletes and pastes use the system clipboard (like `clipboard=unnamedplus`) |
-| `vanta.vim.useCtrlKeys` | `true` | Vim handles `Ctrl+R/D/U/E/Y/F/B/A/X/O/I` in normal and visual mode |
+| `vedik.vim.enabled` | `false` | Vim mode on or off |
+| `vedik.vim.useSystemClipboard` | `false` | Yanks, deletes and pastes use the system clipboard (like `clipboard=unnamedplus`) |
+| `vedik.vim.useCtrlKeys` | `true` | Vim handles `Ctrl+R/D/U/E/Y/F/B/A/X/O/I` in normal and visual mode |
 
 ## Not yet supported
 
@@ -93,12 +93,12 @@ turning Vim on per language or per workspace. These are tracked for upcoming rel
 
 ## How it works
 
-The engine (`@vanta/modal-engine`) is a headless TypeScript library: given the text, the
+The engine (`@vedik/modal-engine`) is a headless TypeScript library: given the text, the
 selections and a key, it returns one edit, the new selections and the mode. Every change is a
 single undo step. Its behavior is specified by about 200 buffer tests (`hello |world` + `ciwthere<Esc>` →
 `hello ther|e`), and it runs against real documents in an end-to-end suite.
 
 Today keys reach the engine through the editor's `type` command and mode-scoped keybindings, the
-same route Vim extensions use. A direct path in Vanta's input layer
-([ADR 0004](https://github.com/vanta-editor/vanta/blob/main/docs/adr/0004-modal-input-precedence.md))
+same route Vim extensions use. A direct path in Vedik's input layer
+([ADR 0004](https://github.com/bhanulabs/vedik/blob/main/docs/adr/0004-modal-input-precedence.md))
 is planned as an optimization.
