@@ -1,4 +1,5 @@
 import type { Node } from 'web-tree-sitter';
+import { collectIdentifiers } from './usages.js';
 import type { DependencyKind, ExtractedDependency, ExtractedReference, ExtractedSymbol, FileExtract, ReferenceKind, SymbolKind } from './types.js';
 
 interface Declaration {
@@ -141,7 +142,9 @@ const dart: LanguageExtractor = {
 			case 'setter_signature':
 				return d('setter', field(node, 'name'));
 			case 'constructor_signature':
-			case 'factory_constructor_signature': {
+			case 'constant_constructor_signature':
+			case 'factory_constructor_signature':
+			case 'redirecting_factory_constructor_signature': {
 				const ids = node.namedChildren.filter((c): c is Node => c !== null && c.type === 'identifier');
 				const first = ids[0];
 				return first ? d('constructor', first, false, ids.map((i) => i.text).join('.')) : [];
@@ -337,11 +340,11 @@ export function canExtract(languageId: string): boolean {
 	return languageId in EXTRACTORS;
 }
 
-/** Structural pass: declarations and dependencies of one parsed file. */
-export function extract(languageId: string, root: Node): FileExtract {
+/** Structural pass: declarations, dependencies, provider uses and identifiers of one parsed file. */
+export function extract(languageId: string, root: Node, options: { identifiers?: boolean } = {}): FileExtract {
 	const extractor = EXTRACTORS[languageId];
 	if (!extractor) {
-		return { symbols: [], dependencies: [], references: [] };
+		return { symbols: [], dependencies: [], references: [], identifiers: [] };
 	}
 	const symbols: ExtractedSymbol[] = [];
 	const dependencies: ExtractedDependency[] = [];
@@ -387,5 +390,5 @@ export function extract(languageId: string, root: Node): FileExtract {
 	};
 	visit(root, false);
 	const references = languageId === 'dart' && root.text.includes('Provider') ? riverpodReferences(root) : [];
-	return { symbols, dependencies, references };
+	return { symbols, dependencies, references, identifiers: options.identifiers === false ? [] : collectIdentifiers(languageId, root) };
 }

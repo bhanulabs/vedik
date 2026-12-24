@@ -15,10 +15,13 @@ import type {
 	FileProvider,
 	IndexStatus,
 	Location,
+	Overlay,
 	ProviderUsages,
 	SearchResult,
 	SymbolHit,
 	SymbolKind,
+	Usage,
+	UsageResult,
 } from './types.js';
 
 export interface IndexerOptions {
@@ -73,6 +76,7 @@ interface ParsedFile {
 	readonly symbols: ExtractedSymbol[];
 	readonly dependencies: (ExtractedDependency & { resolved: string | undefined })[];
 	readonly references: ExtractedReference[];
+	readonly identifiers: string[];
 	readonly error: boolean;
 }
 
@@ -292,7 +296,7 @@ export class Indexer {
 			buffer = [];
 			this.#store.transaction(() => {
 				for (const r of results) {
-					this.#store.replaceFacts(r.fileId, r.path, r.hash, r.symbols, r.dependencies, r.references, r.error);
+					this.#store.replaceFacts(r.fileId, r.path, r.hash, r.symbols, r.dependencies, r.references, r.identifiers, r.error);
 				}
 			});
 			this.#emitStatus(false);
@@ -339,7 +343,7 @@ export class Indexer {
 		if (outcome.status !== 'parsed' || this.#disposed) return undefined;
 		const ctx: ResolveContext = { files: this.#fileSet(), root: info.root, dartPackages: this.#dartPackages };
 		const dependencies = outcome.dependencies.map((d) => ({ ...d, resolved: resolveDependency(ctx, language, path, d) }));
-		return { fileId: file.id, path, hash: outcome.hash, symbols: outcome.symbols, dependencies, references: outcome.references, error: outcome.error };
+		return { fileId: file.id, path, hash: outcome.hash, symbols: outcome.symbols, dependencies, references: outcome.references, identifiers: outcome.identifiers, error: outcome.error };
 	}
 
 	#fileSetCache: { size: number; set: Set<string> } | undefined;
@@ -431,6 +435,55 @@ export class Indexer {
 	dependencies(path: string): { imports: ReturnType<IndexStore['dependenciesOf']>; importedBy: ReturnType<IndexStore['dependentsOf']> } {
 		const p = normalize(path);
 		return { imports: this.#store.dependenciesOf(p), importedBy: this.#store.dependentsOf(p) };
+	}
+
+	/**
+	 * Every occurrence of an identifier in the project: candidate files come from the word index,
+	 * and each is parsed now, so positions are exact even if the index is behind. Overlays
+	 * (unsaved editors) are searched instead of their files on disk.
+	 */
+	async usages(name: string, overlays: readonly Overlay[] = []): Promise<UsageResult> {
+		const started = Date.now();
+		const maxBytes = this.#options.maxParseBytes ?? 1024 * 1024;
+		const texts = new Map(overlays.map((o) => [normalize(o.path), o.text]));
+		const candidates = new Map<string, { relPath: string; language: string; generated: boolean }>();
+		for (const f of this.#store.filesContaining(name)) {
+			if (f.language && canExtract(f.language)) candidates.set(f.path, { relPath: f.relPath, language: f.language, generated: f.generated === 1 });
+		}
+		// An unsaved editor may contain the name although the indexed file doesn't.
+		for (const [path, text] of texts) {
+			const language = this.#store.fileByPath(path)?.language ?? languageOf(path);
+			if (!candidates.has(path) && language && canExtract(language) && text.includes(name)) {
+				const info = this.#files.get(path);
+				candidates.set(path, { relPath: info?.relPath ?? this.#relativeToRoot(path), language, generated: isGenerated(path) });
+			}
+		}
+		const usages: Usage[] = [];
+		const queue = [...candidates];
+		const work = async () => {
+			for (let next = queue.pop(); next; next = queue.pop()) {
+				const [path, file] = next;
+				const text = texts.get(path);
+				let found;
+				try {
+					found = await this.#parser.occurrences({ path, language: file.language, name, maxBytes, ...(text !== undefined ? { text } : {}) });
+				} catch {
+					continue;
+				}
+				for (const o of found) usages.push({ ...o, path, relativePath: file.relPath, generated: file.generated });
+			}
+		};
+		await Promise.all(Array.from({ length: Math.min(this.#parser.concurrency, queue.length) }, work));
+		usages.sort((a, b) => Number(a.generated) - Number(b.generated) || (a.relativePath < b.relativePath ? -1 : a.relativePath > b.relativePath ? 1 : 0) || a.line - b.line || a.column - b.column);
+		return { name, usages, filesSearched: candidates.size, ms: Date.now() - started };
+	}
+
+	#relativeToRoot(path: string): string {
+		for (const root of this.#roots.keys()) {
+			const rel = relative(root, path);
+			if (rel && !rel.startsWith('..')) return rel.split(sep).join('/');
+		}
+		return path;
 	}
 
 	/** Where a Riverpod provider is declared, and every `ref.watch/read/listen/…` of it. */

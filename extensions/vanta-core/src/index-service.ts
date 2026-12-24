@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { IndexClient, type FileProvider, type IndexStatus, type ProviderUsages, type SymbolHit, type SymbolKind } from '@vanta/code-intelligence';
+import { IndexClient, type FileProvider, type IndexStatus, type Overlay, type ProviderUsages, type SymbolHit, type SymbolKind, type UsageResult } from '@vanta/code-intelligence';
 
 const SYMBOL_ICONS: Record<SymbolKind, string> = {
 	class: 'symbol-class',
@@ -154,6 +154,14 @@ export class IndexService implements vscode.Disposable {
 	}
 
 	/** Providers declared in a file, with project-wide use counts. */
+	/** Every occurrence of an identifier in the project (unsaved editors as overlays). Undefined without an index. */
+	async usages(name: string, overlays: readonly Overlay[]): Promise<UsageResult | undefined> {
+		const client = this.#client;
+		if (!client) return undefined;
+		await client.ready;
+		return client.call('usages', name, overlays);
+	}
+
 	async fileProviders(file: string): Promise<FileProvider[]> {
 		return (await this.#client?.call('fileProviders', file).catch(() => undefined)) ?? [];
 	}

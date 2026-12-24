@@ -30,6 +30,7 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> s S': 'workbench.action.gotoSymbol',
 		'<leader> s e': 'vanta.search.everywhere',
 		'<leader> s y': 'vanta.search.symbols',
+		'<leader> s u': 'vanta.findUsages',
 		'<leader> v i': 'vanta.index.status',
 		'<leader> g s': 'workbench.view.scm',
 		'<leader> t t': 'workbench.action.terminal.toggleTerminal',
@@ -92,7 +93,8 @@ export const DEFAULT_VIM_KEYMAP: KeymapDefinition = {
 	bindings: {
 		'g d': 'editor.action.revealDefinition',
 		'g D': 'editor.action.revealDeclaration',
-		'g r': 'editor.action.goToReferences',
+		'g r': 'vanta.findUsages',
+		'g R': 'editor.action.goToReferences',
 		'g I': 'editor.action.goToImplementation',
 		'g y': 'editor.action.goToTypeDefinition',
 		'g h': 'editor.action.showHover',

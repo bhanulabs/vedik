@@ -1,6 +1,6 @@
 ---
 title: Find Usages & hierarchies
-description: Every usage, every implementation, every caller, across the project.
+description: Every usage of a name across the project, confirmed by the language server; hierarchies next.
 sidebar:
   order: 3
   badge:
@@ -8,21 +8,55 @@ sidebar:
     variant: note
 ---
 
-<span class="status planned">Planned · M3</span>
+<span class="status available">Find Usages: available</span> <span class="status planned">Hierarchies, graphs: planned</span>
 
 ## Find Usages
 
-Invoke **Find Usages** on `fetchUser()` and get every place it's used, grouped and explained:
+Put the cursor on a name and press <kbd>Alt</kbd>+<kbd>F7</kbd> (or right-click → **Find Usages**,
+<kbd>SPC</kbd> <kbd>s</kbd> <kbd>u</kbd>, or `gr` in Vim mode). The results open in the
+**References** view, grouped by kind, then by file:
 
-| Column | Example |
+| Group | What it holds |
 |---|---|
-| Location | `lib/features/users/presentation/user_screen.dart:42` |
-| Kind | call, reference, override, import, test |
-| Container | `UserScreen.build` |
-| Preview | the line, with the usage highlighted |
-| Confidence | **resolved** (from the language server) or **approximate** (structural) |
+| Declarations | Where the name is declared: classes, methods, fields, parameters, variables |
+| Writes | Assignments, `x++`, object-literal keys, Dart `this.field` initializers |
+| Reads | Every other use as a value |
+| Calls | Function and method calls, constructor calls (`Foo()`, `new Foo()`, `const Foo()`) |
+| Type references | Annotations, `extends` / `implements`, generic arguments |
+| Imports | `import`, `show`, `from … import` |
+| Other references | References the language server found where the index has no Tree-sitter grammar |
+| Name matches | Same name, but not a reference to this symbol (collapsed) |
 
-## Call hierarchy
+Each line shows the source with the name highlighted, its line number and the enclosing
+declaration (`UserScreen.build`). <kbd>F4</kbd> / <kbd>Shift</kbd>+<kbd>F4</kbd> step through the
+results, and the usages are highlighted in open editors.
+
+### How it works
+
+Two sources run at the same time:
+
+1. **The project index.** It keeps a word index: which identifiers occur in which file. Find
+   Usages parses only those files with Tree-sitter, finds every occurrence of the name and
+   classifies it. Unsaved editors are searched instead of their files on disk. Comments and
+   strings never match. On a 15,000-file TypeScript tree, a name used in 700 files takes about
+   1 second.
+2. **The language server.** Vanta asks it for references at the cursor (Dart analysis server,
+   TypeScript, Pylance… whichever extension provides them) and waits up to 5 seconds.
+
+When the language server answers, its references are the usages, and other occurrences of the
+name go under **Name matches**. Two methods called `add` on different classes are told apart.
+When it doesn't answer (no language extension, still starting, or too slow), every occurrence is
+shown, and the header says "by name". Languages: Dart, TypeScript, JavaScript and Python.
+
+:::note
+Right after a project opens, a language server may answer before it has loaded every file. The
+uses it hasn't seen yet then appear under **Name matches** rather than missing. Run Find Usages
+again (or press refresh in the References view) once it's ready.
+:::
+
+`gR` in Vim mode keeps the quick **Peek References** of VS Code.
+
+## Call hierarchy <span class="status planned">Planned</span>
 
 Who calls this function, and who calls them, as a tree you can expand:
 
@@ -48,8 +82,8 @@ repositories with several implementations.
 | Impact analysis | What could break if this API changes: implementations, callers, dependent modules, tests |
 | Architecture rules | Flag violations such as "presentation must not import data" |
 
-Results from Tree-sitter alone are labeled approximate. Results confirmed by the language server
-are labeled resolved.
+As with Find Usages, results confirmed by the language server are kept apart from structural
+(name-based) ones.
 
 ## Safe refactoring
 

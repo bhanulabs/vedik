@@ -222,6 +222,11 @@
 				"title": "Flutter: Convert to StatefulWidget",
 				"category": "Vanta",
 				"enablement": "vanta.flutter.project"
+			},
+			{
+				"command": "vanta.findUsages",
+				"title": "Find Usages",
+				"category": "Vanta"
 			}
 		],
 		"keybindings": [
@@ -393,6 +398,11 @@
 				"command": "vanta.search.symbols",
 				"key": "ctrl+alt+shift+o",
 				"mac": "cmd+alt+shift+o"
+			},
+			{
+				"command": "vanta.findUsages",
+				"key": "alt+f7",
+				"when": "editorTextFocus"
 			}
 		],
 		"configuration": {
@@ -453,7 +463,16 @@
 					}
 				}
 			}
-		]
+		],
+		"menus": {
+			"editor/context": [
+				{
+					"command": "vanta.findUsages",
+					"group": "navigation@1.5",
+					"when": "editorTextFocus && resourceScheme == file"
+				}
+			]
+		}
 	},
 	"scripts": {
 		"build": "node build.mjs",

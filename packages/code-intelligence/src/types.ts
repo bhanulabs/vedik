@@ -57,6 +57,39 @@ export interface FileExtract {
 	readonly symbols: ExtractedSymbol[];
 	readonly dependencies: ExtractedDependency[];
 	readonly references: ExtractedReference[];
+	/** Every distinct identifier in the file (the word index behind Find Usages). */
+	readonly identifiers: string[];
+}
+
+/** How an occurrence uses a name, as the structural pass sees it. */
+export type UsageKind = 'declaration' | 'import' | 'call' | 'type' | 'write' | 'read';
+
+/** One occurrence of a name in a file. Zero-based; columns are UTF-16 code units. */
+export interface Occurrence {
+	readonly line: number;
+	readonly column: number;
+	readonly kind: UsageKind;
+	/** Qualified name of the enclosing declaration (`Repo.load`), if any. */
+	readonly container: string | undefined;
+	/** The source line, trimmed at the end and capped. */
+	readonly lineText: string;
+}
+
+export interface Usage extends Location, Occurrence {}
+
+/** Text of a file that differs from disk (an unsaved editor). Searched instead of the file. */
+export interface Overlay {
+	readonly path: string;
+	readonly text: string;
+}
+
+export interface UsageResult {
+	readonly name: string;
+	/** Sorted by path, then position. */
+	readonly usages: Usage[];
+	/** Files the word index listed as candidates (plus overlays), all of them searched. */
+	readonly filesSearched: number;
+	readonly ms: number;
 }
 
 /** A location in the project. */

@@ -33,7 +33,8 @@ The index merges the layers. Navigation works **immediately** from the structura
 | Files | Paths, languages, sizes, content hashes, generated flag | ✓ |
 | Symbols | Classes, interfaces, enums, mixins, extensions, type aliases, functions, methods, constructors, getters/setters, fields, top-level variables, with container and a stable identity | ✓ Dart, TypeScript/JavaScript, Python |
 | Dependencies | Imports, exports, `part`/`part of`, dynamic `import()`, resolved to files in the workspace (`package:` URIs via `pubspec.yaml`, relative TS/JS paths, Python relative and absolute modules) | ✓ |
-| References | Where each symbol is used, and how | M3 |
+| Identifiers | Which names occur in which file (a word index). [Find Usages](/docs/intelligence/find-usages-and-hierarchies/) parses only those files and classifies each occurrence | ✓ Dart, TypeScript/JavaScript, Python |
+| Riverpod | Providers and their `ref.watch/read/listen/…` uses | ✓ |
 | Inheritance | Extends, implements, overrides | M3 |
 | Semantic | Types and resolved symbols from language servers | M3 |
 
@@ -43,8 +44,8 @@ kept in the workspace's storage folder on your machine. Nothing leaves your comp
 ## How it stays fast
 
 - **Parallel:** files are parsed on a pool of worker threads (one per core, minus one for you).
-  The VS Code source tree (15,000 files, 360,000 symbols) indexes from scratch in about 14
-  seconds.
+  The VS Code source tree (15,000 files, 360,000 symbols, 1.6 million file–identifier pairs)
+  indexes from scratch in about 30 seconds on an 8-core laptop.
 - **Incremental:** on reopen, only files whose size or modification time changed are read, and
   only those whose content hash changed are re-parsed. The same 15,000 files rescan in about
   1.3 seconds.
@@ -73,5 +74,5 @@ queue length while it works. Click it, or run **Vanta: Project Index Status** (l
 ## Powered by the index
 
 [Search Everywhere](/docs/intelligence/search-everywhere/) ·
-[Find Usages, call & type hierarchy](/docs/intelligence/find-usages-and-hierarchies/) (M3) ·
+[Find Usages](/docs/intelligence/find-usages-and-hierarchies/) (available), call & type hierarchy (M3) ·
 dependency graph · unused code · circular dependencies · [AI context](/docs/ai/claude-agent/)

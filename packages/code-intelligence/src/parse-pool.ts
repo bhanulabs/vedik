@@ -1,11 +1,13 @@
 import { Worker } from 'node:worker_threads';
 import type { SyntaxEngine } from '@vanta/syntax-engine';
-import { parseFile, type ParseJob, type ParseOutcome } from './parse.js';
+import { occurrencesIn, parseFile, type OccurrenceJob, type ParseJob, type ParseOutcome } from './parse.js';
+import type { Occurrence } from './types.js';
 
 export interface Parser {
 	/** Jobs worth keeping in flight. */
 	readonly concurrency: number;
 	parse(job: ParseJob): Promise<ParseOutcome>;
+	occurrences(job: Omit<OccurrenceJob, 'op'>): Promise<Occurrence[]>;
 	dispose(): void;
 }
 
@@ -16,6 +18,10 @@ export class InlineParser implements Parser {
 
 	parse(job: ParseJob): Promise<ParseOutcome> {
 		return parseFile(this.engine, job);
+	}
+
+	occurrences(job: Omit<OccurrenceJob, 'op'>): Promise<Occurrence[]> {
+		return occurrencesIn(this.engine, { ...job, op: 'occurrences' });
 	}
 
 	dispose(): void {}
@@ -29,7 +35,7 @@ interface PooledWorker {
 /** A pool of parse worker threads; jobs go to the least busy worker. */
 export class WorkerParser implements Parser {
 	readonly #workers: PooledWorker[] = [];
-	readonly #pending = new Map<number, { resolve(o: ParseOutcome): void; reject(e: Error): void; owner: PooledWorker }>();
+	readonly #pending = new Map<number, { resolve(o: unknown): void; reject(e: Error): void; owner: PooledWorker }>();
 	#nextId = 0;
 	readonly concurrency: number;
 
@@ -38,12 +44,12 @@ export class WorkerParser implements Parser {
 		for (let i = 0; i < size; i++) {
 			const worker = new Worker(workerScript, { workerData: { grammarsDir } });
 			const pooled: PooledWorker = { worker, busy: 0 };
-			worker.on('message', (m: { id: number; outcome?: ParseOutcome; error?: string }) => {
+			worker.on('message', (m: { id: number; outcome?: unknown; error?: string }) => {
 				const waiter = this.#pending.get(m.id);
 				if (!waiter) return;
 				this.#pending.delete(m.id);
 				pooled.busy--;
-				if (m.outcome) waiter.resolve(m.outcome);
+				if (m.outcome !== undefined) waiter.resolve(m.outcome);
 				else waiter.reject(new Error(m.error ?? 'parse failed'));
 			});
 			worker.on('error', (error) => {
@@ -58,14 +64,22 @@ export class WorkerParser implements Parser {
 		}
 	}
 
-	parse(job: ParseJob): Promise<ParseOutcome> {
+	#run<T>(job: ParseJob | OccurrenceJob): Promise<T> {
 		const owner = this.#workers.reduce((a, b) => (b.busy < a.busy ? b : a));
 		const id = ++this.#nextId;
 		owner.busy++;
-		return new Promise((resolve, reject) => {
-			this.#pending.set(id, { resolve, reject, owner });
+		return new Promise<T>((resolve, reject) => {
+			this.#pending.set(id, { resolve: resolve as (o: unknown) => void, reject, owner });
 			owner.worker.postMessage({ id, job });
 		});
+	}
+
+	parse(job: ParseJob): Promise<ParseOutcome> {
+		return this.#run(job);
+	}
+
+	occurrences(job: Omit<OccurrenceJob, 'op'>): Promise<Occurrence[]> {
+		return this.#run({ ...job, op: 'occurrences' });
 	}
 
 	dispose(): void {

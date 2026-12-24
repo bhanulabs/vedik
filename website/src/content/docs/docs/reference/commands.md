@@ -21,6 +21,7 @@ config with `editor.commands.execute(id)`.
 | `vanta.search.everywhere` | Search Everywhere | [Files, symbols and commands](/docs/intelligence/search-everywhere/) in one list. Args: `{ scope?, query? }` |
 | `vanta.search.files` | Go to File (Project Index) | Search Everywhere scoped to files |
 | `vanta.search.symbols` | Go to Symbol in Project | Search Everywhere scoped to symbols |
+| `vanta.findUsages` | Find Usages | [Usages of the name at the cursor](/docs/intelligence/find-usages-and-hierarchies/) in the References view |
 | `vanta.index.status` | Project Index Status | Counts, rescan, restart, log for the [project index](/docs/intelligence/project-index/) |
 | `vanta.index.rescan` | Rescan Project Index | Reconcile the index with the disk now |
 | `vanta.flutter.menu` | Flutter Actions | Every action of the [Flutter preset](/docs/languages/flutter-dart/#the-flutter-preset) in one list |

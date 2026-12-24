@@ -61,7 +61,7 @@ These sit on top of Vim's keys. Your `keymaps.normal` and `keymaps.visual` overr
 |---|---|
 | <kbd>Space</kbd> | [Leader popup](/docs/editing/leader-key/) |
 | `gd` / `gD` / `gy` / `gI` | Go to definition / declaration / type definition / implementation |
-| `gr` | References |
+| `gr` / `gR` | [Find Usages](/docs/intelligence/find-usages-and-hierarchies/) / Peek references |
 | `K`, `gh` | Hover |
 | `gcc` (normal), `gc` (visual) | Toggle line comment |
 | `gt` / `gT` | Next / previous editor tab |

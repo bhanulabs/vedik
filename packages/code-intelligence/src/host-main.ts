@@ -31,6 +31,7 @@ const methods: { [K in keyof IndexMethods]: (...args: Parameters<IndexMethods[K]
 	dependencies: (path) => indexer!.dependencies(path),
 	providerUsages: (name) => indexer!.providerUsages(name),
 	fileProviders: (path) => indexer!.fileProviders(path),
+	usages: (name, overlays) => indexer!.usages(name, overlays),
 };
 
 process.on('message', async (raw) => {

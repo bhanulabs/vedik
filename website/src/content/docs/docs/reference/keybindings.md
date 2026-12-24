@@ -14,6 +14,7 @@ Vanta keeps **all standard VS Code keybindings**. These are the ones it adds.
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> | Leader key popup (`vanta.leader`) | Always |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | [Search Everywhere](/docs/intelligence/search-everywhere/) | Always |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Go to symbol in project | Always |
+| <kbd>Alt</kbd>+<kbd>F7</kbd> | [Find Usages](/docs/intelligence/find-usages-and-hierarchies/) | Editor focused |
 | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>→</kbd> | Expand selection (syntax) | Editor focused, language supported by Tree-sitter |
 | <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>←</kbd> | Shrink selection (syntax) | Editor focused, language supported by Tree-sitter |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> | Hello from Vanta (installation check) | Always |
@@ -28,7 +29,7 @@ keep their usual VS Code meaning (Smart Select).
 
 With [Vim mode](/docs/editing/hybrid-editing/) on, Vim's keys apply in normal and visual mode,
 <kbd>Space</kbd> opens the leader popup, and <kbd>Esc</kbd> leaves insert mode. The full list,
-including Vanta's additions (`gd`, `gr`, `K`, `gcc`, folds), is on the Vim mode page.
+including Vanta's additions (`gd`, `gr` Find Usages, `K`, `gcc`, folds), is on the Vim mode page.
 
 ## Leader sequences
 

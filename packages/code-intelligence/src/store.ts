@@ -3,10 +3,11 @@ import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { ExtractedDependency, ExtractedReference, ExtractedSymbol, ReferenceKind, SymbolKind } from './types.js';
 
 /** Bump on any schema or extraction change: an index with another version is rebuilt from scratch. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Search structures; dropped during a bulk load and rebuilt once at the end (4x faster cold index). */
 const SEARCH_STRUCTURES = `
+CREATE INDEX IF NOT EXISTS idents_name ON idents(name_id);
 CREATE INDEX IF NOT EXISTS symbols_name ON symbols(name COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS symbols_initials ON symbols(initials);
 CREATE TRIGGER IF NOT EXISTS symbols_ai AFTER INSERT ON symbols BEGIN
@@ -70,6 +71,14 @@ CREATE TABLE IF NOT EXISTS refs (
 );
 CREATE INDEX IF NOT EXISTS refs_name ON refs(name);
 CREATE INDEX IF NOT EXISTS refs_file ON refs(file_id);
+-- Word index: which identifiers occur in which file. Find Usages parses only these files.
+-- Names are interned: a large project has ~1.5M (file, name) pairs over ~100k distinct names.
+CREATE TABLE IF NOT EXISTS names (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS idents (
+	file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+	name_id INTEGER NOT NULL,
+	PRIMARY KEY (file_id, name_id)
+) WITHOUT ROWID;
 `;
 
 export interface StoredFile {
@@ -123,7 +132,7 @@ export class IndexStore {
 		this.#db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY; PRAGMA cache_size = -65536;');
 		const version = this.#versionOf();
 		if (version !== undefined && version !== SCHEMA_VERSION) {
-			this.#db.exec('DROP TABLE IF EXISTS symbols_fts; DROP TABLE IF EXISTS refs; DROP TABLE IF EXISTS dependencies; DROP TABLE IF EXISTS symbols; DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS project_roots; DROP TABLE IF EXISTS index_metadata;');
+			this.#db.exec('DROP TABLE IF EXISTS symbols_fts; DROP TABLE IF EXISTS idents; DROP TABLE IF EXISTS names; DROP TABLE IF EXISTS refs; DROP TABLE IF EXISTS dependencies; DROP TABLE IF EXISTS symbols; DROP TABLE IF EXISTS files; DROP TABLE IF EXISTS project_roots; DROP TABLE IF EXISTS index_metadata;');
 		}
 		this.#db.exec(SCHEMA);
 		this.setMeta('schema_version', String(SCHEMA_VERSION));
@@ -142,7 +151,7 @@ export class IndexStore {
 	/** Drop search indexes and FTS triggers for a large load. Searches still work, without substring hits. */
 	beginBulk(): void {
 		if (this.inBulk) return;
-		this.#db.exec('DROP TRIGGER IF EXISTS symbols_ai; DROP TRIGGER IF EXISTS symbols_ad; DROP INDEX IF EXISTS symbols_name; DROP INDEX IF EXISTS symbols_initials;');
+		this.#db.exec('DROP TRIGGER IF EXISTS symbols_ai; DROP TRIGGER IF EXISTS symbols_ad; DROP INDEX IF EXISTS symbols_name; DROP INDEX IF EXISTS symbols_initials; DROP INDEX IF EXISTS idents_name;');
 		this.setMeta('bulk', '1');
 	}
 
@@ -267,8 +276,16 @@ export class IndexStore {
 		symbols: readonly ExtractedSymbol[],
 		dependencies: readonly (ExtractedDependency & { resolved?: string | undefined })[],
 		references: readonly ExtractedReference[],
+		identifiers: readonly string[],
 		parseError: boolean,
 	): void {
+		this.#stmt('DELETE FROM idents WHERE file_id = ?').run(fileId);
+		if (identifiers.length > 0) {
+			// Set-based: two statements per file instead of one per identifier (1.6M rows in a large repo).
+			const json = JSON.stringify(identifiers);
+			this.#stmt('INSERT OR IGNORE INTO names(name) SELECT value FROM json_each(?)').run(json);
+			this.#stmt('INSERT OR IGNORE INTO idents(file_id, name_id) SELECT ?, n.id FROM json_each(?) j JOIN names n ON n.name = j.value').run(fileId, json);
+		}
 		this.#stmt("DELETE FROM symbols WHERE file_id = ? AND source = 'syntax'").run(fileId);
 		this.#stmt('DELETE FROM dependencies WHERE file_id = ?').run(fileId);
 		this.#stmt('DELETE FROM refs WHERE file_id = ?').run(fileId);
@@ -356,6 +373,13 @@ export class IndexStore {
 		return this.#stmt(
 			'SELECT r.kind, r.line, r.col, f.path, f.rel_path AS relPath, f.generated FROM refs r JOIN files f ON f.id = r.file_id WHERE r.name = ? ORDER BY f.generated, f.rel_path, r.line',
 		).all(name) as unknown as (RefRow & { kind: ReferenceKind })[];
+	}
+
+	/** Files whose word index has `name`, with their language (Find Usages candidates). */
+	filesContaining(name: string): { path: string; relPath: string; language: string | null; generated: number }[] {
+		return this.#stmt(
+			'SELECT f.path, f.rel_path AS relPath, f.language, f.generated FROM idents i JOIN files f ON f.id = i.file_id WHERE i.name_id = (SELECT id FROM names WHERE name = ?)',
+		).all(name) as { path: string; relPath: string; language: string | null; generated: number }[];
 	}
 
 	/** Symbols of one kind declared in a file. */
