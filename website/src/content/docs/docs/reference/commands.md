@@ -37,6 +37,9 @@ config with `editor.commands.execute(id)`.
 | `vanta.flutter.providerUsages` | Flutter: Find Provider Usages | A Riverpod provider's declarations and `ref.*` uses. Argument: provider name (default: at the cursor) |
 | `vanta.flutter.installExtension` | Flutter: Install Dart-Code Extension | Install `Dart-Code.flutter` from Open VSX |
 | `vanta.vim.toggle` | Toggle Vim Mode | Turn [Vim mode](/docs/editing/hybrid-editing/) on or off (setting `vanta.vim.enabled`) |
+| `vanta.onboarding.open` | Get Started with Vanta | Open the first-start walkthrough |
+| `vanta.onboarding.setMode` | Choose Editing Mode (Traditional or Vim) | Argument: `"traditional"` or `"vim"`; without one, asks |
+| `vanta.onboarding.setUpLanguages` | Install Language Support | Pick language extensions from Open VSX; the ones this workspace uses are pre-selected |
 | `vanta.hello` | Hello from Vanta | Installation check |
 
 ## Output channels

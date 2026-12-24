@@ -34,13 +34,20 @@ cd code-oss
 pnpm install                         # Code-OSS deps (downloads Electron, builds native modules)
 pnpm run compile                     # one-shot build; use `pnpm run watch` while developing
 cd ..
-pnpm -r build                        # build Vanta packages and the vanta-core extension
-cd code-oss
-.\scripts\code.bat --extensionDevelopmentPath=..\extensions\vanta-core   # launch Vanta (dev build)
+pnpm dev                             # build Vanta packages + vanta-core, launch Vanta Dev
 ```
 
-Until vanta-core ships as a built-in extension, pass `--extensionDevelopmentPath` so it loads.
-Add a folder path at the end to open it, e.g. `… vanta-core C:\src\my_flutter_app`.
+After that first setup, `pnpm dev` is all you need:
+
+| Command | Does |
+|---|---|
+| `pnpm dev` | Build the Vanta packages and vanta-core, launch Vanta Dev |
+| `pnpm dev C:\src\my_flutter_app` | …and open a folder |
+| `pnpm dev --oss` | Also rebuild the Code-OSS client (after changing `code-oss` or `patches/`) |
+| `pnpm dev --no-build` | Launch only |
+
+Other arguments go to the app, e.g. `--user-data-dir <dir>` for a fresh profile. After changing
+vanta-core while it runs, rebuild (`pnpm -r build`) and run **Developer: Reload Window**.
 
 ## Configuring Vanta
 

@@ -227,6 +227,21 @@
 				"command": "vanta.findUsages",
 				"title": "Find Usages",
 				"category": "Vanta"
+			},
+			{
+				"command": "vanta.onboarding.open",
+				"title": "Get Started with Vanta",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.onboarding.setMode",
+				"title": "Choose Editing Mode (Traditional or Vim)",
+				"category": "Vanta"
+			},
+			{
+				"command": "vanta.onboarding.setUpLanguages",
+				"title": "Install Language Support",
+				"category": "Vanta"
 			}
 		],
 		"keybindings": [
@@ -472,7 +487,81 @@
 					"when": "editorTextFocus && resourceScheme == file"
 				}
 			]
-		}
+		},
+		"walkthroughs": [
+			{
+				"id": "vanta.start",
+				"title": "Get Started with Vanta",
+				"description": "Pick how you edit, meet the leader key, make the editor yours in TypeScript, and set up your languages.",
+				"featuredFor": [
+					"pubspec.yaml",
+					"package.json",
+					"pyproject.toml",
+					"requirements.txt"
+				],
+				"steps": [
+					{
+						"id": "mode",
+						"title": "Traditional or Vim",
+						"description": "Edit the way you already do. Vanta's Vim mode understands code structure: functions, classes, Flutter widgets.\n[Traditional](command:vanta.onboarding.setMode?%5B%22traditional%22%5D)\n[Vim](command:vanta.onboarding.setMode?%5B%22vim%22%5D)",
+						"media": {
+							"markdown": "media/walkthrough/mode.md"
+						},
+						"completionEvents": [
+							"onCommand:vanta.onboarding.setMode",
+							"onCommand:vanta.vim.toggle"
+						]
+					},
+					{
+						"id": "leader",
+						"title": "Meet the leader key",
+						"description": "One key opens a popup with everything that comes next: files, search, Flutter, config.\n[Open the Leader Popup](command:vanta.leader)",
+						"media": {
+							"markdown": "media/walkthrough/leader.md"
+						},
+						"completionEvents": [
+							"onCommand:vanta.leader"
+						]
+					},
+					{
+						"id": "config",
+						"title": "Make it yours in TypeScript",
+						"description": "Commands, keybindings and hooks in ~/.vanta/config.ts, typed and reloaded on save.\n[Open Your Config](command:vanta.config.open)",
+						"media": {
+							"markdown": "media/walkthrough/config.md"
+						},
+						"completionEvents": [
+							"onCommand:vanta.config.open"
+						]
+					},
+					{
+						"id": "search",
+						"title": "Find anything",
+						"description": "Search Everywhere and Find Usages work from a project index that stays on disk.\n[Search Everywhere](command:vanta.search.everywhere)",
+						"media": {
+							"markdown": "media/walkthrough/search.md"
+						},
+						"completionEvents": [
+							"onCommand:vanta.search.everywhere",
+							"onCommand:vanta.findUsages"
+						]
+					},
+					{
+						"id": "languages",
+						"title": "Set up your languages",
+						"description": "Install Flutter, Python and other language support from Open VSX, picked for this workspace.\n[Install Language Support](command:vanta.onboarding.setUpLanguages)",
+						"media": {
+							"markdown": "media/walkthrough/languages.md"
+						},
+						"completionEvents": [
+							"onCommand:vanta.onboarding.setUpLanguages",
+							"onExtensionInstalled:Dart-Code.flutter",
+							"onExtensionInstalled:ms-python.python"
+						]
+					}
+				]
+			}
+		]
 	},
 	"scripts": {
 		"build": "node build.mjs",

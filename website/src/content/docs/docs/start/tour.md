@@ -5,6 +5,18 @@ sidebar:
   order: 3
 ---
 
+On the first start, Vanta opens **Get Started with Vanta**, a five-step walkthrough:
+
+1. **Traditional or Vim:** one click sets your editing mode.
+2. **Meet the leader key.**
+3. **Make it yours:** opens `~/.vanta/config.ts` with a live example.
+4. **Find anything:** Search Everywhere and Find Usages.
+5. **Set up your languages:** installs Flutter, Python, ESLint or Prettier support from Open VSX,
+   pre-selecting what your workspace uses (a `pubspec.yaml` selects Flutter).
+
+Reopen it any time with **Vanta: Get Started with Vanta** from the command palette. This tour
+goes into more depth.
+
 ## 1. The leader key (1 minute)
 
 Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd>. A popup lists what you can press next:

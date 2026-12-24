@@ -6,6 +6,7 @@ import { COMMAND_LABELS, DEFAULT_LEADER_KEYMAP, DEFAULT_VIM_KEYMAP, DEFAULT_VIM_
 import { FlutterService, WIDGET_ACTIONS } from './flutter.js';
 import { ProviderLensProvider, showProviderUsages } from './riverpod.js';
 import { FindUsages } from './usages.js';
+import { openWalkthrough, setEditingMode, setUpLanguages, showOnFirstStart, type EditingMode } from './onboarding.js';
 import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
 import { SyntaxService } from './syntax.js';
 import { VimService } from './vim.js';
@@ -175,6 +176,14 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vanta.search.files', title: 'Go to File (Project Index)', category: 'Vanta', execute: () => search('files') }),
 		register({ id: 'vanta.search.symbols', title: 'Go to Symbol in Project', category: 'Vanta', execute: () => search('symbols') }),
 		register({ id: 'vanta.findUsages', title: 'Find Usages', category: 'Vanta', execute: () => usages.run() }),
+		register({ id: 'vanta.onboarding.open', title: 'Get Started with Vanta', category: 'Vanta', execute: () => openWalkthrough() }),
+		register({
+			id: 'vanta.onboarding.setMode',
+			title: 'Choose Editing Mode (Traditional or Vim)',
+			category: 'Vanta',
+			execute: (_ctx, mode?: EditingMode) => setEditingMode(mode === 'vim' || mode === 'traditional' ? mode : undefined),
+		}),
+		register({ id: 'vanta.onboarding.setUpLanguages', title: 'Install Language Support', category: 'Vanta', execute: () => setUpLanguages() }),
 		register({ id: 'vanta.index.status', title: 'Project Index Status', category: 'Vanta', execute: () => index.showStatus() }),
 		register({ id: 'vanta.index.rescan', title: 'Rescan Project Index', category: 'Vanta', execute: () => index.rescan() }),
 		register({ id: 'vanta.flutter.menu', title: 'Flutter Actions', category: 'Vanta', execute: () => flutter.menu((id) => executeAny(id, [], 'keyboard'), label) }),
@@ -229,6 +238,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	await config.reload();
 	output.info(`Vanta core active: ${commands.list().length} commands`);
 
+	showOnFirstStart(context);
 	// Exposed for other built-in Vanta extensions.
 	return { commands, events, hooks, keymaps, syntax, vim, index, usages, flutter, executeAny };
 }

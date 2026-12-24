@@ -1,8 +1,8 @@
 diff --git a/build/win32/code.iss b/build/win32/code.iss
-index 40b35aea..2d2d9d04 100644
+index 40b35aea..0bf4c09d 100644
 --- a/build/win32/code.iss
 +++ b/build/win32/code.iss
-@@ -8,10 +8,10 @@
+@@ -8,10 +8,11 @@
  AppId={#AppId}
  AppName={#NameLong}
  AppVerName={#NameVersion}
@@ -11,13 +11,14 @@ index 40b35aea..2d2d9d04 100644
 -AppSupportURL=https://code.visualstudio.com/
 -AppUpdatesURL=https://code.visualstudio.com/
 +AppPublisher=Vanta contributors
++AppCopyright=Copyright (C) 2026 Vanta contributors. Portions Copyright (C) Microsoft Corporation (MIT)
 +AppPublisherURL=https://github.com/vanta-editor/vanta
 +AppSupportURL=https://github.com/vanta-editor/vanta/issues
 +AppUpdatesURL=https://github.com/vanta-editor/vanta/releases
  DefaultGroupName={#NameLong}
  AllowNoIcons=yes
  OutputDir={#OutputDir}
-@@ -1390,7 +1390,7 @@ begin
+@@ -1390,7 +1391,7 @@ begin
  
    #if "user" == InstallTarget
      if not WizardSilent() and IsAdmin() then begin

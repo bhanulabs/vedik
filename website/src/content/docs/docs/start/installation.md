@@ -40,10 +40,21 @@ node scripts/apply-patches.mjs     # apply Vanta source patches
 cd code-oss
 pnpm install                       # downloads Electron, builds native modules
 pnpm run compile                   # use `pnpm run watch` while developing
-.\scripts\code.bat --extensionDevelopmentPath=..\extensions\vanta-core
+cd ..
+pnpm dev                           # build vanta-core, launch Vanta Dev
 ```
 
-The first Code-OSS compile takes a few minutes. Later builds are incremental with `watch`.
+The first Code-OSS compile takes a few minutes. Day to day, `pnpm dev` is all you need:
+
+| Command | Does |
+|---|---|
+| `pnpm dev` | Build the Vanta packages and vanta-core, launch Vanta Dev |
+| `pnpm dev C:\src\my_flutter_app` | …and open a folder |
+| `pnpm dev --oss` | Also rebuild the Code-OSS client (after changing `code-oss` or `patches/`) |
+| `pnpm dev --no-build` | Launch only |
+
+Other arguments go to the app, e.g. `--user-data-dir <dir>` for a fresh profile. After changing
+vanta-core while it runs, rebuild (`pnpm -r build`) and run **Developer: Reload Window**.
 
 ## Build the Windows installer
 
