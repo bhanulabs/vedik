@@ -53,6 +53,8 @@ export class ConfigService implements vscode.Disposable {
 	readonly #status = vscode.window.createStatusBarItem('vedik.config', vscode.StatusBarAlignment.Left, -100);
 	#watcher: vscode.FileSystemWatcher;
 	readonly #saveListener: vscode.Disposable;
+	readonly #editorListener: vscode.Disposable;
+	#explainedRestrictedMode = false;
 	#registrations: Disposable[] = [];
 	#process: ConfigProcess | undefined;
 	#reloadTimer: ReturnType<typeof setTimeout> | undefined;
@@ -69,6 +71,32 @@ export class ConfigService implements vscode.Disposable {
 		this.#saveListener = vscode.workspace.onDidSaveTextDocument((doc) => {
 			if (this.#isConfigFile(doc.uri)) this.scheduleReload();
 		});
+		this.#editorListener = vscode.window.onDidChangeActiveTextEditor((editor) => {
+			if (editor && this.#isConfigFile(editor.document.uri)) this.#explainRestrictedMode();
+		});
+		const active = vscode.window.activeTextEditor;
+		if (active && this.#isConfigFile(active.document.uri)) this.#explainRestrictedMode();
+	}
+
+	/**
+	 * In Restricted Mode, the built-in TypeScript support only suggests words from the file, so
+	 * `editor.` in config.ts completes nothing useful. Say why once per window, and offer a way out.
+	 */
+	#explainRestrictedMode(): void {
+		if (vscode.workspace.isTrusted || this.#explainedRestrictedMode) return;
+		this.#explainedRestrictedMode = true;
+		const trust = 'Trust This Window';
+		const own = 'Open Config Folder in New Window';
+		void vscode.window
+			.showInformationMessage(
+				'This window is in Restricted Mode, so TypeScript can\'t suggest completions in config.ts (such as editor.ui). Trust this window, or open the config folder in its own window and trust that once.',
+				trust,
+				own,
+			)
+			.then((choice) => {
+				if (choice === trust) void vscode.commands.executeCommand('workbench.trust.manage');
+				if (choice === own) void vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(CONFIG_DIR), { forceNewWindow: true });
+			});
 	}
 
 	#isConfigFile(uri: vscode.Uri): boolean {
@@ -196,6 +224,7 @@ export class ConfigService implements vscode.Disposable {
 		this.#unload();
 		this.#watcher.dispose();
 		this.#saveListener.dispose();
+		this.#editorListener.dispose();
 		this.#diagnostics.dispose();
 		this.#status.dispose();
 		this.#log.dispose();
