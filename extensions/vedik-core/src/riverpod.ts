@@ -101,7 +101,7 @@ export async function showProviderUsages(index: IndexService, name?: string): Pr
 	const cache = new Map<string, string[]>();
 	const item = (location: Location, icon: string, kind?: string): UsageItem => ({
 		label: `$(${icon}) ${lineText(cache, location)}`,
-		description: `${location.relativePath}:${location.line + 1}${location.generated ? ' (generated)' : ''}`,
+		description: `${location.relativePath}:${location.line + 1}${location.generated ? (location.generatedFrom ? ` (generated from ${location.generatedFrom})` : ' (generated)') : ''}`,
 		...(kind ? { detail: kind } : {}),
 		location,
 	});

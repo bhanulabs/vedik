@@ -137,12 +137,43 @@ export class IndexService implements vscode.Disposable {
 				label: s ? `$(database) ${s.files.toLocaleString()} files, ${s.symbols.toLocaleString()} symbols` : '$(database) Index not running',
 				description: s ? (s.state === 'idle' ? 'up to date' : `${s.state}, ${s.pending.toLocaleString()} queued`) : '',
 			},
+			...(s && s.libraries.length > 0
+				? [{ label: `$(library) ${s.libraries.length.toLocaleString()} libraries, ${s.libraryFiles.toLocaleString()} files`, description: 'packages your projects use', detail: s.libraries.join(', ') }]
+				: []),
 			{ label: '$(refresh) Rescan project', run: () => this.rescan() },
 			{ label: '$(debug-restart) Restart index process', run: () => this.restart() },
 			{ label: '$(output) Show log', run: () => this.output.show(true) },
 		];
 		const picked = await vscode.window.showQuickPick(items, { title: 'Vedik Project Index' });
 		await picked?.run?.();
+	}
+
+	/** Open the source of the generated file in the editor, or a generated file of the source (choosing when there are several). */
+	async toggleGenerated(): Promise<void> {
+		const editor = vscode.window.activeTextEditor;
+		const client = this.#client;
+		if (!editor || editor.document.uri.scheme !== 'file') return;
+		if (!client) {
+			void vscode.window.showInformationMessage('The project index is not running.');
+			return;
+		}
+		await client.ready;
+		const links = await client.call('generatedLinks', editor.document.uri.fsPath);
+		let target = links.source?.path;
+		if (!target && links.generated.length === 1) target = links.generated[0]!.path;
+		if (!target && links.generated.length > 1) {
+			const picked = await vscode.window.showQuickPick(
+				links.generated.map((g) => ({ label: path.basename(g.path), description: path.posix.dirname(g.relativePath), path: g.path })),
+				{ title: 'Generated from this file' },
+			);
+			target = picked?.path;
+			if (!picked) return;
+		}
+		if (!target) {
+			void vscode.window.showInformationMessage(`${path.basename(editor.document.uri.fsPath)} has no generated files and isn't generated from another file. (Run build_runner to generate them.)`);
+			return;
+		}
+		await vscode.window.showTextDocument(vscode.Uri.file(target));
 	}
 
 	/** A Riverpod provider's declarations and uses; undefined while the index isn't running. */
@@ -180,7 +211,8 @@ export class IndexService implements vscode.Disposable {
 		if (settled) this.#updated.fire();
 		if (status.state === 'idle') {
 			this.#statusItem.text = '$(database)';
-			this.#statusItem.tooltip = `Project index: ${status.files.toLocaleString()} files, ${status.symbols.toLocaleString()} symbols`;
+			const libraries = status.libraries.length > 0 ? ` (+ ${status.libraryFiles.toLocaleString()} files of ${status.libraries.length} libraries)` : '';
+			this.#statusItem.tooltip = `Project index: ${status.files.toLocaleString()} files${libraries}, ${status.symbols.toLocaleString()} symbols`;
 		} else {
 			const queued = status.pending > 0 ? ` ${status.pending.toLocaleString()}` : '';
 			this.#statusItem.text = `$(sync~spin) Indexing${queued}`;
@@ -259,11 +291,11 @@ function relative(fsPath: string): string {
 	return vscode.workspace.asRelativePath(fsPath, (vscode.workspace.workspaceFolders?.length ?? 0) > 1);
 }
 
-function fileItem(fsPath: string, relPath: string): SearchItem {
+function fileItem(fsPath: string, relPath: string, library?: string): SearchItem {
 	const dir = path.posix.dirname(relPath.replace(/\\/g, '/'));
 	return {
 		label: path.basename(fsPath),
-		description: dir === '.' ? '' : dir,
+		description: (dir === '.' ? '' : dir) + (library ? ` · ${library}` : ''),
 		iconPath: vscode.ThemeIcon.File,
 		run: ({ preview, side }) =>
 			vscode.window.showTextDocument(vscode.Uri.file(fsPath), { preview, viewColumn: side ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active }),
@@ -271,7 +303,7 @@ function fileItem(fsPath: string, relPath: string): SearchItem {
 }
 
 function symbolItem(hit: SymbolHit): SearchItem {
-	const where = `${hit.relativePath}:${hit.line + 1}`;
+	const where = `${hit.relativePath}:${hit.line + 1}` + (hit.generatedFrom ? ` · generated from ${path.posix.basename(hit.generatedFrom)}` : '') + (hit.library ? ` · ${hit.library}` : '');
 	return {
 		label: `$(${SYMBOL_ICONS[hit.symbolKind]}) ${hit.name}`,
 		description: hit.container ? `${hit.container} · ${where}` : where,
@@ -366,7 +398,7 @@ export async function searchEverywhere(deps: SearchEverywhereDeps, initialScope:
 			const result = wantFiles || wantSymbols ? await deps.index.search(query, { files: wantFiles, symbols: wantSymbols, limit: effective === 'all' ? 20 : 100 }) : { files: [], symbols: [] };
 			if (my !== generation) return; // a newer query is in flight
 			const items: SearchItem[] = [];
-			if (result.files.length > 0) items.push(separator('Files'), ...result.files.map((f) => fileItem(f.path, f.relativePath)));
+			if (result.files.length > 0) items.push(separator('Files'), ...result.files.map((f) => fileItem(f.path, f.relativePath, f.library)));
 			if (result.symbols.length > 0) items.push(separator('Symbols'), ...result.symbols.map(symbolItem));
 			if (effective === 'all' || effective === 'commands') {
 				const cmds = commandItems(query);

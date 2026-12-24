@@ -3,9 +3,9 @@ import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { ExtractedDependency, ExtractedReference, ExtractedSymbol, ReferenceKind, SupertypeRelation, SymbolKind } from './types.js';
 
 /** Bump on any schema or extraction change: an index with another version is rebuilt from scratch. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
-const DECLARATION_COLUMNS = 's.name, s.kind, s.container, s.line, s.col, s.start, s.end, f.path, f.rel_path AS relPath, f.generated, f.language';
+const DECLARATION_COLUMNS = 's.name, s.kind, s.container, s.line, s.col, s.start, s.end, f.path, f.rel_path AS relPath, f.generated, f.library, f.language';
 
 /** Search structures; dropped during a bulk load and rebuilt once at the end (4x faster cold index). */
 const SEARCH_STRUCTURES = `
@@ -22,7 +22,8 @@ END;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS index_metadata (key TEXT PRIMARY KEY, value TEXT);
-CREATE TABLE IF NOT EXISTS project_roots (id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE);
+-- Workspace folders, and (library set) source folders of libraries outside the workspace.
+CREATE TABLE IF NOT EXISTS project_roots (id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, library TEXT, language TEXT, prefix TEXT);
 CREATE TABLE IF NOT EXISTS files (
 	id INTEGER PRIMARY KEY,
 	path TEXT NOT NULL UNIQUE,
@@ -33,6 +34,8 @@ CREATE TABLE IF NOT EXISTS files (
 	mtime REAL NOT NULL,
 	hash TEXT,
 	generated INTEGER NOT NULL DEFAULT 0,
+	-- The library (package) a file belongs to; NULL for project files.
+	library TEXT,
 	indexed_at INTEGER,
 	parse_error INTEGER NOT NULL DEFAULT 0
 );
@@ -101,6 +104,7 @@ export interface StoredFile {
 	readonly mtime: number;
 	readonly hash: string | null;
 	readonly generated: boolean;
+	readonly library: string | null;
 }
 
 export interface SymbolRow {
@@ -112,6 +116,7 @@ export interface SymbolRow {
 	readonly path: string;
 	readonly relPath: string;
 	readonly generated: number;
+	readonly library: string | null;
 }
 
 /** A declaration with its extent (UTF-16 offsets), for hierarchies. */
@@ -127,6 +132,15 @@ export interface RefRow {
 	readonly path: string;
 	readonly relPath: string;
 	readonly generated: number;
+	readonly library: string | null;
+}
+
+/** A root as stored: a workspace folder, or a library's source folder. */
+export interface StoredRoot {
+	readonly path: string;
+	readonly library?: string | undefined;
+	readonly language?: string | undefined;
+	readonly prefix?: string | undefined;
 }
 
 /** First letters of the words in an identifier: `UserRepository` → `ur`, `fetch_user_by_id` → `fubi`. */
@@ -225,8 +239,9 @@ export class IndexStore {
 		this.#stmt('INSERT INTO index_metadata(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
 	}
 
-	/** Make the root set exactly `paths`; files of removed roots are deleted. Returns root ids by path. */
-	setRoots(paths: readonly string[]): Map<string, number> {
+	/** Make the root set exactly `roots`; files of removed roots are deleted. Returns root ids by path. */
+	setRoots(roots: readonly StoredRoot[]): Map<string, number> {
+		const paths = roots.map((r) => r.path);
 		const existing = this.#stmt('SELECT id, path FROM project_roots').all() as { id: number; path: string }[];
 		for (const root of existing) {
 			if (!paths.includes(root.path)) {
@@ -235,16 +250,24 @@ export class IndexStore {
 			}
 		}
 		const ids = new Map<string, number>();
-		for (const path of paths) {
-			this.#stmt('INSERT INTO project_roots(path) VALUES (?) ON CONFLICT(path) DO NOTHING').run(path);
-			const row = this.#stmt('SELECT id FROM project_roots WHERE path = ?').get(path) as { id: number };
-			ids.set(path, row.id);
+		for (const root of roots) {
+			this.#stmt(
+				'INSERT INTO project_roots(path, library, language, prefix) VALUES (?, ?, ?, ?) ON CONFLICT(path) DO UPDATE SET library = excluded.library, language = excluded.language, prefix = excluded.prefix',
+			).run(root.path, root.library ?? null, root.language ?? null, root.prefix ?? null);
+			const row = this.#stmt('SELECT id FROM project_roots WHERE path = ?').get(root.path) as { id: number };
+			ids.set(root.path, row.id);
 		}
 		return ids;
 	}
 
+	/** Library roots from the last run: kept on startup so their files aren't indexed again. */
+	libraryRoots(): StoredRoot[] {
+		const rows = this.#stmt('SELECT path, library, language, prefix FROM project_roots WHERE library IS NOT NULL').all() as { path: string; library: string; language: string | null; prefix: string | null }[];
+		return rows.map((r) => ({ path: r.path, library: r.library, language: r.language ?? undefined, prefix: r.prefix ?? undefined }));
+	}
+
 	allFiles(): StoredFile[] {
-		const rows = this.#stmt('SELECT id, path, rel_path, language, size, mtime, hash, generated FROM files').all() as {
+		const rows = this.#stmt('SELECT id, path, rel_path, language, size, mtime, hash, generated, library FROM files').all() as {
 			id: number;
 			path: string;
 			rel_path: string;
@@ -253,24 +276,25 @@ export class IndexStore {
 			mtime: number;
 			hash: string | null;
 			generated: number;
+			library: string | null;
 		}[];
-		return rows.map((r) => ({ id: r.id, path: r.path, relPath: r.rel_path, language: r.language, size: r.size, mtime: r.mtime, hash: r.hash, generated: r.generated === 1 }));
+		return rows.map((r) => ({ id: r.id, path: r.path, relPath: r.rel_path, language: r.language, size: r.size, mtime: r.mtime, hash: r.hash, generated: r.generated === 1, library: r.library }));
 	}
 
 	fileByPath(path: string): StoredFile | undefined {
-		const r = this.#stmt('SELECT id, path, rel_path, language, size, mtime, hash, generated FROM files WHERE path = ?').get(path) as
-			| { id: number; path: string; rel_path: string; language: string | null; size: number; mtime: number; hash: string | null; generated: number }
+		const r = this.#stmt('SELECT id, path, rel_path, language, size, mtime, hash, generated, library FROM files WHERE path = ?').get(path) as
+			| { id: number; path: string; rel_path: string; language: string | null; size: number; mtime: number; hash: string | null; generated: number; library: string | null }
 			| undefined;
-		return r && { id: r.id, path: r.path, relPath: r.rel_path, language: r.language, size: r.size, mtime: r.mtime, hash: r.hash, generated: r.generated === 1 };
+		return r && { id: r.id, path: r.path, relPath: r.rel_path, language: r.language, size: r.size, mtime: r.mtime, hash: r.hash, generated: r.generated === 1, library: r.library };
 	}
 
 	/** Insert or update file metadata; returns the file id. */
-	upsertFile(file: { path: string; rootId: number; relPath: string; language: string | null; size: number; mtime: number; generated: boolean }): number {
+	upsertFile(file: { path: string; rootId: number; relPath: string; language: string | null; size: number; mtime: number; generated: boolean; library?: string | undefined }): number {
 		this.#stmt(
-			`INSERT INTO files(path, root_id, rel_path, language, size, mtime, generated) VALUES (?, ?, ?, ?, ?, ?, ?)
+			`INSERT INTO files(path, root_id, rel_path, language, size, mtime, generated, library) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 			 ON CONFLICT(path) DO UPDATE SET root_id = excluded.root_id, rel_path = excluded.rel_path, language = excluded.language,
-			 size = excluded.size, mtime = excluded.mtime, generated = excluded.generated`,
-		).run(file.path, file.rootId, file.relPath, file.language, file.size, file.mtime, file.generated ? 1 : 0);
+			 size = excluded.size, mtime = excluded.mtime, generated = excluded.generated, library = excluded.library`,
+		).run(file.path, file.rootId, file.relPath, file.language, file.size, file.mtime, file.generated ? 1 : 0, file.library ?? null);
 		return (this.#stmt('SELECT id FROM files WHERE path = ?').get(file.path) as { id: number }).id;
 	}
 
@@ -334,10 +358,11 @@ export class IndexStore {
 		this.#stmt('UPDATE files SET hash = NULL WHERE id = ?').run(id);
 	}
 
-	counts(): { files: number; symbols: number } {
-		const f = this.#stmt('SELECT count(*) AS n FROM files').get() as { n: number };
+	counts(): { files: number; libraryFiles: number; symbols: number } {
+		const f = this.#stmt('SELECT count(*) AS n FROM files WHERE library IS NULL').get() as { n: number };
+		const l = this.#stmt('SELECT count(*) AS n FROM files WHERE library IS NOT NULL').get() as { n: number };
 		const s = this.#stmt('SELECT count(*) AS n FROM symbols').get() as { n: number };
-		return { files: Number(f.n), symbols: Number(s.n) };
+		return { files: Number(f.n), libraryFiles: Number(l.n), symbols: Number(s.n) };
 	}
 
 	/**
@@ -348,7 +373,7 @@ export class IndexStore {
 		const q = query.trim();
 		if (!q) return [];
 		const lower = q.toLowerCase();
-		const select = `SELECT s.name, s.kind, s.container, s.line, s.col, f.path, f.rel_path AS relPath, f.generated
+		const select = `SELECT s.name, s.kind, s.container, s.line, s.col, f.path, f.rel_path AS relPath, f.generated, f.library
 			FROM symbols s JOIN files f ON f.id = s.file_id`;
 		const rows: SymbolRow[] = [];
 		const seen = new Set<string>();
@@ -374,8 +399,19 @@ export class IndexStore {
 	}
 
 	/** Every file path (for fuzzy file search, kept in memory by the indexer). */
-	filePaths(): { path: string; relPath: string }[] {
-		return this.#stmt('SELECT path, rel_path AS relPath FROM files').all() as { path: string; relPath: string }[];
+	filePaths(): { path: string; relPath: string; library: string | null }[] {
+		return this.#stmt('SELECT path, rel_path AS relPath, library FROM files').all() as { path: string; relPath: string; library: string | null }[];
+	}
+
+	/** Every dependency with its file, to resolve again when project configuration changes. */
+	allDependencies(): { id: number; specifier: string; kind: string; resolved: string | null; line: number; path: string; language: string | null }[] {
+		return this.#stmt(
+			'SELECT d.id, d.specifier, d.kind, d.resolved_path AS resolved, d.line, f.path, f.language FROM dependencies d JOIN files f ON f.id = d.file_id',
+		).all() as { id: number; specifier: string; kind: string; resolved: string | null; line: number; path: string; language: string | null }[];
+	}
+
+	setResolved(id: number, resolved: string | null): void {
+		this.#stmt('UPDATE dependencies SET resolved_path = ? WHERE id = ?').run(resolved, id);
 	}
 
 	dependenciesOf(path: string): { specifier: string; kind: string; resolved: string | null; line: number }[] {
@@ -387,21 +423,24 @@ export class IndexStore {
 	/** Declarations of a symbol by exact name and kind. */
 	definitions(name: string, kind: SymbolKind): RefRow[] {
 		return this.#stmt(
-			'SELECT s.line, s.col, f.path, f.rel_path AS relPath, f.generated FROM symbols s JOIN files f ON f.id = s.file_id WHERE s.name = ? AND s.kind = ? ORDER BY f.generated, f.rel_path',
+			'SELECT s.line, s.col, f.path, f.rel_path AS relPath, f.generated, f.library FROM symbols s JOIN files f ON f.id = s.file_id WHERE s.name = ? AND s.kind = ? ORDER BY f.library IS NOT NULL, f.generated, f.rel_path',
 		).all(name, kind) as unknown as RefRow[];
 	}
 
 	/** Uses of a name recorded by the structural pass. */
 	referencesTo(name: string): (RefRow & { kind: ReferenceKind })[] {
 		return this.#stmt(
-			'SELECT r.kind, r.line, r.col, f.path, f.rel_path AS relPath, f.generated FROM refs r JOIN files f ON f.id = r.file_id WHERE r.name = ? ORDER BY f.generated, f.rel_path, r.line',
+			'SELECT r.kind, r.line, r.col, f.path, f.rel_path AS relPath, f.generated, f.library FROM refs r JOIN files f ON f.id = r.file_id WHERE r.name = ? AND f.library IS NULL ORDER BY f.generated, f.rel_path, r.line',
 		).all(name) as unknown as (RefRow & { kind: ReferenceKind })[];
 	}
 
-	/** Files whose word index has `name`, with their language (Find Usages candidates). */
+	/**
+	 * Project files whose word index has `name`, with their language (Find Usages candidates).
+	 * Libraries are left out: they can't use your code, and their uses of their own API are noise.
+	 */
 	filesContaining(name: string): { path: string; relPath: string; language: string | null; generated: number }[] {
 		return this.#stmt(
-			'SELECT f.path, f.rel_path AS relPath, f.language, f.generated FROM idents i JOIN files f ON f.id = i.file_id WHERE i.name_id = (SELECT id FROM names WHERE name = ?)',
+			'SELECT f.path, f.rel_path AS relPath, f.language, f.generated FROM idents i JOIN files f ON f.id = i.file_id WHERE i.name_id = (SELECT id FROM names WHERE name = ?) AND f.library IS NULL',
 		).all(name) as { path: string; relPath: string; language: string | null; generated: number }[];
 	}
 
@@ -421,7 +460,7 @@ export class IndexStore {
 	declarationsNamed(name: string, kinds: readonly SymbolKind[]): DeclarationRow[] {
 		return this.#stmt(
 			`SELECT ${DECLARATION_COLUMNS} FROM symbols s JOIN files f ON f.id = s.file_id
-			WHERE s.name = ? AND s.kind IN (SELECT value FROM json_each(?)) ORDER BY f.generated, f.rel_path, s.line LIMIT 200`,
+			WHERE s.name = ? AND s.kind IN (SELECT value FROM json_each(?)) ORDER BY f.library IS NOT NULL, f.generated, f.rel_path, s.line LIMIT 200`,
 		).all(name, JSON.stringify(kinds)) as unknown as DeclarationRow[];
 	}
 
@@ -445,7 +484,7 @@ export class IndexStore {
 	subtypesOf(name: string): (DeclarationRow & { relation: SupertypeRelation })[] {
 		return this.#stmt(
 			`SELECT ${DECLARATION_COLUMNS}, t.relation FROM supertypes t JOIN symbols s ON s.id = t.symbol_id JOIN files f ON f.id = s.file_id
-			WHERE t.name = ? ORDER BY f.generated, f.rel_path, s.line`,
+			WHERE t.name = ? ORDER BY f.library IS NOT NULL, f.generated, f.rel_path, s.line`,
 		).all(name) as unknown as (DeclarationRow & { relation: SupertypeRelation })[];
 	}
 

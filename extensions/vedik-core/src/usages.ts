@@ -39,6 +39,8 @@ export interface UsageItem {
 	readonly lineText: string;
 	readonly container: string | undefined;
 	readonly relativePath: string;
+	/** For a generated file: the file it's generated from. */
+	readonly generatedFrom?: string | undefined;
 	parent?: FileNode;
 }
 
@@ -84,6 +86,7 @@ function toItem(u: Usage, name: string): UsageItem {
 		lineText: u.lineText,
 		container: u.container,
 		relativePath: u.relativePath,
+		...(u.generatedFrom ? { generatedFrom: u.generatedFrom } : {}),
 	};
 }
 
@@ -209,7 +212,8 @@ class UsagesTree implements vscode.TreeDataProvider<Node> {
 			const total = this.#groups.reduce((n, g) => n + g.count, 0);
 			const item = new vscode.TreeItem(node.uri, total > 300 ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.Expanded);
 			const dir = path.posix.dirname(node.relativePath);
-			item.description = `${dir === '.' ? '' : dir + ' · '}${node.items.length}`;
+			const from = node.items[0]?.generatedFrom;
+			item.description = `${dir === '.' ? '' : dir + ' · '}${node.items.length}${from ? ` · generated from ${path.posix.basename(from)}` : ''}`;
 			item.contextValue = 'file-item';
 			return item;
 		}

@@ -136,13 +136,17 @@ export interface UsageResult {
 	readonly ms: number;
 }
 
-/** A location in the project. */
+/** A location in the project, or in an indexed library. */
 export interface Location {
 	readonly path: string;
 	readonly relativePath: string;
 	readonly line: number;
 	readonly column: number;
 	readonly generated: boolean;
+	/** The library (package) it's in, when it isn't in the project. */
+	readonly library?: string | undefined;
+	/** For generated code: the relative path of the file it's generated from. */
+	readonly generatedFrom?: string | undefined;
 }
 
 /** A provider's declarations and every place it is watched, read, listened to… */
@@ -164,6 +168,8 @@ export interface FileHit {
 	readonly kind: 'file';
 	readonly path: string;
 	readonly relativePath: string;
+	/** The library (package) it's in, when it isn't in the project. */
+	readonly library?: string | undefined;
 	readonly score: number;
 	/** Matched character indices in `relativePath`. */
 	readonly matches: readonly number[];
@@ -179,8 +185,18 @@ export interface SymbolHit {
 	readonly line: number;
 	readonly column: number;
 	readonly generated: boolean;
+	/** For generated code: the relative path of the file it's generated from (`user.g.dart` → `lib/user.dart`). */
+	readonly generatedFrom?: string | undefined;
+	/** The library (package) it's in, when it isn't in the project. */
+	readonly library?: string | undefined;
 	readonly score: number;
 	readonly matches: readonly number[];
+}
+
+/** A generated file's source, and a source's generated files (`user.dart` ↔ `user.g.dart`, `user.freezed.dart`). */
+export interface GeneratedLinks {
+	readonly source: { readonly path: string; readonly relativePath: string } | undefined;
+	readonly generated: readonly { readonly path: string; readonly relativePath: string }[];
 }
 
 export interface SearchResult {
@@ -190,7 +206,12 @@ export interface SearchResult {
 
 export interface IndexStatus {
 	readonly state: 'idle' | 'scanning' | 'indexing';
+	/** Project files. */
 	readonly files: number;
+	/** Files of indexed libraries: Dart packages, Python packages in the project's venv. */
+	readonly libraryFiles: number;
+	/** Libraries indexed, by name. */
+	readonly libraries: readonly string[];
 	readonly symbols: number;
 	/** Files left in the parse queue. */
 	readonly pending: number;

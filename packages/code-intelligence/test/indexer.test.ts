@@ -182,7 +182,7 @@ describe('IndexStore bulk mode', () => {
 		const { IndexStore } = await import('../src/index.js');
 		const db = join(dir, 'bulk.sqlite');
 		const store = new IndexStore(db);
-		const rootId = store.setRoots([root]).get(root)!;
+		const rootId = store.setRoots([{ path: root }]).get(root)!;
 		store.beginBulk();
 		const fileId = store.upsertFile({ path: join(root, 'a.ts'), rootId, relPath: 'a.ts', language: 'typescript', size: 1, mtime: 1, generated: false });
 		store.replaceFacts(fileId, join(root, 'a.ts'), 'h', [{ name: 'createOrderService', kind: 'function', container: undefined, start: 0, end: 1, line: 0, column: 0, exported: true }], [], [], ['createOrderService'], false);

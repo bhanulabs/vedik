@@ -1,10 +1,23 @@
 import { readFile, stat } from 'node:fs/promises';
-import { basename, dirname, normalize, relative, sep } from 'node:path';
+import { basename, dirname, join, normalize, relative, sep } from 'node:path';
 import { SyntaxEngine, type WasmResolver } from '@vedik/syntax-engine';
 import { discover, isExcluded, isGenerated, languageOf } from './discovery.js';
 import { canExtract } from './extract.js';
 import { fuzzyMatch, fuzzyMatchPath, isSubsequence } from './fuzzy.js';
 import { pubspecName, resolveDependency, type ResolveContext } from './resolve.js';
+import {
+	dartPackages,
+	distributionModules,
+	findSitePackages,
+	isInside,
+	readPackageJson,
+	readPythonProject,
+	readTsConfig,
+	type JsPackage,
+	type LibraryRoot,
+	type PythonProject,
+	type TsConfig,
+} from './project-config.js';
 import { InlineParser, WorkerParser, type Parser } from './parse-pool.js';
 import { IndexStore, initialsOf, type DeclarationRow, type RefRow } from './store.js';
 import type {
@@ -15,6 +28,7 @@ import type {
 	ExtractedSymbol,
 	FileHit,
 	FileProvider,
+	GeneratedLinks,
 	HierarchySymbol,
 	IndexStatus,
 	Location,
@@ -33,8 +47,18 @@ const CALLABLE_KINDS: readonly SymbolKind[] = ['function', 'method', 'constructo
 const TYPE_KINDS: readonly SymbolKind[] = ['class', 'interface', 'mixin', 'enum'];
 
 function toHierarchySymbol(r: DeclarationRow): HierarchySymbol {
-	return { name: r.name, kind: r.kind, container: r.container ?? undefined, path: r.path, relativePath: r.relPath, line: r.line, column: r.col, generated: r.generated === 1 };
+	return { name: r.name, kind: r.kind, container: r.container ?? undefined, path: r.path, relativePath: r.relPath, line: r.line, column: r.col, generated: r.generated === 1, library: r.library ?? undefined };
 }
+
+/** Files whose changes alter how imports resolve or which libraries a project uses. */
+const CONFIG_FILE = /^(tsconfig\.json|jsconfig\.json|package\.json|pyproject\.toml|(dev-)?requirements(-dev)?\.txt)$/;
+const LOCK_FILE = /^(pubspec\.lock|uv\.lock|poetry\.lock|Pipfile\.lock|pdm\.lock)$/;
+
+/** Generated Dart files by suffix: `user.g.dart` ← `user.dart`. */
+const GENERATED_DART = /\.(g|freezed|gr|mocks|config|chopper|reflectable)\.dart$/;
+
+/** Library files beyond this many aren't indexed (a huge venv shouldn't swamp the index). */
+const DEFAULT_MAX_LIBRARY_FILES = 40_000;
 
 /** Languages whose declarations can call or extend each other: a Dart class can't extend a TypeScript one. */
 function familyOf(language: string | null | undefined): string | undefined {
@@ -56,6 +80,13 @@ export interface IndexerOptions {
 	readonly excludes?: readonly string[];
 	/** Files larger than this are listed but not parsed. Default 1 MiB. */
 	readonly maxParseBytes?: number;
+	/**
+	 * Also index the libraries projects use: Dart packages from `pub get` (pub cache, Flutter SDK)
+	 * and the declared dependencies installed in a Python project's venv. Default true.
+	 */
+	readonly libraries?: boolean;
+	/** At most this many library files are indexed. Default 40,000. */
+	readonly maxLibraryFiles?: number;
 	/**
 	 * Parse on worker threads: the built `parse-worker.js` and the grammar directory, plus the
 	 * pool size. Without it, files are parsed on the calling thread.
@@ -105,7 +136,20 @@ interface ParsedFile {
 }
 
 function toLocation(r: RefRow): Location {
-	return { path: r.path, relativePath: r.relPath, line: r.line, column: r.col, generated: r.generated === 1 };
+	return { path: r.path, relativePath: r.relPath, line: r.line, column: r.col, generated: r.generated === 1, library: r.library ?? undefined };
+}
+
+interface FileInfo {
+	readonly relPath: string;
+	readonly root: string;
+	readonly library?: string | undefined;
+}
+
+interface ScanState {
+	readonly stored: Map<string, { size: number; mtime: number; hash: string | null }>;
+	readonly seen: Set<string>;
+	readonly pending: { path: string; rootId: number; relPath: string; size: number; mtime: number; library?: string | undefined }[];
+	flush(): void;
 }
 
 /**
@@ -119,9 +163,21 @@ export class Indexer {
 	readonly #parser: Parser;
 	#roots = new Map<string, number>();
 	/** Path → relative path, for file search and resolution. */
-	#files = new Map<string, { relPath: string; root: string }>();
-	#queues: Set<string>[] = [new Set(), new Set(), new Set(), new Set()];
+	#files = new Map<string, FileInfo>();
+	/** P0–P3, then library files after everything of the project. */
+	#queues: Set<string>[] = [new Set(), new Set(), new Set(), new Set(), new Set()];
 	#dartPackages = new Map<string, string>();
+	/** Library roots by path. */
+	#libraryRoots = new Map<string, LibraryRoot>();
+	/** tsconfig/jsconfig/package.json/pyproject/requirements files found in the project. */
+	readonly #configFiles = new Set<string>();
+	#tsConfigs: TsConfig[] = [];
+	#jsPackages = new Map<string, JsPackage>();
+	#pythonProjects: PythonProject[] = [];
+	#sitePackages: string[] = [];
+	#configTimer: ReturnType<typeof setTimeout> | undefined;
+	#configRefresh: Promise<void> = Promise.resolve();
+	#configPending = false;
 	#state: IndexStatus['state'] = 'idle';
 	#draining = false;
 	#disposed = false;
@@ -132,10 +188,17 @@ export class Indexer {
 		this.#options = options;
 		this.#parser = parser;
 		this.#store = new IndexStore(options.dbPath);
-		this.#roots = this.#store.setRoots(options.roots.map((r) => normalize(r)));
+		// Keep the libraries of the last run until the scan works out the current ones.
+		const libraries = options.libraries === false ? [] : this.#store.libraryRoots();
+		for (const r of libraries) {
+			if (r.library && (r.language === 'dart' || r.language === 'python')) {
+				this.#libraryRoots.set(r.path, { path: r.path, name: r.library, language: r.language, prefix: r.prefix ?? '', excludes: r.language === 'python' ? ['tests', 'test'] : [] });
+			}
+		}
+		this.#roots = this.#store.setRoots([...options.roots.map((r) => ({ path: normalize(r) })), ...[...this.#libraryRoots.values()].map((l) => ({ path: l.path, library: l.name, language: l.language, prefix: l.prefix }))]);
 		for (const f of this.#store.filePaths()) {
 			const root = this.#rootOf(f.path);
-			if (root) this.#files.set(f.path, { relPath: f.relPath, root });
+			if (root) this.#files.set(f.path, { relPath: f.relPath, root, library: f.library ?? undefined });
 		}
 	}
 
@@ -154,6 +217,8 @@ export class Indexer {
 		return {
 			state: this.#state,
 			files: counts.files,
+			libraryFiles: counts.libraryFiles,
+			libraries: [...new Set([...this.#libraryRoots.values()].map((l) => l.name))].sort(),
 			symbols: counts.symbols,
 			pending: this.#queues.reduce((n, q) => n + q.size, 0),
 			lastFullScanMs: this.#lastFullScanMs,
@@ -162,6 +227,7 @@ export class Indexer {
 
 	dispose(): void {
 		this.#disposed = true;
+		clearTimeout(this.#configTimer);
 		this.#parser.dispose();
 		this.#store.close();
 	}
@@ -172,53 +238,206 @@ export class Indexer {
 	async fullScan(): Promise<void> {
 		const started = Date.now();
 		this.#setState('scanning');
-		const stored = new Map(this.#store.allFiles().map((f) => [f.path, f]));
-		const seen = new Set<string>();
-		const pending: { path: string; rootId: number; relPath: string; size: number; mtime: number }[] = [];
-		const flush = () => {
-			this.#store.transaction(() => {
-				for (const f of pending) {
-					const language = languageOf(f.path) ?? null;
-					this.#store.upsertFile({ ...f, language, generated: isGenerated(f.path) });
-				}
-			});
-			pending.length = 0;
-		};
+		const allStored = this.#store.allFiles();
+		const state = this.#scanState(allStored.filter((f) => f.library === null));
 		this.#dartPackages.clear();
+		this.#configFiles.clear();
 		for (const [root, rootId] of this.#roots) {
-			for await (const file of discover(root, this.#options.excludes)) {
-				if (this.#disposed) return;
-				seen.add(file.path);
-				this.#files.set(file.path, { relPath: file.relPath, root });
-				if (file.relPath.endsWith('pubspec.yaml')) {
-					await this.#readPubspec(file.path);
-				}
-				const old = stored.get(file.path);
-				const language = languageOf(file.path);
-				const parsable = language !== undefined && canExtract(language);
-				const sameStat = old !== undefined && old.size === file.size && Math.abs(old.mtime - file.mtime) < 1;
-				if (!sameStat) {
-					pending.push({ path: file.path, rootId, relPath: file.relPath, size: file.size, mtime: file.mtime });
-					if (pending.length >= 500) flush();
-				}
-				// Parse when content may have changed, or a previous run never finished this file.
-				if (parsable && (!sameStat || old.hash === null)) {
-					this.#queues[3]!.add(file.path);
-				}
-			}
+			if (this.#libraryRoots.has(root)) continue;
+			await this.#scanRoot(root, rootId, undefined, state);
+			if (this.#disposed) return;
 		}
-		flush();
-		const removed = [...stored.keys()].filter((p) => !seen.has(p));
+		state.flush();
+		const removed = [...state.stored.keys()].filter((p) => !state.seen.has(p));
 		if (removed.length > 0) {
 			this.#store.transaction(() => removed.forEach((p) => this.#store.removeFile(p)));
 			removed.forEach((p) => this.#files.delete(p));
 		}
+		this.#loadProjectConfig();
+		await this.#syncLibraries(allStored.filter((f) => f.library !== null));
 		this.#lastFullScanMs = Date.now() - started;
 		this.#store.setMeta('last_full_scan', String(Date.now()));
-		if (this.#queues[3]!.size >= BULK_THRESHOLD) {
+		if (this.#queues[3]!.size + this.#queues[4]!.size >= BULK_THRESHOLD) {
 			this.#store.beginBulk();
 		}
 		await this.#drain();
+		// Configuration may have changed while Vedik was closed: imports of unchanged files too.
+		this.#reresolve();
+	}
+
+	#scanState(stored: readonly { path: string; size: number; mtime: number; hash: string | null }[]): ScanState {
+		const pending: ScanState['pending'] = [];
+		return {
+			stored: new Map(stored.map((f) => [f.path, f])),
+			seen: new Set(),
+			pending,
+			flush: () => {
+				this.#store.transaction(() => {
+					for (const f of pending) {
+						const language = languageOf(f.path) ?? null;
+						this.#store.upsertFile({ ...f, language, generated: isGenerated(f.path) });
+					}
+				});
+				pending.length = 0;
+			},
+		};
+	}
+
+	/**
+	 * Discover one root's files: new or changed ones are stored and queued for parsing. Library
+	 * roots keep only files of their language, under their prefix, up to `budget` files.
+	 */
+	async #scanRoot(root: string, rootId: number, library: LibraryRoot | undefined, state: ScanState, budget?: { left: number }): Promise<void> {
+		for await (const file of discover(root, [...(this.#options.excludes ?? []), ...(library?.excludes ?? [])])) {
+			if (this.#disposed) return;
+			const language = languageOf(file.path);
+			if (library) {
+				if (language === undefined || !language.startsWith(library.language)) continue;
+				if (budget && budget.left-- <= 0) return;
+			}
+			const relPath = library ? library.prefix + file.relPath : file.relPath;
+			state.seen.add(file.path);
+			this.#files.set(file.path, { relPath, root, library: library?.name });
+			if (!library) {
+				const name = basename(file.path);
+				if (name === 'pubspec.yaml') await this.#readPubspec(file.path);
+				if (CONFIG_FILE.test(name)) this.#configFiles.add(file.path);
+			}
+			const old = state.stored.get(file.path);
+			const parsable = language !== undefined && canExtract(language);
+			const sameStat = old !== undefined && old.size === file.size && Math.abs(old.mtime - file.mtime) < 1;
+			if (!sameStat) {
+				state.pending.push({ path: file.path, rootId, relPath, size: file.size, mtime: file.mtime, library: library?.name });
+				if (state.pending.length >= 500) state.flush();
+			}
+			// Parse when content may have changed, or a previous run never finished this file.
+			if (parsable && (!sameStat || old.hash === null)) {
+				this.#queues[library ? 4 : 3]!.add(file.path);
+			}
+		}
+	}
+
+	/** Read tsconfig/jsconfig, workspace package.json and Python project files found by the scan. */
+	#loadProjectConfig(): void {
+		const deepestFirst = <T extends { dir: string }>(list: T[]) => list.sort((a, b) => b.dir.length - a.dir.length);
+		const files = [...this.#configFiles];
+		const named = (re: RegExp) => files.filter((f) => re.test(basename(f)));
+		this.#tsConfigs = deepestFirst(named(/^(tsconfig|jsconfig)\.json$/).map(readTsConfig).filter((c): c is TsConfig => !!c));
+		this.#jsPackages = new Map();
+		for (const pkg of named(/^package\.json$/).map(readPackageJson)) {
+			if (pkg && !this.#jsPackages.has(pkg.name)) this.#jsPackages.set(pkg.name, pkg);
+		}
+		const projects = new Map<string, PythonProject>();
+		for (const file of [...named(/^pyproject\.toml$/), ...named(/requirements/)]) {
+			if (projects.has(dirname(file))) continue;
+			const project = readPythonProject(file);
+			if (project) projects.set(project.dir, project);
+		}
+		this.#pythonProjects = deepestFirst([...projects.values()]);
+	}
+
+	/** The libraries projects use now: Dart packages from pub, declared Python packages in a venv. */
+	#findLibraries(): LibraryRoot[] {
+		if (this.#options.libraries === false) return [];
+		const projectRoots = [...this.#roots.keys()].filter((r) => !this.#libraryRoots.has(r));
+		const workspaceOf = (dir: string) => projectRoots.find((r) => isInside(dir, r)) ?? dir;
+		const inProject = (dir: string) => projectRoots.some((r) => isInside(dir, r));
+		const found = new Map<string, LibraryRoot>();
+		for (const pubspecDir of new Set(this.#dartPackages.values())) {
+			for (const pkg of dartPackages(pubspecDir, workspaceOf(pubspecDir))) {
+				if (inProject(pkg.root)) continue; // a package of the workspace: indexed as project code
+				this.#dartPackages.set(pkg.name, pkg.root);
+				const lib = join(pkg.root, 'lib');
+				found.set(lib, { path: lib, name: pkg.name, language: 'dart', prefix: `package:${pkg.name}/`, excludes: [] });
+			}
+		}
+		const sites = new Set<string>();
+		for (const project of this.#pythonProjects) {
+			const site = findSitePackages(project.dir, workspaceOf(project.dir));
+			if (!site) continue;
+			sites.add(site);
+			for (const dist of project.dependencies) {
+				for (const module of distributionModules(site, dist)) {
+					const path = join(site, module);
+					found.set(path, { path, name: dist, language: 'python', prefix: `${module}/`, excludes: ['tests', 'test'] });
+				}
+			}
+		}
+		this.#sitePackages = [...sites];
+		return [...found.values()];
+	}
+
+	/** Make the indexed libraries match what the projects use, and queue their new or changed files. */
+	async #syncLibraries(stored: readonly { path: string; size: number; mtime: number; hash: string | null }[]): Promise<void> {
+		const libraries = this.#findLibraries();
+		this.#libraryRoots = new Map(libraries.map((l) => [l.path, l]));
+		const projectRoots = [...this.#roots.keys()].filter((r) => this.#options.roots.some((o) => normalize(o) === r));
+		this.#roots = this.#store.setRoots([...projectRoots.map((path) => ({ path })), ...libraries.map((l) => ({ path: l.path, library: l.name, language: l.language, prefix: l.prefix }))]);
+		const state = this.#scanState(stored);
+		const budget = { left: this.#options.maxLibraryFiles ?? DEFAULT_MAX_LIBRARY_FILES };
+		for (const library of libraries) {
+			await this.#scanRoot(library.path, this.#roots.get(library.path)!, library, state, budget);
+			if (this.#disposed) return;
+		}
+		state.flush();
+		const removed = [...state.stored.keys()].filter((p) => !state.seen.has(p));
+		if (removed.length > 0) {
+			this.#store.transaction(() => removed.forEach((p) => this.#store.removeFile(p)));
+		}
+		for (const [path, info] of this.#files) {
+			if (info.library !== undefined && !state.seen.has(path)) this.#files.delete(path);
+		}
+	}
+
+	/** Resolve every stored import again (after tsconfig, package.json or Python project changes). */
+	#reresolve(): void {
+		if (this.#disposed) return;
+		const files = this.#fileSet();
+		const updates: [number, string | null][] = [];
+		for (const d of this.#store.allDependencies()) {
+			const info = this.#files.get(d.path);
+			if (!info || !d.language) continue;
+			const resolved = resolveDependency(this.#resolveContext(info.root, files), d.language, d.path, { specifier: d.specifier, kind: d.kind as ExtractedDependency['kind'], line: d.line }) ?? null;
+			if (resolved !== d.resolved) updates.push([d.id, resolved]);
+		}
+		if (updates.length > 0) this.#store.transaction(() => updates.forEach(([id, r]) => this.#store.setResolved(id, r)));
+	}
+
+	#resolveContext(root: string, files: ReadonlySet<string> = this.#fileSet()): ResolveContext {
+		return {
+			files,
+			root,
+			dartPackages: this.#dartPackages,
+			tsConfigs: this.#tsConfigs,
+			jsPackages: this.#jsPackages,
+			pythonProjects: this.#pythonProjects,
+			sitePackages: this.#sitePackages,
+		};
+	}
+
+	/** A config or lock file changed: reload configuration, update libraries and imports (debounced). */
+	#scheduleConfigRefresh(): void {
+		clearTimeout(this.#configTimer);
+		this.#configPending = true;
+		this.#configTimer = setTimeout(() => {
+			this.#configRefresh = this.#configRefresh.then(async () => {
+				try {
+					if (this.#disposed) return;
+					this.#loadProjectConfig();
+					await this.#syncLibraries(this.#store.allFiles().filter((f) => f.library !== null));
+					await this.#drain();
+					this.#reresolve();
+				} finally {
+					this.#configPending = false;
+				}
+			});
+		}, 300);
+	}
+
+	/** Resolves once configuration changes have been applied (tests, tools). */
+	async settled(): Promise<void> {
+		while (this.#configPending) await new Promise((r) => setTimeout(r, 50));
+		await this.#configRefresh;
 	}
 
 	async #readPubspec(path: string): Promise<void> {
@@ -255,11 +474,18 @@ export class Indexer {
 			return;
 		}
 		if (!s.isFile()) return;
-		const relPath = relative(root, path).split(sep).join('/');
-		this.#files.set(path, { relPath, root });
+		const library = this.#libraryRoots.get(root);
+		const name = basename(path);
+		if (!library && (CONFIG_FILE.test(name) || LOCK_FILE.test(name) || name === 'pubspec.yaml')) {
+			if (CONFIG_FILE.test(name)) this.#configFiles.add(path);
+			this.#scheduleConfigRefresh();
+		}
 		const language = languageOf(path) ?? null;
-		this.#store.upsertFile({ path, rootId: this.#roots.get(root)!, relPath, language, size: s.size, mtime: s.mtimeMs, generated: isGenerated(path) });
-		if (path.endsWith('pubspec.yaml')) await this.#readPubspec(path);
+		if (library && (!language || !language.startsWith(library.language))) return;
+		const relPath = (library?.prefix ?? '') + relative(root, path).split(sep).join('/');
+		this.#files.set(path, { relPath, root, library: library?.name });
+		this.#store.upsertFile({ path, rootId: this.#roots.get(root)!, relPath, language, size: s.size, mtime: s.mtimeMs, generated: isGenerated(path), library: library?.name });
+		if (name === 'pubspec.yaml' && !library) await this.#readPubspec(path);
 		if (language && canExtract(language)) {
 			this.#enqueue(path, priority);
 			await this.#drain();
@@ -271,6 +497,12 @@ export class Indexer {
 		// A deleted directory: drop everything under it.
 		const prefix = path.endsWith(sep) ? path : path + sep;
 		const doomed = [...this.#files.keys()].filter((p) => p === path || p.startsWith(prefix));
+		if ([...this.#configFiles].some((f) => f === path || f.startsWith(prefix))) {
+			for (const f of [...this.#configFiles]) if (f === path || f.startsWith(prefix)) this.#configFiles.delete(f);
+			this.#scheduleConfigRefresh();
+		} else if (LOCK_FILE.test(basename(path))) {
+			this.#scheduleConfigRefresh();
+		}
 		if (doomed.length === 0) return;
 		this.#store.transaction(() => doomed.forEach((p) => this.#store.removeFile(p)));
 		doomed.forEach((p) => {
@@ -365,7 +597,7 @@ export class Indexer {
 			return undefined;
 		}
 		if (outcome.status !== 'parsed' || this.#disposed) return undefined;
-		const ctx: ResolveContext = { files: this.#fileSet(), root: info.root, dartPackages: this.#dartPackages };
+		const ctx = this.#resolveContext(info.root);
 		const dependencies = outcome.dependencies.map((d) => ({ ...d, resolved: resolveDependency(ctx, language, path, d) }));
 		return { fileId: file.id, path, hash: outcome.hash, symbols: outcome.symbols, dependencies, references: outcome.references, identifiers: outcome.identifiers, error: outcome.error };
 	}
@@ -406,12 +638,13 @@ export class Indexer {
 	#searchFiles(query: string, limit: number): FileHit[] {
 		const ql = query.toLowerCase().replace(/\\/g, '/');
 		const hits: FileHit[] = [];
-		for (const [path, { relPath }] of this.#files) {
+		for (const [path, { relPath, library }] of this.#files) {
 			if (!isSubsequence(ql, relPath.toLowerCase())) continue;
 			const m = fuzzyMatchPath(query, relPath);
 			if (!m) continue;
-			const penalty = isGenerated(path) ? 3 : 0;
-			hits.push({ kind: 'file', path, relativePath: relPath, score: m.score - penalty, matches: m.matches });
+			// Your own files first: generated code and libraries rank below them.
+			const penalty = (isGenerated(path) ? 3 : 0) + (library !== undefined ? 4 : 0);
+			hits.push({ kind: 'file', path, relativePath: relPath, ...(library !== undefined ? { library } : {}), score: m.score - penalty, matches: m.matches });
 		}
 		return hits.sort((a, b) => b.score - a.score || a.relativePath.length - b.relativePath.length).slice(0, limit);
 	}
@@ -428,7 +661,7 @@ export class Indexer {
 		for (const r of rows) {
 			const m = fuzzyMatch(nameQuery, r.name);
 			if (!m) continue;
-			let score = m.score + (KIND_BOOST[r.kind] ?? 0) - (r.generated ? 4 : 0);
+			let score = m.score + (KIND_BOOST[r.kind] ?? 0) - (r.generated ? 4 : 0) - (r.library !== null ? 3 : 0);
 			// `cdc` → createDecorationsCollection: an exact acronym beats a longer one.
 			const initials = initialsOf(r.name);
 			if (initials === nameLower) score += 8;
@@ -448,6 +681,8 @@ export class Indexer {
 				line: r.line,
 				column: r.col,
 				generated: r.generated === 1,
+				...(r.generated === 1 ? { generatedFrom: this.#sourceOf(r.path)?.relativePath } : {}),
+				...(r.library !== null ? { library: r.library } : {}),
 				score,
 				matches: m.matches,
 			});
@@ -494,7 +729,8 @@ export class Indexer {
 				} catch {
 					continue;
 				}
-				for (const o of found) usages.push({ ...o, path, relativePath: file.relPath, generated: file.generated });
+				const generatedFrom = file.generated ? this.#sourceOf(path)?.relativePath : undefined;
+				for (const o of found) usages.push({ ...o, path, relativePath: file.relPath, generated: file.generated, ...(generatedFrom ? { generatedFrom } : {}) });
 			}
 		};
 		await Promise.all(Array.from({ length: Math.min(this.#parser.concurrency, queue.length) }, work));
@@ -584,6 +820,38 @@ export class Indexer {
 			.subtypesOf(target.name)
 			.filter((r) => TYPE_KINDS.includes(r.kind) && familyOf(r.language) === family)
 			.map((r) => ({ name: r.name, relation: r.relation, symbol: toHierarchySymbol(r) }));
+	}
+
+	/**
+	 * A generated file's source and a source's generated files: from `part` / `part of` (Dart), else
+	 * by name (`user.g.dart`, `user.freezed.dart` ↔ `user.dart`, `x.min.js` ↔ `x.js`).
+	 */
+	generatedLinks(rawPath: string): GeneratedLinks {
+		const path = normalize(rawPath);
+		const ref = (p: string) => ({ path: p, relativePath: this.#files.get(p)?.relPath ?? this.#relativeToRoot(p) });
+		const generated = new Set<string>();
+		for (const d of this.#store.dependenciesOf(path)) {
+			if (d.kind === 'part' && d.resolved && isGenerated(d.resolved)) generated.add(d.resolved);
+		}
+		const stem = path.replace(/\.dart$/, '');
+		if (path.endsWith('.dart') && !isGenerated(path)) {
+			for (const suffix of ['g', 'freezed', 'gr', 'mocks', 'config', 'chopper', 'reflectable']) {
+				const candidate = `${stem}.${suffix}.dart`;
+				if (this.#files.has(candidate)) generated.add(candidate);
+			}
+		}
+		if (/\.js$/.test(path) && !path.endsWith('.min.js') && this.#files.has(path.replace(/\.js$/, '.min.js'))) generated.add(path.replace(/\.js$/, '.min.js'));
+		const source = this.#sourceOf(path);
+		return { source, generated: [...generated].sort().map(ref) };
+	}
+
+	/** The file a generated file is generated from, if it is generated and the source is indexed. */
+	#sourceOf(path: string): { path: string; relativePath: string } | undefined {
+		if (!isGenerated(path)) return undefined;
+		const partOf = this.#store.dependenciesOf(path).find((d) => d.kind === 'partOf' && d.resolved)?.resolved;
+		const byName = GENERATED_DART.test(path) ? path.replace(GENERATED_DART, '.dart') : path.endsWith('.min.js') ? path.replace(/\.min\.js$/, '.js') : undefined;
+		const source = partOf ?? (byName && this.#files.has(byName) ? byName : undefined);
+		return source ? { path: source, relativePath: this.#files.get(source)?.relPath ?? this.#relativeToRoot(source) } : undefined;
 	}
 
 	#languageOf(path: string): string | null {

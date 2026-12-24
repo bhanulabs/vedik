@@ -37,6 +37,7 @@ const methods: { [K in keyof IndexMethods]: (...args: Parameters<IndexMethods[K]
 	outgoingCalls: (target, overlays) => indexer!.outgoingCalls(target, overlays),
 	supertypes: (target) => indexer!.supertypes(target),
 	subtypes: (target) => indexer!.subtypes(target),
+	generatedLinks: (path) => indexer!.generatedLinks(path),
 };
 
 process.on('message', async (raw) => {

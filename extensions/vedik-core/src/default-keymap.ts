@@ -18,6 +18,7 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> f S': 'workbench.action.files.saveAll',
 		'<leader> f r': 'workbench.action.openRecent',
 		'<leader> f n': 'workbench.action.files.newUntitledFile',
+		'<leader> f g': 'vedik.index.toggleGenerated',
 		'<leader> b b': 'workbench.action.showAllEditors',
 		'<leader> b d': 'workbench.action.closeActiveEditor',
 		'<leader> b n': 'workbench.action.nextEditor',

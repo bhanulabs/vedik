@@ -158,6 +158,7 @@ class HierarchyTree implements vscode.TreeDataProvider<Node> {
 		if (node.relation) parts.push(node.relation);
 		if (s.kind === 'file') parts.push('top level');
 		parts.push(s.relativePath);
+		if (s.library) parts.push(s.library);
 		if (node.sites.length > 1) parts.push(plural(node.sites.length, 'call'));
 		if (node.alternatives > 0) parts.push(`or ${plural(node.alternatives, 'other')} named ${s.name}`);
 		if (onPath(node)) parts.push('recursive');

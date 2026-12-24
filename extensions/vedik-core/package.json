@@ -245,6 +245,11 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.index.toggleGenerated",
+				"title": "Go to Generated File or Source",
+				"category": "Vedik"
+			},
+			{
 				"command": "vedik.flutter.menu",
 				"title": "Flutter Actions",
 				"category": "Vedik",
