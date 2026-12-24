@@ -3,6 +3,9 @@ import '@fontsource-variable/inter-tight';
 import '@fontsource-variable/jetbrains-mono';
 
 const GITHUB = 'https://github.com/bhanulabs/vedik';
+// The current Windows installer (the alpha's release asset on GitHub).
+const RELEASE = `${GITHUB}/releases/tag/v0.3.0-alpha.1`;
+const DOWNLOAD = `${GITHUB}/releases/download/v0.3.0-alpha.1/VedikUserSetup-x64-1.151.1.exe`;
 
 const pillars = [
 	{
@@ -46,8 +49,8 @@ const milestones = [
 	{ id: 'M0', name: 'Foundation', state: 'done' },
 	{ id: 'M1', name: 'Programmable core', state: 'done' },
 	{ id: 'M2', name: 'Vim · Search Everywhere · Flutter', state: 'done' },
-	{ id: 'M3', name: 'Find Usages · settings · installer', state: 'now' },
-	{ id: 'M4', name: 'Debug & refactor', state: 'next' },
+	{ id: 'M3', name: 'Find Usages · settings · installer', state: 'done' },
+	{ id: 'M4', name: 'Debug & refactor', state: 'now' },
 	{ id: 'M5', name: 'Plugins', state: 'next' },
 	{ id: 'M6', name: 'Claude', state: 'next' },
 	{ id: 'M7', name: 'Public beta', state: 'next' },
@@ -85,17 +88,18 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 			<!-- HERO -->
 			<section class="hero">
 				<div class="hero-copy">
-					<p class="eyebrow"><span class="dot"></span> Open source · early development · milestone M3</p>
+					<p class="eyebrow"><span class="dot"></span> Open source · private alpha 0.3.0 · Windows</p>
 					<h1>Familiar by default.<br /><em>Powerful by design.</em></h1>
 					<p class="lede">
 						Vedik is an open-source development environment built on Code-OSS. Configure it in TypeScript like Emacs,
 						edit like Vim when you want to, navigate like JetBrains, and keep your VS Code extensions.
 					</p>
 					<div class="ctas">
-						<a class="btn primary" href="/docs/start/introduction/">Read the docs</a>
-						<a class="btn" href="/docs/start/installation/">Build from source</a>
+						<a class="btn primary" href={DOWNLOAD}>Download for Windows</a>
+						<a class="btn" href="/docs/start/introduction/">Read the docs</a>
 					</div>
-					<p class="fineprint">MIT licensed · Windows first · Flutter, TypeScript and Python ready</p>
+					<p class="fineprint">Alpha 0.3.0 · Windows 10/11 x64 · 300 MB · <a href={RELEASE}>release notes</a> · <a href="/docs/start/installation/">build from source</a></p>
+					<p class="fineprint">MIT licensed · Flutter, TypeScript and Python ready</p>
 				</div>
 
 				<div class="window" aria-label="Vedik editor showing a config file and the leader-key popup">

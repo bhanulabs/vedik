@@ -1,15 +1,33 @@
 ---
 title: Installation
-description: Build Vedik from source, run it, and build the Windows installer.
+description: Download the Windows installer, or build Vedik from source.
 sidebar:
   order: 2
 ---
 
-There are no published downloads yet: build Vedik from source, then either run it from the
-checkout or [build the Windows installer](#build-the-windows-installer). Signed installers come
-with the public alpha (see the [roadmap](/docs/project/roadmap/)).
+## Download (Windows)
 
-## Prerequisites (Windows)
+<a href="https://github.com/bhanulabs/vedik/releases/download/v0.3.0-alpha.1/VedikUserSetup-x64-1.151.1.exe"><strong>Download Vedik for Windows</strong></a> (alpha 0.3.0, x64, about 300 MB) ·
+[release notes](https://github.com/bhanulabs/vedik/releases/tag/v0.3.0-alpha.1)
+
+Run `VedikUserSetup-x64-1.151.1.exe`. It installs for your user account, no administrator rights
+needed, and adds Vedik to the Start menu (and, if you tick it, to the right-click menu and PATH).
+
+:::caution[SmartScreen]
+The installer isn't code-signed yet, so Windows SmartScreen may show "Windows protected your PC".
+Choose **More info → Run anyway**. Signed installers come with the public beta (see the
+[roadmap](/docs/project/roadmap/)).
+:::
+
+This is an alpha: expect rough edges, and please
+[report issues](https://github.com/bhanulabs/vedik/issues). macOS and Linux builds come later;
+until then, build from source.
+
+## Build from source
+
+Run Vedik from a checkout, or [build the Windows installer](#build-the-windows-installer) yourself.
+
+### Prerequisites (Windows)
 
 | Tool | Version | Notes |
 |---|---|---|
@@ -26,7 +44,7 @@ compiles ("An Application Control policy has blocked this file"). Turn it off un
 release builds are not affected.
 :::
 
-## Build and run
+### Build and run
 
 ```powershell
 git clone --recurse-submodules <repo-url> vedik
@@ -56,7 +74,7 @@ The first Code-OSS compile takes a few minutes. Day to day, `pnpm dev` is all yo
 Other arguments go to the app, e.g. `--user-data-dir <dir>` for a fresh profile. After changing
 vedik-core while it runs, rebuild (`pnpm -r build`) and run **Developer: Reload Window**.
 
-## Build the Windows installer
+### Build the Windows installer
 
 After the steps above:
 
@@ -73,7 +91,7 @@ The installer isn't code-signed yet, so Windows SmartScreen shows "Windows prote
 first time: choose **More info → Run anyway**. The installed app keeps its extensions in
 `~/.vedik/extensions` next to your config, and its settings in `%APPDATA%\Vedik`.
 
-## Verify
+### Verify
 
 - The window title and data folders say **Vedik**.
 - Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd>. A "Hello from Vedik" notification appears.

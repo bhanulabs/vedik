@@ -12,6 +12,7 @@
 //    dist/installer/VedikUserSetup-x64-<version>.exe.
 // The installer is unsigned: Windows SmartScreen warns until releases are code-signed.
 import { execSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -49,6 +50,17 @@ if (!args['skip-app']) {
 } else if (!existsSync(appDir)) {
 	console.error(`package-windows: --skip-app, but ${appDir} doesn't exist`);
 	process.exit(2);
+}
+
+step('app icons');
+// The app build stamps resources/win32/code.ico (the Vedik icon, from apply-product) into the exe.
+// Stamp it again here so a --skip-app package made before an icon change gets it too.
+const rcedit = promisify(createRequire(join(codeOss, 'package.json'))('rcedit'));
+const win32Icons = join(codeOss, 'resources', 'win32');
+const exeName = `${JSON.parse(readFileSync(join(codeOss, 'product.json'), 'utf8')).nameShort}.exe`;
+await rcedit(join(appDir, exeName), { icon: join(win32Icons, 'code.ico') });
+for (const file of ['code.ico', 'code_70x70.png', 'code_150x150.png']) {
+	cpSync(join(win32Icons, file), join(appDir, 'resources', 'app', 'resources', 'win32', file));
 }
 
 step('add vedik-core as a built-in extension');
