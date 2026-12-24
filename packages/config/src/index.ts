@@ -315,6 +315,81 @@ export interface SyntaxApi {
 	captures(source: string, name: string, options?: { node?: SyntaxNode }): Promise<SyntaxNode[]>;
 }
 
+/** A range in a file: from `start` to `end`. A syntax node is one: `editor.text.get(node)`. */
+export interface TextRange {
+	readonly start: PositionInput;
+	readonly end: PositionInput;
+}
+
+/**
+ * The text of the active editor's file: read it and change it. Each change is one undo step.
+ * Calls reject when no file is open in an editor.
+ *
+ * ```ts
+ * run: (editor) => editor.text.insert('// TODO: '),
+ * ```
+ */
+export interface TextApi {
+	/** The whole file, or the text of a range (a syntax node works: `get(node)`). */
+	get(range?: TextRange): Promise<string>;
+	/** One line (zero-based; default: the cursor's line), without its line break. */
+	line(line?: number): Promise<string>;
+	/** The text of the main selection; `''` when it's just a cursor. */
+	selected(): Promise<string>;
+	/**
+	 * Type text at each cursor, replacing selected text; the cursors end up after it. With
+	 * `at`, insert there instead and leave the cursors alone. The text is inserted as is (no
+	 * snippet syntax), with line breaks matching the file.
+	 */
+	insert(text: string, options?: { readonly at?: PositionInput }): Promise<void>;
+	/** Replace the text of a range, e.g. a syntax node's: `replace(name, 'newName')`. */
+	replace(range: TextRange, text: string): Promise<void>;
+	/** Delete the text of a range. */
+	delete(range: TextRange): Promise<void>;
+}
+
+/** How far to move (a count), or `{ count, select }`. `select: true` extends the selection instead. */
+export type MoveOptions = number | { readonly count?: number; readonly select?: boolean };
+
+/**
+ * Move the cursor in the active editor. Moves act on every cursor, like the arrow keys; with
+ * `select: true` they extend each selection instead.
+ *
+ * ```ts
+ * run: (editor) => editor.cursor.down(3),
+ * run: (editor) => editor.cursor.lineEnd({ select: true }),
+ * ```
+ */
+export interface CursorApi {
+	/** Where the main cursor is. */
+	position(): Promise<Position>;
+	/**
+	 * Put the cursor at a position (an offset, `{ line, character }` or a node's `start`/`end`),
+	 * leaving one cursor, and scroll to it. `select: true` selects from the current anchor.
+	 */
+	moveTo(position: PositionInput, options?: { readonly select?: boolean }): Promise<void>;
+	/** Characters to the left (default 1). */
+	left(options?: MoveOptions): Promise<void>;
+	/** Characters to the right (default 1). */
+	right(options?: MoveOptions): Promise<void>;
+	/** Lines up (default 1), keeping the visual column, like the arrow keys. */
+	up(options?: MoveOptions): Promise<void>;
+	/** Lines down (default 1), keeping the visual column, like the arrow keys. */
+	down(options?: MoveOptions): Promise<void>;
+	/** To the start of the next word (default 1 word). */
+	nextWord(options?: MoveOptions): Promise<void>;
+	/** To the start of the previous word (default 1 word). */
+	previousWord(options?: MoveOptions): Promise<void>;
+	/** To the start of the line; `skipIndent: true`: to its first non-blank character. */
+	lineStart(options?: { readonly select?: boolean; readonly skipIndent?: boolean }): Promise<void>;
+	/** To the end of the line. */
+	lineEnd(options?: { readonly select?: boolean }): Promise<void>;
+	/** To the start of the file. */
+	top(options?: { readonly select?: boolean }): Promise<void>;
+	/** To the end of the file. */
+	bottom(options?: { readonly select?: boolean }): Promise<void>;
+}
+
 /** Cursors and selections in the active editor. */
 export interface Selections {
 	/** All selections, primary first; empty without an active editor. */
@@ -357,6 +432,10 @@ export interface Editor {
 	/** Go to / select the next function, class, block…, and read the syntax tree. */
 	readonly syntax: SyntaxApi;
 	readonly selections: Selections;
+	/** Read and change the text of the active file: insert at the cursor, replace a range… */
+	readonly text: TextApi;
+	/** Move the cursor: `down(3)`, `lineEnd()`, `nextWord({ select: true })`, `moveTo(node.start)`… */
+	readonly cursor: CursorApi;
 	log(message: string): void;
 }
 

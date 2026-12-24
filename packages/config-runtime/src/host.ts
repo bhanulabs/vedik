@@ -1,9 +1,10 @@
 import { createRequire } from 'node:module';
-import type { Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, UserCommand, VedikConfig } from '@vedik/config';
+import type { Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, TextApi, CursorApi, MoveOptions, UserCommand, VedikConfig } from '@vedik/config';
 import {
 	serializeError,
 	type ChildMessage,
 	type ConfigManifest,
+	type CursorMove,
 	type EditorApiMethod,
 	type ParentMessage,
 	type NodeData,
@@ -50,6 +51,8 @@ export function runHost(transport: HostTransport): void {
 		terminal: { run: (command, options) => call('terminal.run', command, options ?? {}) },
 		syntax: syntaxApi(call),
 		selections: selectionsApi(call),
+		text: textApi(call),
+		cursor: cursorApi(call),
 		log: (message) => transport.send({ t: 'log', message: String(message) }),
 	};
 
@@ -290,6 +293,65 @@ function wrapNode(data: NodeData, call: (method: EditorApiMethod, ...args: unkno
 	};
 	REFS.set(node, data.ref);
 	return node;
+}
+
+/** A position as plain data (a node's position object goes over the wire without its methods). */
+function positionData(p: unknown): unknown {
+	if (typeof p === 'number' || !p || typeof p !== 'object') return p;
+	const { line, character, offset } = p as { line?: unknown; character?: unknown; offset?: unknown };
+	return typeof offset === 'number' ? { offset } : { line, character };
+}
+
+function rangeData(range: unknown): unknown {
+	if (!range || typeof range !== 'object') return range;
+	const { start, end } = range as { start?: unknown; end?: unknown };
+	return { start: positionData(start), end: positionData(end) };
+}
+
+function textApi(call: (method: EditorApiMethod, ...args: unknown[]) => Promise<any>): TextApi {
+	return {
+		get: (range) => call('text.get', range === undefined ? null : rangeData(range)),
+		line: (line) => call('text.line', line ?? null),
+		selected: () => call('text.selected'),
+		insert: async (text, options) => {
+			await call('text.insert', String(text), options?.at === undefined ? null : positionData(options.at));
+		},
+		replace: async (range, text) => {
+			await call('text.replace', rangeData(range), String(text));
+		},
+		delete: async (range) => {
+			await call('text.replace', rangeData(range), '');
+		},
+	};
+}
+
+function cursorApi(call: (method: EditorApiMethod, ...args: unknown[]) => Promise<any>): CursorApi {
+	const options = (o: MoveOptions | undefined) => {
+		const { count = 1, select = false } = typeof o === 'number' ? { count: o } : (o ?? {});
+		return { count, select: select === true };
+	};
+	const move = (kind: CursorMove) => async (o?: MoveOptions) => {
+		await call('cursor.move', kind, options(o));
+	};
+	const once = (kind: CursorMove) => async (o?: { readonly select?: boolean; readonly skipIndent?: boolean }) => {
+		await call('cursor.move', kind, { count: 1, select: o?.select === true, skipIndent: o?.skipIndent === true });
+	};
+	return {
+		position: () => call('cursor.position'),
+		moveTo: async (position, o) => {
+			await call('cursor.moveTo', positionData(position), { select: o?.select === true });
+		},
+		left: move('left'),
+		right: move('right'),
+		up: move('up'),
+		down: move('down'),
+		nextWord: move('nextWord'),
+		previousWord: move('previousWord'),
+		lineStart: once('lineStart'),
+		lineEnd: once('lineEnd'),
+		top: once('top'),
+		bottom: once('bottom'),
+	};
 }
 
 function selectionsApi(call: (method: EditorApiMethod, ...args: unknown[]) => Promise<any>): Selections {

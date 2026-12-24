@@ -134,6 +134,83 @@ Together they let you write your own motions:
 },
 ```
 
+## `editor.text`
+
+Read and change the text of the active editor's file. Each change is one undo step, and every
+call rejects when no file is open in an editor.
+
+| Method | Does |
+|---|---|
+| `insert(text, { at? })` | Type `text` at every cursor, replacing selected text; the cursors end up after it. With `at` (a position), insert there and leave the cursors alone |
+| `replace(range, text)` | Replace the text of a range |
+| `delete(range)` | Delete the text of a range |
+| `get(range?)` | The whole file, or the text of a range |
+| `line(line?)` | One line (zero-based; default: the cursor's line), without its line break |
+| `selected()` | The text of the main selection; `''` when it's just a cursor |
+
+A **range** is `{ start, end }` with positions: offsets, `{ line, character }`, or a node's
+`start` / `end`. So a syntax node is a range itself: `editor.text.replace(node, 'x')`.
+
+Text goes in **as is**. Unlike the `editor.action.insertSnippet` command, `$` and `}` need no
+escaping. Line breaks follow the file's (`\n` becomes `\r\n` in a CRLF file).
+
+```ts
+'user.greetHere': {
+	title: 'Write a greeting at the cursor',
+	run: async (editor) => {
+		const name = await editor.ui.input({ prompt: 'Who?' });
+		if (name) await editor.text.insert(`Nice to meet you, ${name}`);
+	},
+},
+'user.renameFunction': {
+	title: 'Rename the function around the cursor',
+	run: async (editor) => {
+		const fn = await (await editor.syntax.nodeAt())?.closest(['function_declaration', 'method_definition']);
+		const name = await fn?.childForField('name');
+		const newName = name && (await editor.ui.input({ prompt: 'New name', value: name.text }));
+		if (name && newName) await editor.text.replace(name, newName);
+	},
+},
+```
+
+## `editor.cursor`
+
+Move the cursor in the active editor. Moves act on **every cursor**, like the arrow keys; with
+`select: true` they extend each selection instead of moving it.
+
+| Method | Moves to |
+|---|---|
+| `up(n?)`, `down(n?)` | `n` lines up / down (default 1), keeping the visual column |
+| `left(n?)`, `right(n?)` | `n` characters left / right |
+| `nextWord(n?)`, `previousWord(n?)` | The start of the next / previous word |
+| `lineStart({ skipIndent? })` | The start of the line; `skipIndent: true`: its first non-blank character |
+| `lineEnd()`, `top()`, `bottom()` | The end of the line, the start / end of the file |
+| `moveTo(position)` | A position: an offset, `{ line, character }` or a node's `start` / `end`. Leaves one cursor and scrolls to it |
+| `position()` | Doesn't move: resolves to the main cursor's `{ line, character, offset }` |
+
+The moves that take a count also take options: `down(3)` is `down({ count: 3 })`, and
+`down({ count: 3, select: true })` selects three lines down. Lines and characters are zero-based.
+
+```ts
+'user.selectLine': {
+	title: 'Select the line (without its indent)',
+	run: async (editor) => {
+		await editor.cursor.lineStart({ skipIndent: true });
+		await editor.cursor.lineEnd({ select: true });
+	},
+},
+'user.gotoFunctionName': {
+	title: 'Go to the name of this function',
+	run: async (editor) => {
+		const fn = await (await editor.syntax.nodeAt())?.closest(['function_declaration', 'method_definition']);
+		const name = await fn?.childForField('name');
+		if (name) await editor.cursor.moveTo(name.start);
+	},
+},
+```
+
+For several cursors at chosen places, use [`editor.selections.set`](#editorselections).
+
 ## `editor.log(message)`
 
 Write a line to the **Vedik Config** output channel (leader <kbd>v</kbd> <kbd>l</kbd>). It doesn't
@@ -146,6 +223,6 @@ packages (installed in `~/.vedik`) all work directly.
 
 ## Coming next
 
-The API grows with each milestone. Planned additions include `editor.buffers` and
-editing (`editor.edit`), `editor.motion.register` for custom Vim motions, `editor.index` (M2–M3) and `editor.debug`
+The API grows with each milestone. Planned additions include `editor.buffers`,
+`editor.motion.register` for custom Vim motions, `editor.index` (M2–M3) and `editor.debug`
 (M4). See the [roadmap](/docs/project/roadmap/).

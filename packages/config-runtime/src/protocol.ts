@@ -54,7 +54,18 @@ export type EditorApiMethod =
 	| 'syntax.node'
 	| 'syntax.query'
 	| 'selections.get'
-	| 'selections.set';
+	| 'selections.set'
+	| 'text.get'
+	| 'text.line'
+	| 'text.selected'
+	| 'text.insert'
+	| 'text.replace'
+	| 'cursor.position'
+	| 'cursor.moveTo'
+	| 'cursor.move';
+
+/** The moves of `editor.cursor`, by name. */
+export type CursorMove = 'left' | 'right' | 'up' | 'down' | 'nextWord' | 'previousWord' | 'lineStart' | 'lineEnd' | 'top' | 'bottom';
 
 /** A node as sent to config code; `ref` finds it again in the editor. */
 export interface NodeData {

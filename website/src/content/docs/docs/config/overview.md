@@ -36,7 +36,9 @@ ready to uncomment (<kbd>Ctrl</kbd>+<kbd>/</kbd>) and save. It covers:
 |---|---|
 | `leader` | Switching the leader to `,` |
 | Messages and questions | `ui.pick` and `ui.input`: pick a greeting, ask a name |
-| Running commands | Format and save, zen mode, insert today's date or a TODO as a snippet |
+| Running commands | Format and save, zen mode, insert today's date as a snippet |
+| Reading and writing text | Insert a TODO or a greeting at the cursor, wrap the selection in quotes, duplicate a line, rename the function you're in |
+| Moving the cursor | 10 lines down / up, select the line, go to a line number, go to the function's name, show the cursor position |
 | Arguments | A command that takes arguments, called from another command |
 | Terminal and project | Test the current file (Flutter, pytest or Vitest by language), `git status`, `pub get`, `build_runner` |
 | Structure | Next / previous function, next block, select to the next function, select a function body or widget, "next function, else next class" |

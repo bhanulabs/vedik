@@ -15,8 +15,11 @@ import {
 	type NodeOp,
 	type NodeRef,
 	type EditorApiMethod,
+	type CursorMove,
 } from '@vedik/config-runtime';
-import type { SyntaxApiHost } from './syntax-api.js';
+import type { SyntaxApiHost, PositionInput } from './syntax-api.js';
+import { textApi } from './text-api.js';
+import { cursorApi } from './cursor-api.js';
 
 /** `~/.vedik`, or `VEDIK_CONFIG_DIR` (for tests and trying out configs). */
 export const CONFIG_DIR = process.env['VEDIK_CONFIG_DIR'] || path.join(homedir(), '.vedik');
@@ -502,6 +505,22 @@ export class ConfigService implements vscode.Disposable {
 				if (!this.deps.tree) throw new Error('Syntax engine is not running');
 				this.deps.tree.setSelections(args[0] as Parameters<SyntaxApiHost['setSelections']>[0]);
 				return;
+			case 'text.get':
+				return textApi.get(args[0] as Parameters<typeof textApi.get>[0]);
+			case 'text.line':
+				return textApi.line(args[0] as number | null);
+			case 'text.selected':
+				return textApi.selected();
+			case 'text.insert':
+				return textApi.insert(String(args[0]), args[1] as PositionInput | null);
+			case 'text.replace':
+				return textApi.replace(args[0] as Parameters<typeof textApi.replace>[0], String(args[1]));
+			case 'cursor.position':
+				return cursorApi.position();
+			case 'cursor.moveTo':
+				return cursorApi.moveTo(args[0] as PositionInput, (args[1] ?? {}) as { select?: boolean });
+			case 'cursor.move':
+				return cursorApi.move(args[0] as CursorMove, (args[1] ?? {}) as Parameters<typeof cursorApi.move>[1]);
 		}
 	}
 }
@@ -592,11 +611,50 @@ export default defineConfig({
 		// 	run: (editor) =>
 		// 		editor.commands.execute(commands.editor.action.insertSnippet, { snippet: '$CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE' }),
 		// },
+
+		// Reading and writing the file ─────────────────────────────────────────────────────────
+		// editor.text: insert at the cursor, read the selection or a line, replace or delete a range.
+		// Each change is one undo step.
 		// 'user.insertTodo': {
 		// 	title: 'Insert a TODO',
 		// 	run: async (editor) => {
 		// 		const text = await editor.ui.input({ prompt: 'TODO' });
-		// 		if (text) await editor.commands.execute(commands.editor.action.insertSnippet, { snippet: \`TODO(me): \${text}\` });
+		// 		if (text) await editor.text.insert(\`TODO(me): \${text}\`); // at every cursor
+		// 	},
+		// },
+		// 'user.greetHere': {
+		// 	title: 'Write a greeting at the cursor',
+		// 	run: async (editor) => {
+		// 		const name = await editor.ui.input({ prompt: 'Who?' });
+		// 		if (name) await editor.text.insert(\`Nice to meet you, \${name}\`);
+		// 	},
+		// },
+		// 'user.quoteSelection': {
+		// 	title: 'Wrap the selection in quotes',
+		// 	run: async (editor) => {
+		// 		const text = await editor.text.selected();
+		// 		await editor.text.insert(\`'\${text}'\`); // replaces the selection
+		// 	},
+		// },
+		// 'user.duplicateLine': {
+		// 	title: 'Duplicate this line below',
+		// 	run: async (editor) => {
+		// 		const [cursor] = await editor.selections.get();
+		// 		if (!cursor) return;
+		// 		const line = await editor.text.line();
+		// 		await editor.text.insert(\`\${line}\\n\`, { at: { line: cursor.active.line + 1, character: 0 } });
+		// 	},
+		// },
+		// 'user.renameFunction': {
+		// 	title: 'Rename the function around the cursor',
+		// 	// Text and syntax together: a node's start and end are a range.
+		// 	run: async (editor) => {
+		// 		const here = await editor.syntax.nodeAt();
+		// 		const fn = await here?.closest(['function_declaration', 'method_definition', 'function_definition']);
+		// 		const name = await fn?.childForField('name');
+		// 		if (!name) return editor.ui.warning('Not in a function');
+		// 		const newName = await editor.ui.input({ prompt: 'New name', value: name.text });
+		// 		if (newName) await editor.text.replace(name, newName);
 		// 	},
 		// },
 
@@ -611,6 +669,48 @@ export default defineConfig({
 		// 	title: 'Greet the team',
 		// 	run: async (editor) => {
 		// 		for (const name of ['Asha', 'Ravi']) await editor.commands.execute('user.greet', name);
+		// 	},
+		// },
+
+		// Moving the cursor ────────────────────────────────────────────────────────────────────
+		// editor.cursor: up/down/left/right(count), nextWord(), lineStart(), lineEnd(), top(),
+		// bottom(), moveTo(position). Every cursor moves; { select: true } extends the selection.
+		// 'user.down10': {
+		// 	title: 'Down 10 lines',
+		// 	run: (editor) => editor.cursor.down(10),
+		// },
+		// 'user.up10': {
+		// 	title: 'Up 10 lines',
+		// 	run: (editor) => editor.cursor.up(10),
+		// },
+		// 'user.selectLine': {
+		// 	title: 'Select the line (without its indent)',
+		// 	run: async (editor) => {
+		// 		await editor.cursor.lineStart({ skipIndent: true });
+		// 		await editor.cursor.lineEnd({ select: true });
+		// 	},
+		// },
+		// 'user.gotoLine': {
+		// 	title: 'Go to line…',
+		// 	run: async (editor) => {
+		// 		const answer = await editor.ui.input({ prompt: 'Line number' });
+		// 		const line = Number(answer);
+		// 		if (Number.isInteger(line) && line > 0) await editor.cursor.moveTo({ line: line - 1, character: 0 });
+		// 	},
+		// },
+		// 'user.gotoFunctionName': {
+		// 	title: 'Go to the name of this function',
+		// 	run: async (editor) => {
+		// 		const fn = await (await editor.syntax.nodeAt())?.closest(['function_declaration', 'method_definition', 'function_definition']);
+		// 		const name = await fn?.childForField('name');
+		// 		if (name) await editor.cursor.moveTo(name.start);
+		// 	},
+		// },
+		// 'user.whereAmI': {
+		// 	title: 'Show the cursor position',
+		// 	run: async (editor) => {
+		// 		const { line, character } = await editor.cursor.position();
+		// 		await editor.ui.message(\`Line \${line + 1}, column \${character + 1}\`);
 		// 	},
 		// },
 
@@ -742,6 +842,14 @@ export default defineConfig({
 			// 'u f': 'user.formatAndSave',
 			// 'u z': 'user.zenMode',
 			// 'u d': 'user.insertDate',
+			// 'u i': 'user.insertTodo',
+			// 'u q': 'user.quoteSelection',
+			// 'u l': 'user.duplicateLine',
+			// 'u R': 'user.renameFunction',
+			// 'u j': 'user.down10',
+			// 'u k': 'user.up10',
+			// 'u L': 'user.selectLine',
+			// 'u G': 'user.gotoLine',
 			// 'u T': 'user.testThisFile',
 			// 'u p': 'user.pubGet',
 			// 'u b': 'user.buildRunner',

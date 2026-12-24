@@ -164,6 +164,92 @@ describe('ConfigProcess', () => {
 		]);
 	});
 
+	it('editor.text calls the editor, sending node ranges as plain positions', async () => {
+		const calls: [string, readonly unknown[]][] = [];
+		const entry = config(`
+			import { defineConfig } from 'vedik';
+			export default defineConfig({
+				commands: {
+					'user.text': {
+						title: 'Text',
+						async run(editor) {
+							const node = await editor.syntax.nodeAt();
+							const all = await editor.text.get();
+							await editor.text.get(node);
+							await editor.text.line();
+							await editor.text.line(3);
+							await editor.text.selected();
+							await editor.text.insert('hi');
+							await editor.text.insert(42, { at: node.start });
+							await editor.text.replace(node, 'x');
+							await editor.text.delete({ start: 0, end: { line: 1, character: 2 } });
+							return all;
+						},
+					},
+				},
+			});`);
+		const pos = (offset: number) => ({ line: 0, character: offset, offset });
+		const { proc } = await load(entry, (method, args) => {
+			calls.push([method, args]);
+			if (method === 'syntax.nodeAt') {
+				return { ref: { uri: 'u', version: 1, start: 2, end: 5, type: 'identifier' }, type: 'identifier', named: true, field: undefined, start: pos(2), end: pos(5), text: 'abc', childCount: 0, namedChildCount: 0, hasError: false };
+			}
+			return method === 'text.get' ? 'file text' : undefined;
+		});
+		await expect(proc.invokeCommand('user.text', [])).resolves.toBe('file text');
+		expect(calls.slice(1)).toEqual([
+			['text.get', [null]],
+			['text.get', [{ start: { offset: 2 }, end: { offset: 5 } }]],
+			['text.line', [null]],
+			['text.line', [3]],
+			['text.selected', []],
+			['text.insert', ['hi', null]],
+			['text.insert', ['42', { offset: 2 }]],
+			['text.replace', [{ start: { offset: 2 }, end: { offset: 5 } }, 'x']],
+			['text.replace', [{ start: 0, end: { line: 1, character: 2 } }, '']],
+		]);
+	});
+
+	it('editor.cursor sends moves with their count and select', async () => {
+		const calls: [string, readonly unknown[]][] = [];
+		const entry = config(`
+			import { defineConfig } from 'vedik';
+			export default defineConfig({
+				commands: {
+					'user.cursor': {
+						title: 'Cursor',
+						async run(editor) {
+							await editor.cursor.down();
+							await editor.cursor.up(3);
+							await editor.cursor.right({ count: 2, select: true });
+							await editor.cursor.nextWord({ select: true });
+							await editor.cursor.lineStart({ skipIndent: true });
+							await editor.cursor.bottom({ select: true });
+							await editor.cursor.moveTo({ line: 4, character: 1, offset: 40, text: 'x' });
+							await editor.cursor.moveTo(7, { select: true });
+							return editor.cursor.position();
+						},
+					},
+				},
+			});`);
+		const { proc } = await load(entry, (method, args) => {
+			calls.push([method, args]);
+			return method === 'cursor.position' ? { line: 0, character: 7, offset: 7 } : undefined;
+		});
+		await expect(proc.invokeCommand('user.cursor', [])).resolves.toEqual({ line: 0, character: 7, offset: 7 });
+		expect(calls).toEqual([
+			['cursor.move', ['down', { count: 1, select: false }]],
+			['cursor.move', ['up', { count: 3, select: false }]],
+			['cursor.move', ['right', { count: 2, select: true }]],
+			['cursor.move', ['nextWord', { count: 1, select: true }]],
+			['cursor.move', ['lineStart', { count: 1, select: false, skipIndent: true }]],
+			['cursor.move', ['bottom', { count: 1, select: true, skipIndent: false }]],
+			['cursor.moveTo', [{ offset: 40 }, { select: false }]],
+			['cursor.moveTo', [7, { select: true }]],
+			['cursor.position', []],
+		]);
+	});
+
 	it('rejects invalid configs with a list of problems', async () => {
 		const entry = config(`export default { commands: { hello: { run: 1 } }, hooks: { onSomething() {} } };`);
 		const bundled = await bundleConfig(entry, entry.replace('.ts', '.cjs'));

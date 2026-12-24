@@ -4,7 +4,7 @@ import type { SyntaxDocument } from '@vedik/syntax-engine';
 import type { SyntaxService } from './syntax.js';
 
 type Node = SyntaxDocument['root'];
-type PositionInput = number | { line: number; character: number; offset?: number };
+export type PositionInput = number | { line: number; character: number; offset?: number };
 type SelectionInput = PositionInput | { anchor: PositionInput; active: PositionInput };
 
 /**
@@ -135,7 +135,7 @@ function position(document: vscode.TextDocument, p: vscode.Position): { line: nu
 	return { line: p.line, character: p.character, offset: document.offsetAt(p) };
 }
 
-function offsetOf(document: vscode.TextDocument, p: PositionInput): number {
+export function offsetOf(document: vscode.TextDocument, p: PositionInput): number {
 	if (typeof p === 'number') return Math.max(0, Math.min(p, document.getText().length));
 	if (p && typeof p === 'object') {
 		if (typeof p.offset === 'number') return offsetOf(document, p.offset);
