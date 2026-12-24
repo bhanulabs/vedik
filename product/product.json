@@ -7,6 +7,7 @@
 	"win32MutexName": "vanta",
 	"licenseName": "MIT",
 	"licenseUrl": "https://github.com/vanta-editor/vanta/blob/main/LICENSE",
+	"serverLicenseUrl": "https://github.com/vanta-editor/vanta/blob/main/LICENSE",
 	"serverApplicationName": "vanta-server",
 	"serverDataFolderName": ".vanta-server",
 	"tunnelApplicationName": "vanta-tunnel",
