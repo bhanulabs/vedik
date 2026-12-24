@@ -14,7 +14,7 @@ every method except `log` returns a `Promise`.
 
 | Method | Description |
 |---|---|
-| `execute<T>(id, ...args): Promise<T>` | Run any command: Vedik, workbench or extension. Rejects if it fails or doesn't exist |
+| `execute<T>(command, ...args): Promise<T>` | Run any command (Vedik, workbench or extension), from [`commands`](/docs/config/commands/#the-commands-catalog) or by id. Rejects if it fails or doesn't exist |
 
 ## `editor.ui`
 

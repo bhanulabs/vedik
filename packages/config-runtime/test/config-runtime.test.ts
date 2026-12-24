@@ -131,6 +131,39 @@ describe('ConfigProcess', () => {
 		await vi.waitFor(() => expect(logs).toContain('saved lib/main.dart'));
 	});
 
+	it('takes commands from the `commands` catalog in keymaps and execute()', async () => {
+		const calls: [string, readonly unknown[]][] = [];
+		const entry = config(`
+			import { defineConfig, commands, commandId } from 'vedik';
+			const save = commands.workbench.action.files.save;
+			export default defineConfig({
+				commands: {
+					'user.format': {
+						title: 'Format',
+						async run(editor) {
+							await editor.commands.execute(commands.editor.action.formatDocument, { x: 1 });
+							await editor.commands.execute(commands['my-ext'].doThing);
+							return [save.id, String(save), \`\${save}\`, JSON.stringify({ save }), commandId(save), commandId('a.b')];
+						},
+					},
+				},
+				keymaps: { leader: { 'f s': save, 'u f': 'user.format' }, normal: { 'g q': commands.editor.action.formatDocument } },
+			});`);
+		const { proc, manifest } = await load(entry, (method, args) => {
+			calls.push([method, args]);
+		});
+		expect(manifest.keymaps).toEqual({
+			leader: { 'f s': 'workbench.action.files.save', 'u f': 'user.format' },
+			normal: { 'g q': 'editor.action.formatDocument' },
+		});
+		const save = 'workbench.action.files.save';
+		await expect(proc.invokeCommand('user.format', [])).resolves.toEqual([save, save, save, `{"save":"${save}"}`, save, 'a.b']);
+		expect(calls).toEqual([
+			['commands.execute', ['editor.action.formatDocument', { x: 1 }]],
+			['commands.execute', ['my-ext.doThing']],
+		]);
+	});
+
 	it('rejects invalid configs with a list of problems', async () => {
 		const entry = config(`export default { commands: { hello: { run: 1 } }, hooks: { onSomething() {} } };`);
 		const bundled = await bundleConfig(entry, entry.replace('.ts', '.cjs'));

@@ -1,4 +1,5 @@
 import { dirname, isAbsolute, resolve } from 'node:path';
+import { createCommandCatalog } from '@vedik/config';
 import { build, type BuildFailure, type Plugin } from 'esbuild';
 
 export interface BundleProblem {
@@ -14,13 +15,23 @@ export type BundleResult =
 	| { readonly ok: true; readonly outFile: string; readonly inputs: readonly string[] }
 	| { readonly ok: false; readonly problems: readonly BundleProblem[]; readonly inputs: readonly string[] };
 
-/** `import { defineConfig } from 'vedik'` resolves to this tiny runtime shim. */
+/**
+ * `import { defineConfig, commands } from 'vedik'` resolves to this tiny runtime shim. The
+ * `commands` catalog is the same function as in @vedik/config, passed as source.
+ */
+const VEDIK_MODULE = [
+	'export const CONFIG_API_VERSION = 1;',
+	'export function defineConfig(c) { return c; }',
+	'export function commandId(c) { return typeof c === "string" ? c : c.id; }',
+	`export const commands = (${createCommandCatalog.toString()})();`,
+].join('\n');
+
 const vedikModule: Plugin = {
 	name: 'vedik-config-module',
 	setup(b) {
 		b.onResolve({ filter: /^(vedik|@vedik\/config)$/ }, () => ({ path: 'vedik', namespace: 'vedik' }));
 		b.onLoad({ filter: /.*/, namespace: 'vedik' }, () => ({
-			contents: 'export const CONFIG_API_VERSION = 1; export function defineConfig(c) { return c; }',
+			contents: VEDIK_MODULE,
 			loader: 'js',
 		}));
 	},

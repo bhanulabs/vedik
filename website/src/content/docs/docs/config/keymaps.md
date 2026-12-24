@@ -9,19 +9,24 @@ sidebar:
 <span class="status available">Vim mode bindings: available</span>
 
 ```ts
+import { defineConfig, commands } from 'vedik';
+
 export default defineConfig({
 	leader: 'space',
 	keymaps: {
 		leader: {
-			'u t': 'user.flutterTest',
-			'u r': 'flutter.hotReload',
+			'u t': 'user.flutterTest',            // your own command, by id
+			'u r': commands.flutter.hotReload,    // any command in your editor
 		},
 		normal: {               // Vim normal mode
-			'g d': 'editor.action.revealDefinition',
+			'g d': commands.editor.action.revealDefinition,
 		},
 	},
 });
 ```
+
+A binding's command is an object from [`commands`](/docs/config/commands/#the-commands-catalog)
+(with completions and type checking) or an id string.
 
 ## Key syntax
 

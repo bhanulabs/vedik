@@ -35,7 +35,7 @@ export function runHost(transport: HostTransport): void {
 		});
 
 	const editor: Editor = {
-		commands: { execute: (id, ...args) => call('commands.execute', id, ...args) },
+		commands: { execute: (command, ...args) => call('commands.execute', toCommandId(command) ?? command, ...args) },
 		ui: {
 			message: (text) => call('ui.message', String(text)),
 			warning: (text) => call('ui.warning', String(text)),
@@ -116,6 +116,16 @@ function loadConfig(file: string): VedikConfig {
 	return value as VedikConfig;
 }
 
+/** A command id from a string or a `commands` object; undefined for anything else. */
+function toCommandId(value: unknown): string | undefined {
+	if (typeof value === 'string') return value;
+	if ((typeof value === 'object' || typeof value === 'function') && value !== null) {
+		const id = (value as { id?: unknown }).id;
+		if (typeof id === 'string' && id !== '') return id;
+	}
+	return undefined;
+}
+
 export function validate(config: VedikConfig): string[] {
 	const problems: string[] = [];
 	if (config.leader !== undefined && typeof config.leader !== 'string') {
@@ -133,7 +143,7 @@ export function validate(config: VedikConfig): string[] {
 			continue;
 		}
 		for (const [keys, command] of Object.entries(bindings)) {
-			if (typeof command !== 'string') problems.push(`keymaps.${mode}["${keys}"] must be a command id string`);
+			if (toCommandId(command) === undefined) problems.push(`keymaps.${mode}["${keys}"] must be a command (from \`commands\`) or a command id string`);
 		}
 	}
 	const syntax = config.syntax as Partial<NonNullable<VedikConfig['syntax']>> | undefined;
@@ -156,7 +166,7 @@ export function validate(config: VedikConfig): string[] {
 function manifestOf(config: VedikConfig): ConfigManifest {
 	const keymaps: Record<string, Record<string, string>> = {};
 	for (const [mode, bindings] of Object.entries(config.keymaps ?? {})) {
-		if (bindings) keymaps[mode] = { ...bindings };
+		if (bindings) keymaps[mode] = Object.fromEntries(Object.entries(bindings).map(([keys, command]) => [keys, toCommandId(command)!]));
 	}
 	return {
 		...(config.leader !== undefined ? { leader: config.leader } : {}),

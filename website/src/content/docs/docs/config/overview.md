@@ -21,8 +21,32 @@ bar). The first time, Vedik creates:
 | `~/.vedik/config.ts` | Your config, starting from a commented example |
 | `~/.vedik/tsconfig.json` | Makes `import … from 'vedik'` type-check |
 | `~/.vedik/types/vedik.d.ts` | The API types, refreshed on every Vedik start |
+| `~/.vedik/types/commands.d.ts` | Types for [`commands`](/docs/config/commands/#the-commands-catalog): every command in your editor |
 
-You get completions and type errors in `config.ts` as you type.
+You get completions and type errors in `config.ts` as you type. (In a
+[Restricted Mode](https://code.visualstudio.com/docs/editor/workspace-trust) window TypeScript only
+suggests words: trust the window, or open `~/.vedik` in its own window and trust that.)
+
+### The examples in the starter config
+
+The starter is a playground: a few examples are on, and the rest are written out and commented,
+ready to uncomment (<kbd>Ctrl</kbd>+<kbd>/</kbd>) and save. It covers:
+
+| Section | Examples |
+|---|---|
+| `leader` | Switching the leader to `,` |
+| Messages and questions | `ui.pick` and `ui.input`: pick a greeting, ask a name |
+| Running commands | Format and save, zen mode, insert today's date or a TODO as a snippet |
+| Arguments | A command that takes arguments, called from another command |
+| Terminal and project | Test the current file (Flutter, pytest or Vitest by language), `git status`, `pub get`, `build_runner` |
+| Structure | Next / previous function, next block, select to the next function, select a function body or widget, "next function, else next class" |
+| Syntax tree | Next test case with a query, show the function you're in, select the enclosing string, count functions |
+| Keymaps | Leader bindings under <kbd>u</kbd>, overriding a default (<kbd>f</kbd> <kbd>s</kbd>), groups (<kbd>u</kbd> <kbd>o</kbd> …), Vim `normal` and `visual` bindings |
+| Hooks | `onConfigLoaded`, and running a Dart test file's tests when you save it |
+| Syntax | Vim jump keys (`keys`) and a new `return` kind from a Tree-sitter query |
+
+Your config is only created once, so a new Vedik doesn't change it. To see the latest examples,
+rename your `config.ts` and run **Vedik: Open Config** again.
 
 ## Shape of a config
 
