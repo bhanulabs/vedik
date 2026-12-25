@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import type { CallSite } from '@vedik/syntax-engine';
 
 /**
  * `editor.debug` for config.ts: a facade over VS Code's debug API. The debugger of each language
@@ -33,6 +34,21 @@ export interface BreakpointData {
 	readonly logMessage: string | undefined;
 }
 
+/** Finds the calls on a line of a document (tree-sitter), for Smart Step Into. */
+export type CallSitesOnLine = (document: vscode.TextDocument, line: number) => Promise<CallSite[] | undefined>;
+
+/** A Smart Step Into choice: a DAP step-in target, or a call found in the source. */
+interface StepTarget {
+	readonly label: string;
+	readonly description?: string;
+	/** The adapter's target id (`stepInTargets`), when the debugger offers targets. */
+	readonly targetId?: number;
+	/** The call in source, when Vedik steps to it itself. */
+	readonly call?: CallSite;
+	/** Where to highlight it in the editor. */
+	readonly range?: vscode.Range | undefined;
+}
+
 export type DebugControl = 'continue' | 'pause' | 'stepOver' | 'stepInto' | 'stepOut' | 'restart';
 
 interface DapFrame {
@@ -54,6 +70,16 @@ const CONTROL_COMMANDS: Record<DebugControl, string> = {
 
 /** DAP requests after which a thread runs until the next `stopped` event. */
 const RUN_REQUESTS = new Set(['continue', 'next', 'stepIn', 'stepOut', 'stepBack', 'reverseContinue', 'goto', 'restartFrame']);
+
+const words = (s: string) => s.split(/[^\w$]+/).filter(Boolean);
+
+/** Whether a stack frame is the called function: `load` matches `Repo.load`, `global.load`, `load`. */
+function frameNamed(frame: FrameData, call: CallSite): boolean {
+	const parts = words(frame.name);
+	if (parts.includes(call.name)) return true;
+	// A constructor without a body of its own runs field initializers: Dart `Foo.<init>`, JS `Foo`.
+	return call.constructor && parts.some((p) => call.callee.split(/\W+/).includes(p) && /^_?[A-Z]/.test(p));
+}
 
 export function sessionData(s: vscode.DebugSession): SessionData {
 	return { id: s.id, name: s.name, type: s.type, configuration: s.configuration };
@@ -84,12 +110,24 @@ export class DebugHost implements vscode.Disposable {
 	readonly #stops = new Map<string, number>();
 	readonly #focusedAtStop = new Map<string, number>();
 	readonly #disposables: vscode.Disposable[] = [];
+	readonly #stopListeners = new Set<(sessionId: string) => void>();
 	readonly #onDidStart = new vscode.EventEmitter<vscode.DebugSession>();
 	readonly #onDidPause = new vscode.EventEmitter<{ session: vscode.DebugSession; frame: FrameData | undefined }>();
 	readonly #onDidEnd = new vscode.EventEmitter<vscode.DebugSession>();
 	readonly onDidStart = this.#onDidStart.event;
 	readonly onDidPause = this.#onDidPause.event;
 	readonly onDidEnd = this.#onDidEnd.event;
+
+	/** Set by the syntax service once it's ready. */
+	callSites: CallSitesOnLine | undefined;
+	/** While Smart Step Into steps on its own, its intermediate stops aren't reported to hooks. */
+	#smartStepping = false;
+	readonly #highlight = vscode.window.createTextEditorDecorationType({
+		borderWidth: '1px',
+		borderStyle: 'solid',
+		borderColor: new vscode.ThemeColor('debugIcon.stepIntoForeground'),
+		borderRadius: '2px',
+	});
 
 	/** Debug configurations from config.ts, tried before launch.json's. */
 	#configurations: readonly vscode.DebugConfiguration[] = [];
@@ -144,6 +182,7 @@ export class DebugHost implements vscode.Disposable {
 		for (const s of [vscode.debug.activeDebugSession].filter((s): s is vscode.DebugSession => !!s)) this.#sessions.set(s.id, s);
 		this.#disposables.push(
 			this.#onDidStart,
+			this.#highlight,
 			this.#onDidPause,
 			this.#onDidEnd,
 			vscode.debug.onDidStartDebugSession((s) => {
@@ -170,7 +209,8 @@ export class DebugHost implements vscode.Disposable {
 						if (m.event === 'stopped') {
 							this.#stops.set(session.id, (this.#stops.get(session.id) ?? 0) + 1);
 							this.#paused.set(session.id, m.body?.threadId ?? this.#paused.get(session.id) ?? 0);
-							void this.#topFrame(session).then((frame) => this.#onDidPause.fire({ session, frame }));
+							if (!this.#smartStepping) void this.#topFrame(session).then((frame) => this.#onDidPause.fire({ session, frame }));
+							this.#stopListeners.forEach((l) => l(session.id));
 						} else if (m.event === 'continued' || m.event === 'terminated' || m.event === 'exited') {
 							this.#paused.delete(session.id);
 						}
@@ -272,6 +312,172 @@ export class DebugHost implements vscode.Disposable {
 		const frameId = frame ?? (await this.#focusedFrame(s));
 		const response = (await s.customRequest('evaluate', { expression, context: 'repl', ...(frameId !== undefined ? { frameId } : {}) })) as { result?: string };
 		return response.result ?? '';
+	}
+
+	// ─── smart step into
+
+	/**
+	 * Step into one of the calls on the paused line: picked from a list (highlighted in the editor
+	 * as you move through it), or `name` without asking. Uses the debugger's step-in targets when
+	 * it has them; otherwise finds the calls with tree-sitter and steps in, and out of the calls it
+	 * didn't want, until it's in the chosen one. Resolves true once it's there.
+	 */
+	async smartStepInto(name?: string | null): Promise<boolean> {
+		const session = this.#requireSession();
+		const threadId = this.#thread(session);
+		if (threadId === undefined || !this.#paused.has(session.id)) throw new Error('The debugger is not paused');
+		const stack = await this.callStack();
+		const frame = stack[0] && (await this.#focusedFrameData(session, stack));
+		if (!frame) throw new Error('The debugger is not paused');
+		const document = frame.path ? await vscode.workspace.openTextDocument(frame.path).then((d) => d, () => undefined) : undefined;
+
+		const targets = await this.#targets(session, frame, document);
+		if (targets.length === 0) {
+			if (name) throw new Error(`No call to step into on this line`);
+			await this.control('stepInto');
+			return true;
+		}
+		const target = name ? this.#targetNamed(targets, name) : targets.length === 1 ? targets[0] : await this.#pickTarget(targets, document, frame);
+		if (!target) return false;
+		if (target.targetId !== undefined) {
+			this.#paused.delete(session.id);
+			const stopped = this.#nextStop(session.id);
+			await session.customRequest('stepIn', { threadId, targetId: target.targetId });
+			return stopped;
+		}
+		return this.#stepTo(session, threadId, target.call!, stack.length, frame);
+	}
+
+	/**
+	 * The calls on the frame's line, in the order they run: found in the source, each with the
+	 * debugger's step-in target when it offers one (debuggers often list only some calls, e.g.
+	 * js-debug leaves out the outer call of `f(g(), h())`). Targets with no call found in the
+	 * source (a language Vedik doesn't parse) come after.
+	 */
+	async #targets(session: vscode.DebugSession, frame: FrameData, document: vscode.TextDocument | undefined): Promise<StepTarget[]> {
+		const calls = document && this.callSites ? ((await this.callSites(document, frame.line)) ?? []) : [];
+		let adapterTargets: { id: number; label: string; line?: number; column?: number; endLine?: number; endColumn?: number }[] = [];
+		try {
+			const response = (await session.customRequest('stepInTargets', { frameId: frame.id })) as { targets?: typeof adapterTargets };
+			adapterTargets = response.targets ?? [];
+		} catch {
+			// The debugger has no step-in targets: Vedik steps to each call itself.
+		}
+		const unmatched = [...adapterTargets];
+		const fromCalls: StepTarget[] = calls.map((call) => {
+			const i = unmatched.findIndex((t) => words(t.label).includes(call.name));
+			const adapter = i >= 0 ? unmatched.splice(i, 1)[0] : undefined;
+			return {
+				label: call.callee,
+				...(call.constructor ? { description: 'constructor' } : {}),
+				call,
+				...(adapter ? { targetId: adapter.id } : {}),
+				range: document && new vscode.Range(document.positionAt(call.range.start), document.positionAt(call.range.end)),
+			};
+		});
+		const onlyAdapter: StepTarget[] = unmatched.map((t) => ({
+			label: t.label,
+			targetId: t.id,
+			range: t.line !== undefined && t.column !== undefined
+				? new vscode.Range(t.line - 1, t.column - 1, (t.endLine ?? t.line) - 1, (t.endColumn ?? t.column) - 1)
+				: undefined,
+		}));
+		return [...fromCalls, ...onlyAdapter];
+	}
+
+	#targetNamed(targets: readonly StepTarget[], name: string): StepTarget {
+		const found =
+			targets.find((t) => t.label === name || t.call?.callee === name) ??
+			targets.find((t) => t.call?.name === name || words(t.label).includes(name));
+		if (!found) throw new Error(`No call to "${name}" on this line (there are ${targets.map((t) => `"${t.label}"`).join(', ')})`);
+		return found;
+	}
+
+	async #pickTarget(targets: readonly StepTarget[], document: vscode.TextDocument | undefined, frame: FrameData): Promise<StepTarget | undefined> {
+		const editor = document && vscode.window.visibleTextEditors.find((e) => e.document === document);
+		const pick = vscode.window.createQuickPick<vscode.QuickPickItem & { target: StepTarget }>();
+		pick.title = 'Smart Step Into';
+		pick.placeholder = 'Step into which call?';
+		pick.items = targets.map((target) => ({ label: target.label, ...(target.description ? { description: target.description } : {}), target }));
+		// The first call not yet passed on the line.
+		const next = pick.items.find((i) => !i.target.range || i.target.range.end.isAfter(new vscode.Position(frame.line, frame.column)));
+		if (next) pick.activeItems = [next];
+		const show = (items: readonly { target: StepTarget }[]) => {
+			const range = items[0]?.target.range;
+			editor?.setDecorations(this.#highlight, range ? [range] : []);
+		};
+		pick.onDidChangeActive(show);
+		show(pick.activeItems);
+		try {
+			return await new Promise<StepTarget | undefined>((resolve) => {
+				pick.onDidAccept(() => resolve(pick.selectedItems[0]?.target ?? pick.activeItems[0]?.target));
+				pick.onDidHide(() => resolve(undefined));
+				pick.show();
+			});
+		} finally {
+			editor?.setDecorations(this.#highlight, []);
+			pick.dispose();
+		}
+	}
+
+	/**
+	 * Step into `call` without debugger help: step in; in another function, step out and in again;
+	 * stop once in a function named like the call, or when execution leaves the line.
+	 */
+	async #stepTo(session: vscode.DebugSession, threadId: number, call: CallSite, depth: number, from: FrameData): Promise<boolean> {
+		this.#smartStepping = true;
+		try {
+			for (let attempt = 0; attempt < 50; attempt++) {
+				if (!(await this.#step(session, 'stepIn', threadId))) return false;
+				let stack = await this.callStack();
+				if (stack.length > depth) {
+					if (frameNamed(stack[0]!, call)) return true;
+					// Another call (an argument, a getter…): back out to the line and try the next one.
+					while (stack.length > depth) {
+						if (!(await this.#step(session, 'stepOut', threadId))) return false;
+						stack = await this.callStack();
+					}
+				}
+				const top = stack[0];
+				if (!top || stack.length < depth || top.line !== from.line || top.path !== from.path) {
+					void vscode.window.showInformationMessage(`Smart Step Into: ${call.callee} wasn't called from that line`);
+					return false;
+				}
+			}
+			return false;
+		} finally {
+			this.#smartStepping = false;
+			const frame = await this.#topFrame(session);
+			if (this.#paused.has(session.id)) this.#onDidPause.fire({ session, frame });
+		}
+	}
+
+	/** One DAP step on the thread; resolves once the debugger stopped again (false if it didn't). */
+	async #step(session: vscode.DebugSession, request: 'stepIn' | 'stepOut', threadId: number): Promise<boolean> {
+		this.#paused.delete(session.id);
+		const stopped = this.#nextStop(session.id);
+		await session.customRequest(request, { threadId });
+		return stopped;
+	}
+
+	#nextStop(sessionId: string, timeoutMs = 15_000): Promise<boolean> {
+		return new Promise((resolve) => {
+			const done = (value: boolean) => {
+				clearTimeout(timer);
+				this.#stopListeners.delete(listener);
+				ended.dispose();
+				resolve(value);
+			};
+			const listener = (id: string) => id === sessionId && done(true);
+			const timer = setTimeout(() => done(false), timeoutMs);
+			const ended = vscode.debug.onDidTerminateDebugSession((s) => s.id === sessionId && done(false));
+			this.#stopListeners.add(listener);
+		});
+	}
+
+	async #focusedFrameData(session: vscode.DebugSession, stack: readonly FrameData[]): Promise<FrameData | undefined> {
+		const id = await this.#focusedFrame(session);
+		return stack.find((f) => f.id === id) ?? stack[0];
 	}
 
 	// ─── breakpoints

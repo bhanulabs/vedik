@@ -255,6 +255,12 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.debug.smartStepInto",
+				"title": "Smart Step Into",
+				"category": "Vedik",
+				"enablement": "inDebugMode && debugState == 'stopped'"
+			},
+			{
 				"command": "vedik.index.toggleGenerated",
 				"title": "Go to Generated File or Source",
 				"category": "Vedik"
@@ -420,6 +426,11 @@
 			}
 		],
 		"keybindings": [
+			{
+				"command": "vedik.debug.smartStepInto",
+				"key": "shift+f7",
+				"when": "inDebugMode && debugState == 'stopped'"
+			},
 			{
 				"command": "vedik.hello",
 				"key": "ctrl+alt+v"

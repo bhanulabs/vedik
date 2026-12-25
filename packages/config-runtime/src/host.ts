@@ -379,6 +379,7 @@ function debugApi(call: (method: EditorApiMethod, ...args: unknown[]) => Promise
 		stepOver: control('stepOver'),
 		stepInto: control('stepInto'),
 		stepOut: control('stepOut'),
+		smartStepInto: (target) => call('debug.smartStepInto', target ?? null),
 		session: () => call('debug.session'),
 		sessions: () => call('debug.sessions'),
 		isPaused: () => call('debug.isPaused'),

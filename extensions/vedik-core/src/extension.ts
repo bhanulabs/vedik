@@ -14,6 +14,7 @@ import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from
 import { Preferences } from './preferences.js';
 import { DebugHost } from './debug-api.js';
 import { SettingsPage } from './settings-page.js';
+import { callSites, supportsCallSites } from '@vedik/syntax-engine';
 import { SyntaxService } from './syntax.js';
 import { VimService } from './vim.js';
 import { showWhichKey } from './which-key.js';
@@ -100,6 +101,14 @@ export async function activate(context: vscode.ExtensionContext) {
 	let syntax: SyntaxService | undefined;
 	try {
 		syntax = await SyntaxService.create(context.extensionPath, output);
+		const service = syntax;
+		debug.callSites = async (document, line) => {
+			if (!supportsCallSites(document.languageId)) return undefined;
+			const doc = await service.get(document);
+			if (!doc || line >= document.lineCount) return undefined;
+			const text = document.lineAt(line).range;
+			return callSites(doc.rootNode, document.languageId, { start: document.offsetAt(text.start), end: document.offsetAt(text.end) });
+		};
 		context.subscriptions.push(syntax);
 	} catch (error) {
 		output.error('Syntax engine failed to start; structural selection falls back to built-in smart select', error);
@@ -242,6 +251,12 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vedik.index.status', title: 'Project Index Status', category: 'Vedik', execute: () => index.showStatus() }),
 		register({ id: 'vedik.index.rescan', title: 'Rescan Project Index', category: 'Vedik', execute: () => index.rescan() }),
 		register({ id: 'vedik.debug.start', title: 'Start Debugging…', category: 'Vedik', execute: () => debug.pick() }),
+		register({
+			id: 'vedik.debug.smartStepInto',
+			title: 'Smart Step Into',
+			category: 'Vedik',
+			execute: () => debug.smartStepInto().catch((e: Error) => void vscode.window.showInformationMessage(e.message)),
+		}),
 		register({ id: 'vedik.index.toggleGenerated', title: 'Go to Generated File or Source', category: 'Vedik', execute: () => index.toggleGenerated() }),
 		register({ id: 'vedik.flutter.menu', title: 'Flutter Actions', category: 'Vedik', execute: () => flutter.menu((id) => executeAny(id, [], 'keyboard'), label) }),
 		register({ id: 'vedik.flutter.run', title: 'Flutter: Run App', category: 'Vedik', execute: () => flutter.run() }),

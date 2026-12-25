@@ -75,6 +75,7 @@ export type EditorApiMethod =
 	| 'debug.start'
 	| 'debug.stop'
 	| 'debug.control'
+	| 'debug.smartStepInto'
 	| 'debug.session'
 	| 'debug.sessions'
 	| 'debug.isPaused'

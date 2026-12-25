@@ -43,6 +43,7 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> d c': 'workbench.action.debug.continue',
 		'<leader> d n': 'workbench.action.debug.stepOver',
 		'<leader> d i': 'workbench.action.debug.stepInto',
+		'<leader> d s': 'vedik.debug.smartStepInto',
 		'<leader> d o': 'workbench.action.debug.stepOut',
 		'<leader> d r': 'workbench.action.debug.restart',
 		'<leader> d q': 'workbench.action.debug.stop',

@@ -605,6 +605,8 @@ export class ConfigService implements vscode.Disposable {
 				return debug.callStack();
 			case 'debug.variables':
 				return debug.variables(args[0] as number | null);
+			case 'debug.smartStepInto':
+				return debug.smartStepInto(args[0] as string | null);
 			case 'debug.evaluate':
 				return debug.evaluate(String(args[0]), args[1] as number | null);
 			case 'debug.breakpoints.list':

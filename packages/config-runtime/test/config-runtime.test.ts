@@ -296,6 +296,8 @@ describe('ConfigProcess', () => {
 							await editor.debug.start({ type: 'node', request: 'launch', name: 'x', program: 'a.js' });
 							await editor.debug.start();
 							await editor.debug.stepOver();
+							await editor.debug.smartStepInto('load');
+							await editor.debug.smartStepInto();
 							await editor.debug.continue();
 							await editor.debug.stop({ all: true });
 							const [top] = await editor.debug.callStack();
@@ -324,6 +326,8 @@ describe('ConfigProcess', () => {
 			['debug.start', [{ type: 'node', request: 'launch', name: 'x', program: 'a.js' }, { noDebug: false }]],
 			['debug.start', [null, { noDebug: false }]],
 			['debug.control', ['stepOver']],
+			['debug.smartStepInto', ['load']],
+			['debug.smartStepInto', [null]],
 			['debug.control', ['continue']],
 			['debug.stop', [{ all: true }]],
 			['debug.callStack', []],

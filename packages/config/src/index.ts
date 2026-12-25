@@ -514,6 +514,12 @@ export interface DebugApi {
 	stepOver(): Promise<void>;
 	stepInto(): Promise<void>;
 	stepOut(): Promise<void>;
+	/**
+	 * Smart Step Into: step into one of the calls on the paused line, not just the first. With no
+	 * name it asks which (like <kbd>Shift</kbd>+<kbd>F7</kbd>); `smartStepInto('load')` goes into `repo.load(…)`
+	 * directly. Resolves true once it's in that call.
+	 */
+	smartStepInto(call?: string): Promise<boolean>;
 	/** The active (focused) session, if any. */
 	session(): Promise<DebugSession | undefined>;
 	/** All running sessions. */

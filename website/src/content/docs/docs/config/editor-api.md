@@ -234,6 +234,7 @@ the API.
 | `stop({ all? })` | Stop the active session, or all of them |
 | `restart()`, `continue()`, `pause()` | Control the active session |
 | `stepOver()`, `stepInto()`, `stepOut()` | Step the paused thread |
+| `smartStepInto(call?)` | Step into one of the calls on the paused line, not just the first: `smartStepInto('load')` enters `repo.load(…)`; with no name it asks, like <kbd>Shift</kbd>+<kbd>F7</kbd>. Resolves `true` once it's in that call |
 | `session()`, `sessions()` | The active session and all running ones: `{ id, name, type, configuration }` |
 | `isPaused()` | Whether the active session is stopped at a breakpoint, a step or an exception |
 | `callStack()` | The paused thread's frames, top first: `{ id, name, path, line, column }`; empty while running |
@@ -249,6 +250,18 @@ await editor.debug.start({
   program: '${workspaceFolder}/scripts/seed.js',
 });
 ```
+
+### Smart Step Into
+
+On a line like `const user = repo.load(parse(id), opts.cache());`, Step Into enters `parse` first.
+**Smart Step Into** (<kbd>Shift</kbd>+<kbd>F7</kbd> while paused, leader <kbd>d</kbd> <kbd>s</kbd>,
+or `editor.debug.smartStepInto()`) lists the line's calls in the order they run, highlights each in
+the editor as you move through the list, and steps into the one you pick.
+
+Vedik finds the calls with Tree-sitter (Dart, TypeScript, JavaScript, Python). When the debugger
+offers step-in targets for a call, Vedik uses them; for the others it steps in, and back out of
+the calls you didn't pick, until it's in yours. Calls inside a callback written on the line
+(`items.map((i) => f(i))`) aren't listed: they run later.
 
 ### Breakpoints
 
