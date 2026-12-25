@@ -16,6 +16,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const codeOss = join(root, 'code-oss');
 const tests = join(root, 'test', 'e2e', 'ai-acceptance');
 const isWindows = process.platform === 'win32';
+// VEDIK_APP=<path to Vedik.exe> tests a packaged app and the vedik-core it ships, instead of the dev build.
+const app = process.env.VEDIK_APP || undefined;
+const coreExtension = app ? join(dirname(app), 'resources', 'app', 'extensions', 'vedik-core') : join(root, 'extensions', 'vedik-core');
 const { values: args } = parseArgs({ options: { keep: { type: 'boolean' }, work: { type: 'string' }, pause: { type: 'string' }, name: { type: 'string', default: 'shop' } } });
 
 function fail(message) {
@@ -27,9 +30,9 @@ const quote = (a) => (isWindows && /[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}
 const readResults = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 
 function vedik(argv, env, timeoutMs, done) {
-	const file = join(codeOss, 'scripts', `code${isWindows ? '.bat' : '.sh'}`);
+	const file = app ?? join(codeOss, 'scripts', `code${isWindows ? '.bat' : '.sh'}`);
 	return new Promise((resolve) => {
-		const options = { cwd: codeOss, env, stdio: ['ignore', 'pipe', 'pipe'] };
+		const options = { cwd: app ? dirname(app) : codeOss, env, stdio: ['ignore', 'pipe', 'pipe'] };
 		const child = isWindows ? spawn([file, ...argv].map(quote).join(' '), { ...options, shell: true }) : spawn(file, argv, options);
 		child.stdout.resume();
 		child.stderr.resume();
@@ -85,7 +88,7 @@ function scenario(request, n) {
 
 async function main() {
 	if (!existsSync(join(root, 'extensions', 'vedik-core', 'dist', 'extension.js'))) fail('vedik-core is not built: run `pnpm build`');
-	if (!existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README');
+	if (!app && !existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README');
 	const { startFakeMessagesApi } = await import(pathToFileURL(join(root, 'packages', 'ai-engine', 'dist', 'testing', 'fake-api.js')).href);
 	const work = args.work ?? join(tmpdir(), `vedik-ai-acceptance-${Date.now()}`);
 	const project = join(work, args.name);
@@ -104,7 +107,7 @@ async function main() {
 	delete env.ANTHROPIC_AUTH_TOKEN;
 	delete env.ANTHROPIC_PROFILE;
 	if (args.pause) env.VEDIK_ACCEPTANCE_PAUSE = args.pause;
-	const argv = ['--user-data-dir', profile, '--extensions-dir', join(work, 'extensions'), `--extensionDevelopmentPath=${join(root, 'extensions', 'vedik-core')}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
+	const argv = ['--user-data-dir', profile, '--extensions-dir', join(work, 'extensions'), `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
 	await vedik(argv, env, 300000, () => readResults(results).some((r) => r.done));
 	await api.close();
 	writeFileSync(join(work, 'requests.json'), JSON.stringify(api.requests.map((r) => r.body), null, 1));

@@ -18,6 +18,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const codeOss = join(root, 'code-oss');
 const tests = join(root, 'test', 'e2e', 'flutter-acceptance');
 const isWindows = process.platform === 'win32';
+// VEDIK_APP=<path to Vedik.exe> tests a packaged app and the vedik-core it ships, instead of the dev build.
+const app = process.env.VEDIK_APP || undefined;
+const coreExtension = app ? join(dirname(app), 'resources', 'app', 'extensions', 'vedik-core') : join(root, 'extensions', 'vedik-core');
 const { values: args } = parseArgs({ options: { keep: { type: 'boolean' }, work: { type: 'string' } } });
 
 const desktop = { win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform];
@@ -36,16 +39,17 @@ function preflight() {
 		fail('`flutter` is not on PATH');
 	}
 	if (!existsSync(join(root, 'extensions', 'vedik-core', 'dist', 'extension.js'))) fail('vedik-core is not built: run `pnpm build`');
-	if (!existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README (pnpm run build-fast in code-oss)');
+	if (!app && !existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README (pnpm run build-fast in code-oss)');
 }
 
 const quote = (a) => (isWindows && /[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
 
 /** Run a code-oss script; resolve with its exit code. On Windows the .bat needs a shell. */
 function code(script, argv, env = {}, timeoutMs = 0, until) {
-	const file = join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
+	// With VEDIK_APP: the app itself, or its command-line launcher (bin/vedik.cmd) for code-cli.
+	const file = app ? (script === 'code' ? app : join(dirname(app), 'bin', `vedik${isWindows ? '.cmd' : ''}`)) : join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
 	return new Promise((resolve) => {
-		const options = { cwd: codeOss, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] };
+		const options = { cwd: app ? dirname(app) : codeOss, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] };
 		// A .bat needs cmd.exe; pass it one command line (quoted) rather than args with `shell: true`.
 		const child = isWindows ? spawn([file, ...argv].map(quote).join(' '), { ...options, shell: true }) : spawn(file, argv, options);
 		let output = '';
@@ -98,7 +102,7 @@ async function main() {
 		VEDIK_ACCEPTANCE_PLATFORM: desktop,
 		VEDIK_ACCEPTANCE_DEVICE: desktop,
 	};
-	const common = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${join(root, 'extensions', 'vedik-core')}`];
+	const common = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`];
 	const finished = (phase) => () => readResults(results).some((r) => r.phase === phase && r.done);
 
 	console.log('phase 1: New Project…');

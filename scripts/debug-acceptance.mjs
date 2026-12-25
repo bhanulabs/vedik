@@ -18,6 +18,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const codeOss = join(root, 'code-oss');
 const tests = join(root, 'test', 'e2e', 'debug-acceptance');
 const isWindows = process.platform === 'win32';
+// VEDIK_APP=<path to Vedik.exe> tests a packaged app and the vedik-core it ships, instead of the dev build.
+const app = process.env.VEDIK_APP || undefined;
+const coreExtension = app ? join(dirname(app), 'resources', 'app', 'extensions', 'vedik-core') : join(root, 'extensions', 'vedik-core');
 const { values: args } = parseArgs({ options: { keep: { type: 'boolean' }, work: { type: 'string' } } });
 const desktop = { win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform];
 
@@ -39,9 +42,10 @@ const quote = (a) => (isWindows && /[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}
 
 /** Run a code-oss script; resolve with its output. Killed after `timeoutMs`, or once `until()` holds. */
 function code(script, argv, env, timeoutMs, until) {
-	const file = join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
+	// With VEDIK_APP: the app itself, or its command-line launcher (bin/vedik.cmd) for code-cli.
+	const file = app ? (script === 'code' ? app : join(dirname(app), 'bin', `vedik${isWindows ? '.cmd' : ''}`)) : join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
 	return new Promise((resolve) => {
-		const options = { cwd: codeOss, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] };
+		const options = { cwd: app ? dirname(app) : codeOss, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] };
 		const child = isWindows ? spawn([file, ...argv].map(quote).join(' '), { ...options, shell: true }) : spawn(file, argv, options);
 		let output = '';
 		child.stdout.on('data', (d) => (output += d));
@@ -71,7 +75,7 @@ async function main() {
 	console.log(tool('flutter', ['--version']).split('\n')[0]);
 	console.log(tool('uv', ['--version']).trim());
 	if (!existsSync(join(root, 'extensions', 'vedik-core', 'dist', 'extension.js'))) fail('vedik-core is not built: run `pnpm build`');
-	if (!existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README');
+	if (!app && !existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README');
 
 	// Not under the system temp folder on Windows: MSBuild warns about build folders there.
 	const work = args.work ?? join(isWindows ? join(root, '.acceptance') : tmpdir(), `vedik-debug-acceptance-${Date.now()}`);
@@ -107,7 +111,7 @@ async function main() {
 		VEDIK_ACCEPTANCE_PYTHON: python,
 		VEDIK_ACCEPTANCE_PORT: '8765',
 	};
-	const argv = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${join(root, 'extensions', 'vedik-core')}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
+	const argv = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
 	await code('code', argv, env, 1800000, () => readResults(results).some((r) => r.done));
 	if (isWindows) {
 		try {
