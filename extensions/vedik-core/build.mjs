@@ -1,6 +1,7 @@
 // Builds the extension into dist/:
 //   extension.js    the extension (Vedik packages bundled, CommonJS)
 //   config-host.js  entry of the isolated config process (ADR 0003)
+//   plugin-host.js  entry of each plugin's process (ADR 0007)
 //   index-host.mjs, index-worker.mjs  project index process and parse workers
 //   grammars/       tree-sitter runtime + grammar WASM files (ADR 0005)
 //   types/vedik.d.ts  typings copied to ~/.vedik/types for config.ts completions
@@ -40,6 +41,12 @@ await build({
 	...common,
 	entryPoints: [require.resolve('@vedik/config-runtime/host-main')],
 	outfile: join(dist, 'config-host.js'),
+});
+
+await build({
+	...common,
+	entryPoints: [require.resolve('@vedik/config-runtime/plugin-host-main')],
+	outfile: join(dist, 'plugin-host.js'),
 });
 
 // Project index process and its parse workers (ESM: they use top-level await).

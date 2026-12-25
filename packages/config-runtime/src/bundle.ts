@@ -23,6 +23,7 @@ export type BundleResult =
 const VEDIK_MODULE = [
 	'export const CONFIG_API_VERSION = 1;',
 	'export function defineConfig(c) { return c; }',
+	'export function definePlugin(p) { return p; }',
 	'export function commandId(c) { return typeof c === "string" ? c : c.id; }',
 	`export const commands = (${createCommandCatalog.toString()})();`,
 ].join('\n');

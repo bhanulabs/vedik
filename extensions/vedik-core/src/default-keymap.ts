@@ -80,6 +80,7 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> v c': 'vedik.config.open',
 		'<leader> v r': 'vedik.config.reload',
 		'<leader> v l': 'vedik.config.showLog',
+		'<leader> v p': 'vedik.plugins.list',
 		'<leader> v k': 'vedik.listCommands',
 		'<leader> v v': 'vedik.vim.toggle',
 	},

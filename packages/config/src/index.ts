@@ -576,6 +576,86 @@ export interface RefactorApi {
 	safeDelete(options?: { readonly force?: boolean; readonly preview?: boolean }): Promise<SafeDeleteResult>;
 }
 
+// ─── Project index (editor.index)
+
+/** A file of the project, or of an indexed library (a Dart or Python package). */
+export interface IndexFile {
+	readonly path: string;
+	/** Relative to its workspace folder (or its library). */
+	readonly relativePath: string;
+	/** The library it belongs to, when it isn't a project file. */
+	readonly library?: string | undefined;
+}
+
+/** A declaration the index knows: zero-based line and column. */
+export interface IndexSymbol extends IndexFile {
+	readonly name: string;
+	/** `class`, `function`, `method`, `variable`, `provider`… */
+	readonly kind: string;
+	/** The enclosing declaration's name (`Repo` for `Repo.load`). */
+	readonly container?: string | undefined;
+	readonly line: number;
+	readonly column: number;
+}
+
+/** One place a name occurs, from Find Usages. Zero-based line and column. */
+export interface IndexUsage extends IndexFile {
+	readonly line: number;
+	readonly column: number;
+	readonly kind: 'declaration' | 'import' | 'call' | 'type' | 'write' | 'read';
+	/** Qualified name of the enclosing declaration (`Repo.load`). */
+	readonly container?: string | undefined;
+	/** The source line. */
+	readonly text: string;
+}
+
+export interface IndexDependencies {
+	/** What the file imports; `path` is undefined when the import isn't a project or library file. */
+	readonly imports: readonly { readonly specifier: string; readonly path: string | undefined; readonly line: number }[];
+	/** Project files that import it. */
+	readonly importedBy: readonly { readonly path: string; readonly line: number }[];
+}
+
+export interface IndexGraph {
+	/** Project source files (absolute paths). */
+	readonly files: readonly string[];
+	/** `[importer, imported]` */
+	readonly edges: readonly (readonly [string, string])[];
+	/** Import cycles: each a list of files that import each other in a loop. */
+	readonly cycles: readonly (readonly string[])[];
+}
+
+export interface UnusedCode {
+	readonly files: readonly { readonly path: string; readonly relativePath: string }[];
+	readonly symbols: readonly { readonly path: string; readonly relativePath: string; readonly name: string; readonly kind: string; readonly line: number; readonly column: number }[];
+}
+
+/**
+ * Queries on Vedik's project index (files, declarations, imports and the word index): fast, and
+ * available before language servers start. Everything resolves to undefined or empty lists when no
+ * folder is open.
+ *
+ *   const hits = await editor.index.symbols('Repo', { kind: 'class' });
+ *   const uses = await editor.index.usages('loadUser');
+ *   const { importedBy } = await editor.index.dependencies('lib/data/repo.dart');
+ */
+export interface IndexApi {
+	/** Files, declarations and libraries indexed; undefined when the index isn't running. */
+	status(): Promise<{ readonly state: 'idle' | 'scanning' | 'indexing'; readonly files: number; readonly symbols: number; readonly libraries: readonly string[] } | undefined>;
+	/** Files whose path matches `query` (fuzzy, like Search Everywhere), best first. Default limit 50. */
+	files(query: string, options?: { limit?: number }): Promise<IndexFile[]>;
+	/** Declarations whose name matches `query` (fuzzy; `exact` for the name only), best first. Default limit 50. */
+	symbols(query: string, options?: { limit?: number; kind?: string; exact?: boolean }): Promise<IndexSymbol[]>;
+	/** Every place `name` occurs as an identifier (declarations, calls, reads, imports…), unsaved editors included. */
+	usages(name: string): Promise<IndexUsage[]>;
+	/** A file's imports and importers. `path` is absolute or relative to the workspace; default: the active file. */
+	dependencies(path?: string): Promise<IndexDependencies>;
+	/** The project's import graph and its cycles. */
+	graph(): Promise<IndexGraph>;
+	/** Files nothing imports and declarations nothing uses (Find Unused Code, with the `vedik.unused.*` settings). */
+	unused(): Promise<UnusedCode>;
+}
+
 export interface Editor {
 	readonly commands: {
 		/**
@@ -614,6 +694,8 @@ export interface Editor {
 	readonly debug: DebugApi;
 	/** Rename, extract, inline… and Safe Delete. */
 	readonly refactor: RefactorApi;
+	/** Query the project index: files, declarations, usages, imports, the import graph, unused code. */
+	readonly index: IndexApi;
 	log(message: string): void;
 }
 
@@ -704,6 +786,67 @@ export interface VedikConfig {
 	readonly hooks?: Hooks;
 	readonly syntax?: SyntaxConfig;
 	readonly debug?: DebugSettings;
+	/**
+	 * Plugins to load besides the ones in `~/.vedik/plugins/`: npm packages installed in `~/.vedik`
+	 * (`'vedik-import-stats'`) or folders, relative to `~/.vedik` or absolute. Each asks for your
+	 * consent, with the permissions it wants, the first time.
+	 */
+	readonly plugins?: readonly string[];
+}
+
+// ─── Plugins
+
+/**
+ * What a plugin can ask for, in its package.json (`"vedik": { "permissions": [...] }`). You allow them
+ * when the plugin first loads. Without a permission, the matching `editor` calls fail; files,
+ * programs and the network are also blocked for the plugin's process.
+ */
+export type PluginPermission =
+	/** Add commands (ids starting with the plugin's id) and key bindings for them. */
+	| 'commands.register'
+	/** Run any command: Vedik's, built-in and other extensions'. */
+	| 'commands.execute'
+	/** Read the workspace: its files, the editor's text, selections and syntax tree, the project index. */
+	| 'workspace.read'
+	/** Change files: edit the editor's text, write workspace files, refactor. */
+	| 'workspace.write'
+	/** Run programs and shell commands (`editor.terminal`, child processes). */
+	| 'terminal.execute'
+	/** Connect to the network. */
+	| 'network.request'
+	/** Start, control and inspect debug sessions, and evaluate expressions in them. */
+	| 'debug';
+
+/** Given to a plugin's `activate`. */
+export interface PluginContext {
+	/** The plugin's id: its command ids start with `<id>.`. */
+	readonly id: string;
+	/** The plugin's folder. */
+	readonly path: string;
+	/** A folder the plugin may always read and write: its own data. */
+	readonly storagePath: string;
+	/** The permissions you allowed. */
+	readonly permissions: readonly PluginPermission[];
+}
+
+/**
+ * A Vedik plugin: `export default definePlugin({ ... })` from the file its package.json points at.
+ * Commands, key bindings and hooks are declared like in config.ts; `activate` runs once loaded.
+ */
+export interface VedikPlugin {
+	/** Commands keyed by id; ids must start with the plugin's id: `"import-stats.top"`. */
+	readonly commands?: Readonly<Record<string, UserCommand>>;
+	/** Key bindings, like config.ts `keymaps`. Without `commands.execute`, only to the plugin's own commands. */
+	readonly keymaps?: VedikConfig['keymaps'];
+	/** `afterFileSave` needs `workspace.read`; the debug hooks need `debug`. */
+	readonly hooks?: Omit<Hooks, 'onConfigLoaded'>;
+	activate?(editor: Editor, context: PluginContext): void | Promise<void>;
+	deactivate?(): void | Promise<void>;
+}
+
+/** Identity function that gives a plugin type checking and completion. */
+export function definePlugin(plugin: VedikPlugin): VedikPlugin {
+	return plugin;
 }
 
 /** Identity function that gives your config type checking and completion. */

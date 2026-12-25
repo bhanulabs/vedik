@@ -377,6 +377,46 @@ describe('ConfigProcess', () => {
 		]);
 	});
 
+	it('editor.index forwards its queries with defaults', async () => {
+		const calls: [string, readonly unknown[]][] = [];
+		const entry = config(`
+			import { defineConfig } from 'vedik';
+			export default defineConfig({
+				commands: {
+					'user.index': {
+						title: 'Index',
+						async run(editor) {
+							await editor.index.status();
+							await editor.index.files('repo');
+							await editor.index.symbols('Repo', { kind: 'class', exact: true, limit: 5 });
+							await editor.index.symbols('load');
+							await editor.index.dependencies();
+							await editor.index.dependencies('lib/a.dart');
+							await editor.index.graph();
+							await editor.index.unused();
+							return editor.index.usages('load');
+						},
+					},
+				},
+			});`);
+		const { proc } = await load(entry, (method, args) => {
+			calls.push([method, args]);
+			return method === 'index.usages' ? [{ path: '/p/a.ts', relativePath: 'a.ts', line: 1, column: 2, kind: 'call', text: 'load()' }] : [];
+		});
+		await expect(proc.invokeCommand('user.index', [])).resolves.toEqual([{ path: '/p/a.ts', relativePath: 'a.ts', line: 1, column: 2, kind: 'call', text: 'load()' }]);
+		expect(calls).toEqual([
+			['index.status', []],
+			['index.files', ['repo', { limit: 50 }]],
+			['index.symbols', ['Repo', { limit: 5, kind: 'class', exact: true }]],
+			['index.symbols', ['load', { limit: 50, kind: null, exact: false }]],
+			['index.dependencies', [null]],
+			['index.dependencies', ['lib/a.dart']],
+			['index.graph', []],
+			['index.unused', []],
+			['index.usages', ['load']],
+		]);
+	});
+
 	it('editor.cursor sends moves with their count and select', async () => {
 		const calls: [string, readonly unknown[]][] = [];
 		const entry = config(`

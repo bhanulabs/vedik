@@ -17,6 +17,7 @@ import { Refactorings } from './refactor.js';
 import { DependencyGraphView } from './graph-view.js';
 import { UnusedCodeView } from './unused-view.js';
 import { FrameActions } from './frame-actions.js';
+import { PluginService } from './plugins.js';
 import { SettingsPage } from './settings-page.js';
 import { callSites, supportsCallSites } from '@vedik/syntax-engine';
 import { SyntaxService } from './syntax.js';
@@ -95,6 +96,9 @@ export async function activate(context: vscode.ExtensionContext) {
 		get refactor() {
 			return refactorings;
 		},
+		get index() {
+			return index;
+		},
 		setLeader: (leader) => preferences.setConfigLeader(leader),
 		applySyntax: async (settings) => {
 			const problems = (await syntax?.setTextObjectOverrides(settings?.textObjects ?? {})) ?? [];
@@ -129,6 +133,36 @@ export async function activate(context: vscode.ExtensionContext) {
 	const graphView = new DependencyGraphView(index, output);
 	const unusedView = new UnusedCodeView(index, refactorings, output);
 	const frameActions = new FrameActions(debug, index);
+	const plugins = new PluginService({
+		context,
+		commands,
+		keymaps,
+		hooks,
+		debug,
+		api: {
+			executeAny,
+			debug,
+			get refactor() {
+				return refactorings;
+			},
+			get index() {
+				return index;
+			},
+			get tree() {
+				return config.treeHost;
+			},
+			get syntax() {
+				return config.syntaxHost;
+			},
+		},
+	});
+	context.subscriptions.push(
+		plugins,
+		config.onDidChangeState((state) => {
+			if (state.kind === 'ok') void plugins.setConfigured(state.manifest.plugins ?? []);
+			else if (state.kind === 'none') void plugins.setConfigured([]);
+		}),
+	);
 	context.subscriptions.push(graphView, unusedView);
 	context.subscriptions.push(
 		index,
@@ -337,6 +371,11 @@ export async function activate(context: vscode.ExtensionContext) {
 			execute: (_ctx, names?: string) => config.installPackages(typeof names === 'string' ? names : undefined),
 		}),
 		register({ id: 'vedik.config.showLog', title: 'Show Config Log', category: 'Vedik', execute: () => config.showLog() }),
+		vscode.commands.registerCommand('vedik.config.prepareFolder', () => config.prepareFolder()),
+		register({ id: 'vedik.plugins.list', title: 'Plugins', category: 'Vedik', execute: () => plugins.showMenu() }),
+		register({ id: 'vedik.plugins.new', title: 'New Plugin…', category: 'Vedik', execute: () => plugins.create() }),
+		register({ id: 'vedik.plugins.reload', title: 'Reload Plugins', category: 'Vedik', execute: () => plugins.refresh().then(() => plugins.reload()) }),
+		register({ id: 'vedik.plugins.showLog', title: 'Show Plugins Log', category: 'Vedik', execute: () => plugins.showLog() }),
 	];
 
 	context.subscriptions.push(
@@ -351,11 +390,14 @@ export async function activate(context: vscode.ExtensionContext) {
 	);
 
 	await config.reload();
+	// Plugins load after config.ts (which may list some). Not awaited: a plugin's first load asks
+	// for consent, and activation mustn't wait for the user.
+	void plugins.refresh();
 	output.info(`Vedik core active: ${commands.list().length} commands`);
 
 	showOnFirstStart(context);
 	// Exposed for other built-in Vedik extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, unusedView, frameActions, flutter, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, unusedView, frameActions, plugins, config, flutter, executeAny };
 }
 
 export function deactivate() {}

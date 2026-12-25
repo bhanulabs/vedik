@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import type { DebugApi, Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, TextApi, CursorApi, MoveOptions, UserCommand, VedikConfig } from '@vedik/config';
+import type { DebugApi, VedikPlugin, PluginContext, PluginPermission, Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, TextApi, CursorApi, MoveOptions, UserCommand, VedikConfig } from '@vedik/config';
 import {
 	serializeError,
 	type ChildMessage,
@@ -8,12 +8,15 @@ import {
 	type DebugControl,
 	type EditorApiMethod,
 	type ParentMessage,
+	type PluginLoadInfo,
 	type NodeData,
 	type NodeOp,
 } from './protocol.js';
 
 const COMMAND_ID = /^[A-Za-z][\w-]*(\.[\w-]+)+$/;
 const KNOWN_HOOKS = new Set(['afterFileSave', 'onConfigLoaded', 'onDebugStart', 'onDebugPause', 'onDebugEnd']);
+const PLUGIN_KEYS = new Set(['commands', 'keymaps', 'hooks', 'activate', 'deactivate']);
+const ACTIVATE_TIMEOUT_MS = 10_000;
 
 export interface HostTransport {
 	send(message: ChildMessage): void;
@@ -26,6 +29,7 @@ export interface HostTransport {
  */
 export function runHost(transport: HostTransport): void {
 	let config: VedikConfig | undefined;
+	let plugin: VedikPlugin | undefined;
 	let nextApiId = 0;
 	const pending = new Map<number, { resolve(v: unknown): void; reject(e: Error): void }>();
 
@@ -61,12 +65,25 @@ export function runHost(transport: HostTransport): void {
 			rename: (newName) => call('refactor.rename', newName === undefined ? null : String(newName)),
 			safeDelete: (options) => call('refactor.safeDelete', { force: options?.force === true, preview: options?.preview === true }),
 		},
+		index: {
+			status: () => call('index.status'),
+			files: (query, options) => call('index.files', String(query), { limit: options?.limit ?? 50 }),
+			symbols: (query, options) => call('index.symbols', String(query), { limit: options?.limit ?? 50, kind: options?.kind ?? null, exact: options?.exact === true }),
+			usages: (name) => call('index.usages', String(name)),
+			dependencies: (path) => call('index.dependencies', path === undefined ? null : String(path)),
+			graph: () => call('index.graph'),
+			unused: () => call('index.unused'),
+		},
 		log: (message) => transport.send({ t: 'log', message: String(message) }),
 	};
 
 	transport.onMessage(async (message) => {
 		switch (message.t) {
 			case 'load': {
+				if (message.plugin) {
+					await loadPlugin(message.file, message.plugin);
+					return;
+				}
 				try {
 					const loaded = loadConfig(message.file);
 					const problems = validate(loaded);
@@ -83,6 +100,15 @@ export function runHost(transport: HostTransport): void {
 					transport.send({ t: 'loaded', ok: true, manifest: manifestOf(loaded) });
 				} catch (error) {
 					transport.send({ t: 'loaded', ok: false, error: serializeError(error) });
+				}
+				return;
+			}
+			case 'deactivate': {
+				try {
+					await plugin?.deactivate?.();
+					transport.send({ t: 'result', id: message.id, ok: true });
+				} catch (error) {
+					transport.send({ t: 'result', id: message.id, ok: false, error: serializeError(error) });
 				}
 				return;
 			}
@@ -114,6 +140,56 @@ export function runHost(transport: HostTransport): void {
 			}
 		}
 	});
+
+	/** Load a plugin bundle, check its shape, report its manifest, then run `activate`. */
+	async function loadPlugin(file: string, info: PluginLoadInfo): Promise<void> {
+		try {
+			const loaded = loadConfig(file) as unknown as VedikPlugin;
+			const problems = validatePlugin(loaded, info.id);
+			if (problems.length > 0) {
+				transport.send({ t: 'loaded', ok: false, error: { message: `Invalid plugin:\n- ${problems.join('\n- ')}` }, problems });
+				return;
+			}
+			if (loaded.activate) {
+				const context: PluginContext = { id: info.id, path: info.path, storagePath: info.storagePath, permissions: info.permissions as PluginPermission[] };
+				let timer: ReturnType<typeof setTimeout> | undefined;
+				const timeout = new Promise<never>((_, reject) => {
+					timer = setTimeout(() => reject(new Error(`activate() did not finish within ${ACTIVATE_TIMEOUT_MS / 1000}s`)), ACTIVATE_TIMEOUT_MS);
+				});
+				try {
+					await Promise.race([Promise.resolve(loaded.activate(editor, context)), timeout]);
+				} finally {
+					clearTimeout(timer);
+				}
+			}
+			plugin = loaded;
+			config = { ...(loaded.commands ? { commands: loaded.commands } : {}), ...(loaded.hooks ? { hooks: loaded.hooks } : {}) };
+			transport.send({ t: 'loaded', ok: true, manifest: manifestOf({ ...config, ...(loaded.keymaps ? { keymaps: loaded.keymaps } : {}) }) });
+		} catch (error) {
+			transport.send({ t: 'loaded', ok: false, error: serializeError(error) });
+		}
+	}
+}
+
+/** Problems with a plugin's default export (the editor checks permissions again on its side). */
+export function validatePlugin(plugin: VedikPlugin, id: string): string[] {
+	const problems: string[] = [];
+	for (const key of Object.keys(plugin)) {
+		if (!PLUGIN_KEYS.has(key)) problems.push(`unknown field "${key}" (a plugin has ${[...PLUGIN_KEYS].join(', ')})`);
+	}
+	for (const name of ['activate', 'deactivate'] as const) {
+		if (plugin[name] !== undefined && typeof plugin[name] !== 'function') problems.push(`\`${name}\` must be a function`);
+	}
+	for (const commandId of Object.keys(plugin.commands ?? {})) {
+		if (!commandId.startsWith(`${id}.`)) problems.push(`command id "${commandId}" must start with "${id}."`);
+	}
+	if (plugin.hooks && 'onConfigLoaded' in plugin.hooks) problems.push('the onConfigLoaded hook is for config.ts; use activate()');
+	const shared = validate({
+		...(plugin.commands ? { commands: plugin.commands } : {}),
+		...(plugin.keymaps ? { keymaps: plugin.keymaps } : {}),
+		...(plugin.hooks ? { hooks: plugin.hooks } : {}),
+	});
+	return [...problems, ...shared];
 }
 
 function loadConfig(file: string): VedikConfig {
@@ -187,6 +263,9 @@ export function validate(config: VedikConfig): string[] {
 			});
 		}
 	}
+	if (config.plugins !== undefined && (!Array.isArray(config.plugins) || config.plugins.some((p) => typeof p !== 'string' || p === ''))) {
+		problems.push('`plugins` must be a list of package names or folders');
+	}
 	for (const [name, hook] of Object.entries(config.hooks ?? {})) {
 		if (!KNOWN_HOOKS.has(name)) problems.push(`unknown hook "${name}" (known: ${[...KNOWN_HOOKS].join(', ')})`);
 		else if (typeof hook !== 'function') problems.push(`hooks.${name} must be a function`);
@@ -232,6 +311,7 @@ function manifestOf(config: VedikConfig): ConfigManifest {
 				}
 			: {}),
 		...(config.debug?.configurations ? { debug: { configurations: JSON.parse(JSON.stringify(config.debug.configurations)) } } : {}),
+		...(config.plugins ? { plugins: [...config.plugins] } : {}),
 	};
 }
 

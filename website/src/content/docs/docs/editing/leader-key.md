@@ -78,6 +78,7 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>v</kbd> <kbd>c</kbd> | Open config |
 | <kbd>v</kbd> <kbd>r</kbd> | Reload config |
 | <kbd>v</kbd> <kbd>l</kbd> | Show config log |
+| <kbd>v</kbd> <kbd>p</kbd> | [Plugins](/docs/extensions/native-plugins/#the-plugins-menu) |
 | <kbd>v</kbd> <kbd>k</kbd> | List Vedik commands |
 | <kbd>v</kbd> <kbd>v</kbd> | Toggle Vim mode |
 | <kbd>v</kbd> <kbd>i</kbd> | Project index status |

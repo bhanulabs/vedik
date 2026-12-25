@@ -24,6 +24,10 @@ config with `editor.commands.execute(id)`.
 | `vedik.config.installPackages` | Install Packages for Config… | Install npm packages into `~/.vedik` for your config to import ([npm packages](/docs/config/overview/#npm-packages)) |
 | `vedik.config.reload` | Reload Config | Reload the config now |
 | `vedik.config.showLog` | Show Config Log | Show the **Vedik Config** output (config logs and errors) |
+| `vedik.plugins.list` | Plugins | Every [native plugin](/docs/extensions/native-plugins/), its state and permissions; allow, revoke, disable, reload (leader <kbd>v</kbd> <kbd>p</kbd>) |
+| `vedik.plugins.new` | New Plugin… | Create a plugin in `~/.vedik/plugins/` with an example command |
+| `vedik.plugins.reload` | Reload Plugins | Find plugins again and reload them all |
+| `vedik.plugins.showLog` | Show Plugins Log | Show the **Vedik Plugins** output (plugin logs and errors) |
 | `vedik.search.everywhere` | Search Everywhere | [Files, symbols and commands](/docs/intelligence/search-everywhere/) in one list. Args: `{ scope?, query? }` |
 | `vedik.search.files` | Go to File (Project Index) | Search Everywhere scoped to files |
 | `vedik.search.symbols` | Go to Symbol in Project | Search Everywhere scoped to symbols |

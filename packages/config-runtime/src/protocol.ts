@@ -18,6 +18,16 @@ export interface ConfigManifest {
 	};
 	/** Debug configurations from `debug.configurations`, as plain JSON. */
 	readonly debug?: { readonly configurations: readonly DebugConfigurationData[] };
+	/** config.ts `plugins`: package names and folders, as written. */
+	readonly plugins?: readonly string[];
+}
+
+/** Sent with `load` for a plugin: what its `activate(editor, context)` gets, and its id for checks. */
+export interface PluginLoadInfo {
+	readonly id: string;
+	readonly path: string;
+	readonly storagePath: string;
+	readonly permissions: readonly string[];
 }
 
 export interface DebugConfigurationData {
@@ -28,7 +38,9 @@ export interface DebugConfigurationData {
 }
 
 export type ParentMessage =
-	| { readonly t: 'load'; readonly file: string }
+	| { readonly t: 'load'; readonly file: string; readonly plugin?: PluginLoadInfo }
+	/** A plugin's `deactivate()`; answered with a `result`. */
+	| { readonly t: 'deactivate'; readonly id: number }
 	| {
 			readonly t: 'invoke';
 			readonly id: number;
@@ -90,7 +102,14 @@ export type EditorApiMethod =
 	| 'refactor.list'
 	| 'refactor.run'
 	| 'refactor.rename'
-	| 'refactor.safeDelete';
+	| 'refactor.safeDelete'
+	| 'index.status'
+	| 'index.files'
+	| 'index.symbols'
+	| 'index.usages'
+	| 'index.dependencies'
+	| 'index.graph'
+	| 'index.unused';
 
 /** Session actions of `editor.debug` without arguments. */
 export type DebugControl = 'continue' | 'pause' | 'stepOver' | 'stepInto' | 'stepOut' | 'restart';

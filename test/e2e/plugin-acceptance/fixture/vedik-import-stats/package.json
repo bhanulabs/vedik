@@ -1,0 +1,8 @@
+{
+	"name": "vedik-import-stats",
+	"version": "1.0.0",
+	"displayName": "Import Stats",
+	"description": "The project's most imported files, from Vedik's index.",
+	"main": "dist/index.js",
+	"vedik": { "id": "import-stats", "apiVersion": 1, "permissions": ["commands.register", "workspace.read"] }
+}

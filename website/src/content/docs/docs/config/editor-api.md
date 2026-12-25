@@ -301,6 +301,28 @@ cursor or selection.
 await editor.refactor.run('refactor.extract.constant');
 ```
 
+## `editor.index`
+
+Queries on Vedik's [project index](/docs/intelligence/project-index/): files, declarations,
+imports and where names occur. It's fast, and it's ready before language servers start. Lines and
+columns are zero-based.
+
+| Call | What it gives |
+|---|---|
+| `status()` | `{ state, files, symbols, libraries }`, or `undefined` when the index isn't running |
+| `files(query, { limit? })` | Files whose path matches (fuzzy, like Search Everywhere): `[{ path, relativePath, library? }]` |
+| `symbols(query, { kind?, exact?, limit? })` | Declarations: `[{ name, kind, container?, path, relativePath, line, column }]`. `exact` matches the name only; `kind` filters (`'class'`, `'function'`…) |
+| `usages(name)` | Every place the name occurs (unsaved editors included): `[{ path, relativePath, line, column, kind, container?, text }]`, with kinds `declaration`, `import`, `call`, `type`, `write` and `read` |
+| `dependencies(path?)` | A file's `imports` (`{ specifier, path?, line }`) and `importedBy` (`{ path, line }`). The path is absolute or workspace-relative; the default is the active file |
+| `graph()` | The project's import graph: `{ files, edges: [importer, imported][], cycles }` |
+| `unused()` | What [Find Unused Code](/docs/intelligence/dependency-graph/#unused-code) finds: `{ files, symbols }` |
+
+```ts
+const [repo] = await editor.index.symbols('Repo', { kind: 'class', exact: true });
+const calls = (await editor.index.usages('load')).filter((u) => u.kind === 'call');
+const { importedBy } = await editor.index.dependencies('lib/data/repo.dart');
+```
+
 ## `editor.log(message)`
 
 Write a line to the **Vedik Config** output channel (leader <kbd>v</kbd> <kbd>l</kbd>). It doesn't
@@ -313,5 +335,8 @@ packages (installed in `~/.vedik`) all work directly.
 
 ## Coming next
 
-The API grows with each milestone. Planned additions include `editor.buffers`,
-`editor.motion.register` for custom Vim motions and `editor.index` (queries over the project index). See the [roadmap](/docs/project/roadmap/).
+The API grows with each milestone. Planned additions include `editor.buffers` and
+`editor.motion.register` for custom Vim motions. See the [roadmap](/docs/project/roadmap/).
+
+[Native plugins](/docs/extensions/native-plugins/) use this same API, limited to the permissions
+you allow them.

@@ -265,6 +265,26 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.plugins.list",
+				"title": "Plugins",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.plugins.new",
+				"title": "New Plugin…",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.plugins.reload",
+				"title": "Reload Plugins",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.plugins.showLog",
+				"title": "Show Plugins Log",
+				"category": "Vedik"
+			},
+			{
 				"command": "vedik.debug.frameActions",
 				"title": "Go from Frame…",
 				"category": "Vedik",

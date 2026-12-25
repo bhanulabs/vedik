@@ -64,6 +64,7 @@ export default defineConfig({
 	},
 	hooks: { /* afterFileSave, onConfigLoaded, onDebugPause… */ },
 	debug: { configurations: [ /* like launch.json */ ] },
+	plugins: [ /* npm packages or folders: native plugins to load */ ],
 });
 ```
 
@@ -73,6 +74,7 @@ export default defineConfig({
 - [Structural navigation](/docs/editing/text-objects/#from-your-config): `editor.syntax.gotoNextFunction()`, `gotoNextBlock()`… in your commands.
 - [Editor API](/docs/config/editor-api/): what your code can do: [write text](/docs/config/editor-api/#editortext), [move the cursor](/docs/config/editor-api/#editorcursor), read the syntax tree, run commands and terminals.
 - [Debug configurations](#debug-configurations) and [`editor.debug`](/docs/config/editor-api/#editordebug): start, step and inspect debug sessions from code.
+- [Plugins](/docs/extensions/native-plugins/): load native plugins, each with the permissions you allow.
 - [Settings page](/docs/config/settings/): the everyday choices, without code.
 - [Reloading & recovery](/docs/config/reloading-and-recovery/): what happens on save and on errors.
 

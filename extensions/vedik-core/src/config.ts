@@ -12,16 +12,14 @@ import {
 	locateInStack,
 	type BundleProblem,
 	type ConfigManifest,
-	type NodeOp,
-	type NodeRef,
 	type EditorApiMethod,
-	type CursorMove,
 } from '@vedik/config-runtime';
-import type { SyntaxApiHost, PositionInput } from './syntax-api.js';
-import { textApi } from './text-api.js';
-import { cursorApi } from './cursor-api.js';
-import { sessionData, type DebugControl, type DebugHost } from './debug-api.js';
+import type { SyntaxApiHost } from './syntax-api.js';
+import type { DebugHost } from './debug-api.js';
+import { registerContributions } from './contributions.js';
 import type { Refactorings } from './refactor.js';
+import { dispatchEditorApi } from './editor-api-host.js';
+import type { IndexService } from './index-service.js';
 
 /** `~/.vedik`, or `VEDIK_CONFIG_DIR` (for tests and trying out configs). */
 export const CONFIG_DIR = process.env['VEDIK_CONFIG_DIR'] || path.join(homedir(), '.vedik');
@@ -47,6 +45,8 @@ export interface ConfigServiceDeps {
 	readonly debug?: DebugHost;
 	/** `editor.refactor`. */
 	readonly refactor?: Refactorings;
+	/** `editor.index`. */
+	readonly index?: IndexService;
 	/** config.ts `leader`, or undefined when it sets none. It wins over the `vedik.leader` setting. */
 	setLeader?(leader: string | undefined): void;
 }
@@ -253,6 +253,29 @@ export class ConfigService implements vscode.Disposable {
 
 	/** Open the config; on first use, create a starter config and editor typings. */
 	async open(): Promise<void> {
+		await this.prepareFolder();
+		const created = !existsSync(CONFIG_FILE);
+		if (created) {
+			writeFileSync(CONFIG_FILE, STARTER_CONFIG);
+		}
+		await vscode.window.showTextDocument(vscode.Uri.file(CONFIG_FILE));
+		if (created) {
+			// The starter config is live right away: `<leader> u h` works without a save or restart.
+			await this.reload();
+		}
+	}
+
+	/** The syntax services config.ts uses, shared with plugins. */
+	get treeHost(): ConfigServiceDeps['tree'] {
+		return this.deps.tree;
+	}
+
+	get syntaxHost(): ConfigServiceDeps['syntax'] {
+		return this.deps.syntax;
+	}
+
+	/** Create ~/.vedik with the editor typings and a tsconfig (config.ts and plugins use them). */
+	async prepareFolder(): Promise<void> {
 		const dirExisted = existsSync(CONFIG_DIR);
 		mkdirSync(CONFIG_DIR, { recursive: true });
 		if (!dirExisted) {
@@ -264,15 +287,6 @@ export class ConfigService implements vscode.Disposable {
 		const tsconfig = path.join(CONFIG_DIR, 'tsconfig.json');
 		if (!existsSync(tsconfig)) {
 			writeFileSync(tsconfig, TSCONFIG);
-		}
-		const created = !existsSync(CONFIG_FILE);
-		if (created) {
-			writeFileSync(CONFIG_FILE, STARTER_CONFIG);
-		}
-		await vscode.window.showTextDocument(vscode.Uri.file(CONFIG_FILE));
-		if (created) {
-			// The starter config is live right away: `<leader> u h` works without a save or restart.
-			await this.reload();
 		}
 	}
 
@@ -295,7 +309,7 @@ export class ConfigService implements vscode.Disposable {
 	}
 
 	#register(proc: ConfigProcess, manifest: ConfigManifest): void {
-		const { commands, keymaps, hooks } = this.deps;
+		const { keymaps } = this.deps;
 		const regs: Disposable[] = [];
 
 		if (manifest.leader) {
@@ -310,40 +324,10 @@ export class ConfigService implements vscode.Disposable {
 			}
 		}
 
-		for (const command of manifest.commands) {
-			this.#configCommandIds.add(command.id);
-			if (commands.has(command.id)) {
-				this.#log.warn(`Config command "${command.id}" conflicts with an existing command; skipped`);
-				continue;
-			}
-			regs.push(
-				commands.register({
-					id: command.id,
-					title: command.title,
-					category: 'Config',
-					...(command.description !== undefined ? { description: command.description } : {}),
-					execute: (_ctx, args: unknown) => proc.invokeCommand(command.id, args === undefined ? [] : [args]),
-				}),
-			);
-			const workbench = vscode.commands.registerCommand(command.id, (...args: unknown[]) =>
-				commands.execute(command.id, args[0], { source: 'api' }),
-			);
-			regs.push(workbench);
-		}
-
-		for (const [mode, bindings] of Object.entries(manifest.keymaps)) {
-			const isLeader = mode === 'leader';
-			regs.push(
-				keymaps.add({
-					id: `user.config.${mode}`,
-					layer: 'user',
-					...(isLeader ? {} : { modes: [mode] }),
-					bindings: Object.fromEntries(
-						Object.entries(bindings).map(([keys, command]) => [isLeader ? `<leader> ${keys}` : keys, command]),
-					),
-				}),
-			);
-		}
+		for (const command of manifest.commands) this.#configCommandIds.add(command.id);
+		regs.push(
+			...registerContributions(this.deps, proc, manifest, { owner: 'config.ts', category: 'Config', keymapPrefix: 'user.config', layer: 'user', log: this.#log }),
+		);
 
 		if (manifest.syntax && this.deps.applySyntax) {
 			const apply = this.deps.applySyntax;
@@ -361,23 +345,6 @@ export class ConfigService implements vscode.Disposable {
 			debug.setConfigurations(manifest.debug.configurations as vscode.DebugConfiguration[]);
 			regs.push({ dispose: () => debug.setConfigurations([]) });
 		}
-		const hookError = (name: string) => (error: unknown) => this.#log.error(`${name} failed`, error);
-		if (debug && manifest.hooks.includes('onDebugStart')) {
-			regs.push(debug.onDidStart((s) => void proc.invokeHook('onDebugStart', [sessionData(s)]).catch(hookError('onDebugStart'))));
-		}
-		if (debug && manifest.hooks.includes('onDebugPause')) {
-			regs.push(debug.onDidPause(({ session, frame }) => void proc.invokeHook('onDebugPause', [sessionData(session), frame]).catch(hookError('onDebugPause'))));
-		}
-		if (debug && manifest.hooks.includes('onDebugEnd')) {
-			regs.push(debug.onDidEnd((s) => void proc.invokeHook('onDebugEnd', [sessionData(s)]).catch(hookError('onDebugEnd'))));
-		}
-
-		if (manifest.hooks.includes('afterFileSave')) {
-			regs.push(
-				hooks.register('afterFileSave', (file) => proc.invokeHook('afterFileSave', [file]), { owner: 'config.ts' }),
-			);
-		}
-
 		this.#registrations = regs;
 	}
 
@@ -505,139 +472,8 @@ export class ConfigService implements vscode.Disposable {
 		if (first && !packages.some((p) => p.startsWith('@types/node'))) terminal.sendText(`${add} -D @types/node`);
 	}
 
-	async #api(method: EditorApiMethod, args: readonly unknown[]): Promise<unknown> {
-		switch (method) {
-			case 'commands.execute': {
-				const [id, ...rest] = args as [string, ...unknown[]];
-				return this.deps.executeAny(id, rest);
-			}
-			// Don't await notifications: they resolve only when the user dismisses them.
-			case 'ui.message':
-				void vscode.window.showInformationMessage(String(args[0]));
-				return;
-			case 'ui.warning':
-				void vscode.window.showWarningMessage(String(args[0]));
-				return;
-			case 'ui.error':
-				void vscode.window.showErrorMessage(String(args[0]));
-				return;
-			case 'ui.pick': {
-				const [items, options] = args as [string[], { placeholder?: string }];
-				return vscode.window.showQuickPick(items, options.placeholder ? { placeHolder: options.placeholder } : {});
-			}
-			case 'ui.input': {
-				const [options] = args as [{ prompt?: string; value?: string }];
-				return vscode.window.showInputBox({ ...options });
-			}
-			case 'workspace.folders':
-				return (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath);
-			case 'workspace.activeFile': {
-				const doc = vscode.window.activeTextEditor?.document;
-				return doc ? { path: doc.uri.fsPath, languageId: doc.languageId } : undefined;
-			}
-			case 'terminal.run': {
-				const [command, options] = args as [string, { name?: string; cwd?: string }];
-				const name = options.name ?? 'Vedik';
-				const terminal =
-					vscode.window.terminals.find((t) => t.name === name) ??
-					vscode.window.createTerminal({ name, ...(options.cwd ? { cwd: options.cwd } : {}) });
-				terminal.show(true);
-				terminal.sendText(command);
-				return;
-			}
-			case 'syntax.goto': {
-				const [kind, direction, options] = args as [string, 'next' | 'previous', { select?: boolean }];
-				return (await this.deps.syntax?.goto(kind, direction === 'previous' ? -1 : 1, options?.select === true)) ?? false;
-			}
-			case 'syntax.select': {
-				const [kind, options] = args as [string, { inner?: boolean }];
-				return (await this.deps.syntax?.select(kind, options?.inner === true)) ?? false;
-			}
-			case 'syntax.nodeAt':
-				return this.deps.tree?.nodeAt(args[0] as Parameters<SyntaxApiHost['nodeAt']>[0]);
-			case 'syntax.root':
-				return this.deps.tree?.root();
-			case 'syntax.query': {
-				const [source, within] = args as [string, NodeRef | null];
-				return this.deps.tree?.query(source, within) ?? [];
-			}
-			case 'syntax.node': {
-				const [ref, op, arg] = args as [NodeRef, NodeOp, unknown];
-				if (!this.deps.tree) throw new Error('Syntax engine is not running');
-				return this.deps.tree.node(ref, op, arg);
-			}
-			case 'selections.get':
-				return this.deps.tree?.selections() ?? [];
-			case 'selections.set':
-				if (!this.deps.tree) throw new Error('Syntax engine is not running');
-				this.deps.tree.setSelections(args[0] as Parameters<SyntaxApiHost['setSelections']>[0]);
-				return;
-			case 'text.get':
-				return textApi.get(args[0] as Parameters<typeof textApi.get>[0]);
-			case 'text.line':
-				return textApi.line(args[0] as number | null);
-			case 'text.selected':
-				return textApi.selected();
-			case 'text.insert':
-				return textApi.insert(String(args[0]), args[1] as PositionInput | null);
-			case 'text.replace':
-				return textApi.replace(args[0] as Parameters<typeof textApi.replace>[0], String(args[1]));
-			case 'cursor.position':
-				return cursorApi.position();
-			case 'cursor.moveTo':
-				return cursorApi.moveTo(args[0] as PositionInput, (args[1] ?? {}) as { select?: boolean });
-			case 'cursor.move':
-				return cursorApi.move(args[0] as CursorMove, (args[1] ?? {}) as Parameters<typeof cursorApi.move>[1]);
-		}
-		if (method.startsWith('refactor.')) {
-			const refactor = this.deps.refactor;
-			if (!refactor) throw new Error('Refactoring is not available');
-			switch (method) {
-				case 'refactor.list':
-					return refactor.list();
-				case 'refactor.run':
-					return refactor.run(String(args[0]));
-				case 'refactor.rename':
-					return refactor.rename(args[0] === null ? undefined : String(args[0]));
-				case 'refactor.safeDelete':
-					return refactor.safeDelete((args[0] ?? {}) as { force?: boolean; preview?: boolean });
-			}
-		}
-		const debug = this.deps.debug;
-		if (!debug) throw new Error('Debugging is not available');
-		switch (method) {
-			case 'debug.start':
-				return debug.start(args[0] as string | vscode.DebugConfiguration | null, (args[1] ?? {}) as { noDebug?: boolean });
-			case 'debug.stop':
-				return debug.stop((args[0] ?? {}) as { all?: boolean });
-			case 'debug.control':
-				return debug.control(args[0] as DebugControl);
-			case 'debug.session':
-				return debug.session();
-			case 'debug.sessions':
-				return debug.sessions();
-			case 'debug.isPaused':
-				return debug.isPaused();
-			case 'debug.callStack':
-				return debug.callStack();
-			case 'debug.variables':
-				return debug.variables(args[0] as number | null);
-			case 'debug.smartStepInto':
-				return debug.smartStepInto(args[0] as string | null);
-			case 'debug.evaluate':
-				return debug.evaluate(String(args[0]), args[1] as number | null);
-			case 'debug.breakpoints.list':
-				return debug.listBreakpoints();
-			case 'debug.breakpoints.add':
-				return debug.addBreakpoint(args[0] as { path: string | null; line: number } | null, args[1] as Parameters<DebugHost['addBreakpoint']>[1]);
-			case 'debug.breakpoints.remove':
-				return debug.removeBreakpoint(args[0] as { path: string | null; line: number } | null);
-			case 'debug.breakpoints.toggle':
-				return debug.toggleBreakpoint(args[0] as { path: string | null; line: number } | null);
-			case 'debug.breakpoints.clear':
-				return debug.clearBreakpoints(args[0] as string | null);
-		}
-		throw new Error(`Unknown editor API method ${method}`);
+	#api(method: EditorApiMethod, args: readonly unknown[]): Promise<unknown> {
+		return dispatchEditorApi(this.deps, method, args);
 	}
 }
 
@@ -1081,6 +917,12 @@ export default defineConfig({
 	// 		await editor.debug.start('Flutter');
 	// 	},
 	// },
+
+	// --- Plugins -----------------------------------------------------------------------------
+	// Native plugins, each in its own process with the permissions you allow when it first loads.
+	// Folders in ~/.vedik/plugins load by themselves (Vedik: New Plugin... makes one); list npm
+	// packages (installed with Vedik: Install Packages for Config...) or other folders here.
+	// plugins: ['vedik-import-stats', '../work/team-plugin'],
 });
 
 // Your config can be split into files: put them next to this one (or in ./lib) and import them,
