@@ -28,6 +28,13 @@ config with `editor.commands.execute(id)`.
 | `vedik.plugins.new` | New Plugin… | Create a plugin in `~/.vedik/plugins/` with an example command |
 | `vedik.plugins.reload` | Reload Plugins | Find plugins again and reload them all |
 | `vedik.plugins.showLog` | Show Plugins Log | Show the **Vedik Plugins** output (plugin logs and errors) |
+| `vedik.ai.open` | Claude: Open Chat | The [Claude](/docs/ai/claude-agent/) chat in the secondary side bar (leader <kbd>a</kbd> <kbd>a</kbd>) |
+| `vedik.ai.whatBreaks` | Claude: What Breaks If I Change This? | Ask about the declaration at the cursor: implementations, usages, dependent modules, tests and a refactor (leader <kbd>a</kbd> <kbd>w</kbd>, editor context menu) |
+| `vedik.ai.askSelection` | Claude: Ask About This | Open the chat to ask about the selection or cursor (leader <kbd>a</kbd> <kbd>s</kbd>) |
+| `vedik.ai.newChat` | Claude: New Chat | Start over (leader <kbd>a</kbd> <kbd>n</kbd>) |
+| `vedik.ai.stop` | Claude: Stop | Stop Claude's current turn |
+| `vedik.ai.setApiKey` / `clearApiKey` | Claude: Set API Key… / Remove API Key | Keep an Anthropic API key in the OS keychain, or remove it |
+| `vedik.ai.showAudit` | Claude: Show Audit Log | Today's log of every tool call and request (leader <kbd>a</kbd> <kbd>l</kbd>) |
 | `vedik.search.everywhere` | Search Everywhere | [Files, symbols and commands](/docs/intelligence/search-everywhere/) in one list. Args: `{ scope?, query? }` |
 | `vedik.search.files` | Go to File (Project Index) | Search Everywhere scoped to files |
 | `vedik.search.symbols` | Go to Symbol in Project | Search Everywhere scoped to symbols |

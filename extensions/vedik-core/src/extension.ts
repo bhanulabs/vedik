@@ -22,6 +22,8 @@ import { SettingsPage } from './settings-page.js';
 import { callSites, supportsCallSites } from '@vedik/syntax-engine';
 import { SyntaxService } from './syntax.js';
 import { VimService } from './vim.js';
+import { AiService } from './ai.js';
+import { createEditorPort } from './ai-port.js';
 import { showWhichKey } from './which-key.js';
 
 /**
@@ -156,11 +158,17 @@ export async function activate(context: vscode.ExtensionContext) {
 			},
 		},
 	});
+	const aiOutput = vscode.window.createOutputChannel('Claude');
+	const ai = new AiService(context, createEditorPort({ index: () => index, debug: () => debug, output: aiOutput }), aiOutput);
 	context.subscriptions.push(
 		plugins,
+		ai,
+		aiOutput,
 		config.onDidChangeState((state) => {
 			if (state.kind === 'ok') void plugins.setConfigured(state.manifest.plugins ?? []);
 			else if (state.kind === 'none') void plugins.setConfigured([]);
+			if (state.kind === 'ok') ai.setConfigured(state.manifest.ai);
+			else if (state.kind === 'none') ai.setConfigured(undefined);
 		}),
 	);
 	context.subscriptions.push(graphView, unusedView);
@@ -376,6 +384,22 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vedik.plugins.new', title: 'New Plugin…', category: 'Vedik', execute: () => plugins.create() }),
 		register({ id: 'vedik.plugins.reload', title: 'Reload Plugins', category: 'Vedik', execute: () => plugins.refresh().then(() => plugins.reload()) }),
 		register({ id: 'vedik.plugins.showLog', title: 'Show Plugins Log', category: 'Vedik', execute: () => plugins.showLog() }),
+		register({ id: 'vedik.ai.open', title: 'Open Chat', category: 'Claude', execute: () => ai.view.reveal() }),
+		register({ id: 'vedik.ai.newChat', title: 'New Chat', category: 'Claude', execute: () => ai.newChat().then(() => ai.view.reveal()) }),
+		register({ id: 'vedik.ai.whatBreaks', title: 'What Breaks If I Change This?', category: 'Claude', execute: () => ai.whatBreaks() }),
+		register({
+			id: 'vedik.ai.askSelection',
+			title: 'Ask About This',
+			category: 'Claude',
+			execute: async () => {
+				await ai.view.reveal();
+				ai.view.post({ t: 'prefill', text: '', send: false });
+			},
+		}),
+		register({ id: 'vedik.ai.stop', title: 'Stop', category: 'Claude', execute: () => ai.stop() }),
+		register({ id: 'vedik.ai.setApiKey', title: 'Set API Key…', category: 'Claude', execute: () => ai.setApiKey() }),
+		register({ id: 'vedik.ai.clearApiKey', title: 'Remove API Key', category: 'Claude', execute: () => ai.clearApiKey() }),
+		register({ id: 'vedik.ai.showAudit', title: 'Show Audit Log', category: 'Claude', execute: () => ai.showAudit() }),
 	];
 
 	context.subscriptions.push(
@@ -397,7 +421,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	showOnFirstStart(context);
 	// Exposed for other built-in Vedik extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, unusedView, frameActions, plugins, config, flutter, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, unusedView, frameActions, plugins, config, ai, flutter, executeAny };
 }
 
 export function deactivate() {}

@@ -772,6 +772,31 @@ export interface DebugSettings {
 	readonly configurations?: readonly DebugConfiguration[];
 }
 
+/** How Claude works in Vedik (`ai` in your config). Every field is optional. */
+export interface AiSettings {
+	/**
+	 * The Claude model, by its API id. Default `'claude-opus-5-6'`. See
+	 * https://platform.claude.com/docs/en/about-claude/models for the list.
+	 */
+	readonly model?: string;
+	/** How much Claude thinks before answering. Default `'medium'`; `'high'` or more for hard problems. */
+	readonly effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+	/** The most output tokens per response. Default 128000. */
+	readonly maxTokens?: number;
+	/**
+	 * Which of Claude's actions run without asking. Default: both ask. Reading code always runs, and
+	 * evaluating in the debugger always asks.
+	 */
+	readonly approvals?: {
+		/** File edits and new files (you see the diff either way). */
+		readonly edit?: 'ask' | 'allow';
+		/** Editor commands and shell commands. */
+		readonly run?: 'ask' | 'allow';
+	};
+	/** Added to Claude's instructions in every chat, e.g. your conventions. */
+	readonly instructions?: string;
+}
+
 export interface VedikConfig {
 	/** Leader key for leader bindings. Default `space` (the which-key popup uses it implicitly). */
 	readonly leader?: string;
@@ -792,6 +817,8 @@ export interface VedikConfig {
 	 * consent, with the permissions it wants, the first time.
 	 */
 	readonly plugins?: readonly string[];
+	/** Claude in Vedik: the model, how hard it thinks, what it may do without asking. */
+	readonly ai?: AiSettings;
 }
 
 // ─── Plugins

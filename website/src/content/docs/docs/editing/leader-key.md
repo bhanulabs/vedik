@@ -82,6 +82,10 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>v</kbd> <kbd>k</kbd> | List Vedik commands |
 | <kbd>v</kbd> <kbd>v</kbd> | Toggle Vim mode |
 | <kbd>v</kbd> <kbd>i</kbd> | Project index status |
+| <kbd>a</kbd> <kbd>a</kbd> | [Claude](/docs/ai/claude-agent/) chat |
+| <kbd>a</kbd> <kbd>w</kbd> | Claude: what breaks if I change this? |
+| <kbd>a</kbd> <kbd>s</kbd> | Claude: ask about this |
+| <kbd>a</kbd> <kbd>n</kbd> / <kbd>a</kbd> <kbd>l</kbd> | Claude: new chat / audit log |
 
 In a Flutter workspace, <kbd>m</kbd> opens the **+flutter** group (run, hot reload, devices,
 tests, build_runner, pub, widget refactors). See [Flutter & Dart](/docs/languages/flutter-dart/#the-flutter-preset).

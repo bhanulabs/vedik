@@ -1,0 +1,30 @@
+{
+	"name": "@vedik/ai-engine",
+	"version": "0.0.1",
+	"description": "Vedik's Claude agent: a tool loop with approvals and an audit log, a context engine and impact analysis over the project index.",
+	"license": "MIT",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./testing": {
+			"types": "./dist/testing/fake-api.d.ts",
+			"default": "./dist/testing/fake-api.js"
+		}
+	},
+	"scripts": {
+		"build": "tsc -b",
+		"typecheck": "tsc -b --noEmit false"
+	},
+	"dependencies": {
+		"@anthropic-ai/sdk": "^1.25.0",
+		"@vedik/code-intelligence": "workspace:*"
+	},
+	"devDependencies": {
+		"@vedik/syntax-engine": "workspace:*"
+	}
+}

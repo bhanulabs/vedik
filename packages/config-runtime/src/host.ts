@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import type { DebugApi, VedikPlugin, PluginContext, PluginPermission, Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, TextApi, CursorApi, MoveOptions, UserCommand, VedikConfig } from '@vedik/config';
+import type { DebugApi, VedikPlugin, PluginContext, PluginPermission, Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, TextApi, CursorApi, MoveOptions, UserCommand, VedikConfig, AiSettings } from '@vedik/config';
 import {
 	serializeError,
 	type ChildMessage,
@@ -213,6 +213,23 @@ function toCommandId(value: unknown): string | undefined {
 	return undefined;
 }
 
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+function aiProblems(ai: AiSettings | undefined): string[] {
+	if (ai === undefined) return [];
+	if (typeof ai !== 'object' || ai === null) return ['`ai` must be an object'];
+	const problems: string[] = [];
+	if (ai.model !== undefined && (typeof ai.model !== 'string' || ai.model.trim() === '')) problems.push('`ai.model` must be a model id, e.g. \'claude-opus-5-6\'');
+	if (ai.effort !== undefined && !EFFORTS.includes(ai.effort)) problems.push(`\`ai.effort\` must be one of ${EFFORTS.join(', ')}`);
+	if (ai.maxTokens !== undefined && (!Number.isInteger(ai.maxTokens) || ai.maxTokens < 1024)) problems.push('`ai.maxTokens` must be a whole number of at least 1024');
+	if (ai.instructions !== undefined && typeof ai.instructions !== 'string') problems.push('`ai.instructions` must be text');
+	for (const key of ['edit', 'run'] as const) {
+		const v = ai.approvals?.[key];
+		if (v !== undefined && v !== 'ask' && v !== 'allow') problems.push(`\`ai.approvals.${key}\` must be 'ask' or 'allow'`);
+	}
+	return problems;
+}
+
 export function validate(config: VedikConfig): string[] {
 	const problems: string[] = [];
 	if (config.leader !== undefined && typeof config.leader !== 'string') {
@@ -263,6 +280,7 @@ export function validate(config: VedikConfig): string[] {
 			});
 		}
 	}
+	problems.push(...aiProblems(config.ai));
 	if (config.plugins !== undefined && (!Array.isArray(config.plugins) || config.plugins.some((p) => typeof p !== 'string' || p === ''))) {
 		problems.push('`plugins` must be a list of package names or folders');
 	}
@@ -312,6 +330,7 @@ function manifestOf(config: VedikConfig): ConfigManifest {
 			: {}),
 		...(config.debug?.configurations ? { debug: { configurations: JSON.parse(JSON.stringify(config.debug.configurations)) } } : {}),
 		...(config.plugins ? { plugins: [...config.plugins] } : {}),
+		...(config.ai ? { ai: JSON.parse(JSON.stringify(config.ai)) } : {}),
 	};
 }
 

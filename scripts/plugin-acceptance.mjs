@@ -73,7 +73,7 @@ async function main() {
 	await vedik(argv, { VEDIK_CONFIG_DIR: config, VEDIK_ACCEPTANCE_RESULTS: results, VEDIK_ACCEPTANCE_OUTSIDE: outside }, 300000, () => readResults(results).some((r) => r.done));
 
 	const rows = readResults(results).filter((r) => !r.done);
-	for (const r of rows) console.log(`${r.ok ? 'PASS' : 'FAIL'}  [${String(r.s).padStart(3)}s] ${r.name}${r.ok ? '' : `  ${JSON.stringify(r.actual).slice(0, 240)}`}`);
+	for (const r of rows) console.log(`${r.ok ? 'PASS' : 'FAIL'}  [${String(r.s).padStart(3)}s] ${r.name}${r.ok ? '' : `  ${String(JSON.stringify(r.actual)).slice(0, 240)}`}`);
 	const complete = readResults(results).some((r) => r.done);
 	const passed = complete && rows.length > 0 && rows.every((r) => r.ok);
 	console.log(passed ? `\n${rows.length} checks passed.` : `\nFAILED${complete ? '' : ' (the run did not finish)'}. Results are in ${work}`);

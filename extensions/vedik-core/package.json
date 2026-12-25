@@ -31,6 +31,46 @@
 		],
 		"commands": [
 			{
+				"command": "vedik.ai.open",
+				"title": "Open Chat",
+				"category": "Claude"
+			},
+			{
+				"command": "vedik.ai.newChat",
+				"title": "New Chat",
+				"category": "Claude"
+			},
+			{
+				"command": "vedik.ai.whatBreaks",
+				"title": "What Breaks If I Change This?",
+				"category": "Claude"
+			},
+			{
+				"command": "vedik.ai.askSelection",
+				"title": "Ask About This",
+				"category": "Claude"
+			},
+			{
+				"command": "vedik.ai.stop",
+				"title": "Stop",
+				"category": "Claude"
+			},
+			{
+				"command": "vedik.ai.setApiKey",
+				"title": "Set API Key…",
+				"category": "Claude"
+			},
+			{
+				"command": "vedik.ai.clearApiKey",
+				"title": "Remove API Key",
+				"category": "Claude"
+			},
+			{
+				"command": "vedik.ai.showAudit",
+				"title": "Show Audit Log",
+				"category": "Claude"
+			},
+			{
 				"command": "vedik.hello",
 				"title": "Hello from Vedik",
 				"category": "Vedik"
@@ -705,7 +745,23 @@
 				"when": "editorTextFocus"
 			}
 		],
+		"viewsContainers": {
+			"secondarySidebar": [
+				{
+					"id": "vedik-claude",
+					"title": "Claude",
+					"icon": "media/claude.svg"
+				}
+			]
+		},
 		"views": {
+			"vedik-claude": [
+				{
+					"type": "webview",
+					"id": "vedik.claude",
+					"name": "Chat"
+				}
+			],
 			"explorer": [
 				{
 					"id": "vedik.unused",
@@ -718,6 +774,22 @@
 		"configuration": {
 			"title": "Vedik",
 			"properties": {
+				"vedik.ai.model": {
+					"type": "string",
+					"default": "claude-opus-5-6",
+					"markdownDescription": "The Claude model for new chats, by its API id. `ai.model` in your config overrides this. Opus 5.6 is the default; it requires 30-day data retention on your Anthropic organization."
+				},
+				"vedik.ai.effort": {
+					"type": "string",
+					"enum": ["low", "medium", "high", "xhigh", "max"],
+					"default": "medium",
+					"markdownDescription": "How much Claude thinks before answering: more is slower and uses more tokens. `ai.effort` in your config overrides this."
+				},
+				"vedik.ai.baseUrl": {
+					"type": "string",
+					"default": "",
+					"markdownDescription": "Send Claude requests to this URL instead of the Anthropic API, e.g. your organization's gateway. Leave empty for the API (or set `ANTHROPIC_BASE_URL`)."
+				},
 				"vedik.unused.entryPoints": {
 					"type": "array",
 					"items": { "type": "string" },
@@ -804,6 +876,11 @@
 		],
 		"menus": {
 			"editor/context": [
+				{
+					"command": "vedik.ai.whatBreaks",
+					"group": "navigation@1.9",
+					"when": "editorTextFocus && resourceScheme == file"
+				},
 				{
 					"command": "vedik.findUsages",
 					"group": "navigation@1.5",
@@ -969,6 +1046,8 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^1.25.0",
+		"@vedik/ai-engine": "workspace:*",
 		"@vedik/code-intelligence": "workspace:*",
 		"@vedik/config": "workspace:*",
 		"@vedik/config-runtime": "workspace:*",
