@@ -8,7 +8,7 @@ sidebar:
     variant: note
 ---
 
-<span class="status available">Find Usages, hierarchies: available</span> <span class="status planned">Graphs: planned</span>
+<span class="status available">Find Usages, hierarchies: available</span> <span class="status available">Graphs: [available](/docs/intelligence/dependency-graph/)</span>
 
 ## Find Usages
 

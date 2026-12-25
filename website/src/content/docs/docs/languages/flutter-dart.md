@@ -116,7 +116,7 @@ packages share their uses.
 | Indexing of pub dependencies outside the workspace (pub cache, Flutter SDK) from `.dart_tool/package_config.json` | <span class="status available">Available · M3</span> |
 | Generated files (`*.g.dart`, `*.freezed.dart`) linked to their sources: **Go to Generated File or Source** (leader <kbd>f</kbd> <kbd>g</kbd>) | <span class="status available">Available · M3</span> |
 | Riverpod providers indexed: definition (including `@riverpod`) → every `ref.watch`/`ref.read`/`ref.listen` | <span class="status available">Available</span> |
-| Debugging from `vedik.config.ts` configurations | <span class="status planned">Planned · M4</span> |
+| [Debugging from `config.ts` configurations](/docs/config/overview/#debug-configurations) | <span class="status available">Available · M4</span> |
 
 ## Customizing the preset
 

@@ -39,11 +39,10 @@ Two principles drive the design:
 | `@vedik/config-runtime` | Bundles `config.ts` (esbuild), runs it in its own process, typed RPC | <span class="status available">Available</span> |
 | `vedik-core` (built-in extension) | Hosts all of the above in the workbench | <span class="status available">Available</span> |
 | `@vedik/modal-engine` | Headless Vim engine: modes, motions, operators, text objects, registers, macros | <span class="status available">Available</span> |
-| `code-intelligence` | Indexer (own process, parse worker threads), SQLite/FTS5 storage, import graph, fuzzy search | <span class="status progress">M2–M3 ✓ · graphs M4</span> |
-| `language-engine` | LSP enrichment, refactoring (Find Usages' LSP confirmation is in `vedik-core` today) | <span class="status planned">M4</span> |
-| `debug-engine` | Debug API over Code-OSS's DAP | <span class="status planned">M4</span> |
-| `plugin-runtime` | Native plugins, permissions | <span class="status planned">M5</span> |
-| `ai-engine` | Claude agent tools, context engine | <span class="status planned">M6</span> |
+| `@vedik/code-intelligence` | Indexer (own process, parse worker threads), SQLite/FTS5 storage, import graph, cycles, unused code, fuzzy search | <span class="status available">Available</span> |
+| `@vedik/ai-engine` | Claude agent loop and tools, context engine, impact analysis, audit log | <span class="status available">Available</span> |
+
+LSP enrichment, refactoring and the debug API live in `vedik-core`; native plugins run in `@vedik/config-runtime`, each in its own process with Node's permission model.
 
 ## Rules
 

@@ -40,8 +40,8 @@ const pillars = [
 		from: 'Claude',
 		title: 'AI-native',
 		body: 'Claude uses the same commands, index and debugger you do, with diff previews and your approval.',
-		status: 'planned',
-		statusText: 'Planned · M6',
+		status: 'available',
+		statusText: 'Available',
 	},
 ];
 
@@ -50,10 +50,10 @@ const milestones = [
 	{ id: 'M1', name: 'Programmable core', state: 'done' },
 	{ id: 'M2', name: 'Vim · Search Everywhere · Flutter', state: 'done' },
 	{ id: 'M3', name: 'Find Usages · settings · installer', state: 'done' },
-	{ id: 'M4', name: 'Debug & refactor', state: 'now' },
-	{ id: 'M5', name: 'Plugins', state: 'next' },
-	{ id: 'M6', name: 'Claude', state: 'next' },
-	{ id: 'M7', name: 'Public beta', state: 'next' },
+	{ id: 'M4', name: 'Debug & refactor', state: 'done' },
+	{ id: 'M5', name: 'Plugins', state: 'done' },
+	{ id: 'M6', name: 'Claude', state: 'done' },
+	{ id: 'M7', name: 'Public beta', state: 'now' },
 ];
 
 const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'whole method'];
@@ -285,7 +285,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 						<li><strong>Search Everywhere:</strong> files, classes, symbols and commands from one box. <code>uR</code> finds <code>UserRepository</code>.</li>
 						<li><strong>Find Usages:</strong> every reference, labeled resolved or approximate.</li>
 						<li><strong>Call and type hierarchy,</strong> from the language server or the index.</li>
-						<li class="soon">Dependency graph, unused code, impact analysis: <em>M4</em></li>
+						<li><strong>Dependency graph</strong> with import cycles, and <strong>unused code</strong> found for you.</li>
 					</ul>
 					<a class="more" href="/docs/intelligence/project-index/">Project index →</a>
 				</div>
@@ -302,7 +302,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 			<!-- CLAUDE -->
 			<section class="feature reverse">
 				<div class="feature-copy">
-					<span class="chip planned">Planned · M6</span>
+					<span class="chip available">Available</span>
 					<h2>Claude, with real tools.</h2>
 					<p>
 						Claude works through the same commands, project index and debugger that you do, so its answers are
@@ -315,7 +315,7 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 					<p class="tool">↳ index.findUsages(fetchUser): 25 usages</p>
 					<p class="tool">↳ index.implementations(UserRepository): 2</p>
 					<p class="tool">↳ index.dependents(features/users): 3 modules</p>
-					<p class="answer">7 call sites assume non-null, plus 1 override and 4 tests. I can update them as one diff. <span class="approve">Review diff</span></p>
+					<p class="answer">7 call sites assume non-null, plus 1 override and 4 tests. I can update them, one diff at a time. <span class="approve">Apply</span></p>
 					<p class="mock-note">Design preview</p>
 				</div>
 			</section>

@@ -3,6 +3,9 @@ title: Claude in Vedik
 description: An AI agent that uses the same tools you do, grounded in the project index.
 sidebar:
   order: 1
+  badge:
+    text: M6
+    variant: note
 ---
 
 <span class="status available">Available</span>

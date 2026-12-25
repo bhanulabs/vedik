@@ -30,7 +30,7 @@ explorer, `Ctrl+P`, `Ctrl+S`. Power is layered on progressively:
 
 ## What works today
 
-Vedik is in **early development** (milestone M3, heading for a private alpha). This documentation covers everything planned, and
+Vedik is in **early development**: milestones M0–M6 are done, and M7 leads to a public beta. This documentation covers everything planned, and
 each page carries a status label:
 
 - <span class="status available">Available</span> works in the current build.
@@ -50,8 +50,10 @@ each page carries a status label:
 | Settings page and the Vedik color theme | <span class="status available">Available</span> |
 | Project index (files, symbols, imports), Search Everywhere | <span class="status available">Available</span> |
 | Find Usages, call and type hierarchy | <span class="status available">Available</span> |
-| Vedik debug API, Smart Step Into | <span class="status planned">Planned · M4</span> |
-| Native plugin API | <span class="status planned">Planned · M5</span> |
-| Claude agent | <span class="status planned">Planned · M6</span> |
+| Dependency graph, import cycles, unused code, refactoring | <span class="status available">Available</span> |
+| Vedik debug API, Smart Step Into, debugging from config | <span class="status available">Available</span> |
+| Native plugins with permissions | <span class="status available">Available</span> |
+| Claude agent: what breaks if…, diff previews, approvals, audit log | <span class="status available">Available</span> |
+| Compatibility suite, auto-update, code signing | <span class="status planned">Planned · M7</span> |
 
 Next: [Install Vedik](/docs/start/installation/), then take the [ten-minute tour](/docs/start/tour/).
