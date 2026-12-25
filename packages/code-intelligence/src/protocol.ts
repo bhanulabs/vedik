@@ -22,6 +22,8 @@ export interface IndexMethods {
 	prioritize(paths: readonly string[]): void;
 	rescan(): void;
 	dependencies(path: string): { imports: { specifier: string; kind: string; resolved: string | null; line: number }[]; importedBy: { path: string; line: number }[] };
+	/** Imports between project files; paths as the index stores them. */
+	dependencyGraph(): { roots: string[]; files: string[]; edges: [string, string][] };
 	providerUsages(name: string): ProviderUsages;
 	fileProviders(path: string): FileProvider[];
 	usages(name: string, overlays?: readonly Overlay[]): UsageResult;

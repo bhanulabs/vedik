@@ -124,6 +124,18 @@ describe('Indexer', () => {
 		expect(importedBy).toEqual(['lib/data/user_repository.dart', 'lib/models/user.g.dart']); // import + part of
 	});
 
+	it('gives the project file graph', async () => {
+		const ix = await indexer();
+		await ix.fullScan();
+		const graph = ix.dependencyGraph();
+		const rel = (p: string) => p.slice(root.length + 1).replace(/\\/g, '/');
+		expect(graph.roots.map((r) => r.toLowerCase())).toEqual([root.toLowerCase()]);
+		expect(graph.files.map(rel)).toContain('lib/main.dart');
+		expect(graph.edges.map(([a, b]) => `${rel(a)} > ${rel(b)}`)).toEqual(
+			expect.arrayContaining(['lib/main.dart > lib/data/user_repository.dart', 'web/src/api.ts > web/src/http.ts', 'server/app/routes.py > server/app/db.py']),
+		);
+	});
+
 	it('updates incrementally on change, create and delete', async () => {
 		const ix = await indexer();
 		await ix.fullScan();

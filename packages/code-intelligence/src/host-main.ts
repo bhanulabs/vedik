@@ -29,6 +29,7 @@ const methods: { [K in keyof IndexMethods]: (...args: Parameters<IndexMethods[K]
 		indexer!.fullScan().catch((e: Error) => log('error', `rescan failed: ${e.stack ?? e.message}`));
 	},
 	dependencies: (path) => indexer!.dependencies(path),
+	dependencyGraph: () => indexer!.dependencyGraph(),
 	providerUsages: (name) => indexer!.providerUsages(name),
 	fileProviders: (path) => indexer!.fileProviders(path),
 	usages: (name, overlays) => indexer!.usages(name, overlays),

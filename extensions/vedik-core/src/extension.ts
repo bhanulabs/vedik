@@ -14,6 +14,7 @@ import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from
 import { Preferences } from './preferences.js';
 import { DebugHost } from './debug-api.js';
 import { Refactorings } from './refactor.js';
+import { DependencyGraphView } from './graph-view.js';
 import { SettingsPage } from './settings-page.js';
 import { callSites, supportsCallSites } from '@vedik/syntax-engine';
 import { SyntaxService } from './syntax.js';
@@ -123,6 +124,8 @@ export async function activate(context: vscode.ExtensionContext) {
 	const usages = new FindUsages(index, output);
 	const hierarchies = new Hierarchies(index, output);
 	const refactorings = new Refactorings(usages, index, output);
+	const graphView = new DependencyGraphView(index, output);
+	context.subscriptions.push(graphView);
 	context.subscriptions.push(
 		index,
 		vscode.window.onDidChangeActiveTextEditor((editor) => {
@@ -243,6 +246,13 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vedik.search.symbols', title: 'Go to Symbol in Project', category: 'Vedik', execute: () => search('symbols') }),
 		register({ id: 'vedik.findUsages', title: 'Find Usages', category: 'Vedik', execute: () => usages.run() }),
 		register({ id: 'vedik.refactor', title: 'Refactor This…', category: 'Vedik', execute: () => refactorings.menu() }),
+		register<vscode.Uri | undefined, unknown>({
+			id: 'vedik.graph.dependencies',
+			title: 'Show Dependency Graph',
+			category: 'Vedik',
+			execute: (uri) => graphView.show(uri instanceof vscode.Uri ? uri : undefined),
+		}),
+		register({ id: 'vedik.graph.folders', title: 'Show Folder Dependency Graph', category: 'Vedik', execute: () => graphView.show(undefined, 'folders') }),
 		register({
 			id: 'vedik.refactor.safeDelete',
 			title: 'Safe Delete',
@@ -337,7 +347,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	showOnFirstStart(context);
 	// Exposed for other built-in Vedik extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, flutter, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, flutter, executeAny };
 }
 
 export function deactivate() {}

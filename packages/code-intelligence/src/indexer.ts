@@ -690,6 +690,11 @@ export class Indexer {
 		return hits.sort((a, b) => b.score - a.score || a.name.length - b.name.length).slice(0, limit);
 	}
 
+	/** The project's file graph (library files left out), with the project roots. */
+	dependencyGraph(): { roots: string[]; files: string[]; edges: [string, string][] } {
+		return { roots: [...this.#roots.keys()].filter((r) => !this.#libraryRoots.has(r)), ...this.#store.dependencyGraph() };
+	}
+
 	/** Imports of a file and files importing it (powers the dependency view and AI context later). */
 	dependencies(path: string): { imports: ReturnType<IndexStore['dependenciesOf']>; importedBy: ReturnType<IndexStore['dependentsOf']> } {
 		const p = normalize(path);

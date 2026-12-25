@@ -255,6 +255,16 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.graph.dependencies",
+				"title": "Show Dependency Graph",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.graph.folders",
+				"title": "Show Folder Dependency Graph",
+				"category": "Vedik"
+			},
+			{
 				"command": "vedik.refactor",
 				"title": "Refactor This…",
 				"category": "Vedik"
@@ -755,6 +765,11 @@
 				}
 			],
 			"explorer/context": [
+				{
+					"command": "vedik.graph.dependencies",
+					"group": "navigation@9",
+					"when": "resourceScheme == file && !explorerResourceIsFolder"
+				},
 				{
 					"command": "vedik.refactor.safeDeleteFile",
 					"group": "7_modification@9",

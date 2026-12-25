@@ -34,6 +34,8 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> s u': 'vedik.findUsages',
 		'<leader> s c': 'vedik.callHierarchy',
 		'<leader> s t': 'vedik.typeHierarchy',
+		'<leader> s d': 'vedik.graph.dependencies',
+		'<leader> s D': 'vedik.graph.folders',
 		'<leader> v i': 'vedik.index.status',
 		'<leader> g s': 'workbench.view.scm',
 		'<leader> r r': 'vedik.refactor',

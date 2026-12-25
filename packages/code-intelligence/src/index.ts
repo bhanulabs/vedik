@@ -8,3 +8,4 @@ export type { IndexHostInit, IndexMethod, IndexMethods } from './protocol.js';
 export { IndexStore, initialsOf } from './store.js';
 export type * from './types.js';
 export { deletionSpan, spanContains, type TextPoint, type TextSpan } from './safe-delete.js';
+export { folderEdges, folderOf, importCycles, layered, neighbourhood, type Edge, type GraphEdge, type GraphNode, type LaidOutGraph } from './graph.js';

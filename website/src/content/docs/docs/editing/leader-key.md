@@ -47,6 +47,7 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>s</kbd> <kbd>u</kbd> | Find Usages |
 | <kbd>s</kbd> <kbd>c</kbd> | Call Hierarchy |
 | <kbd>s</kbd> <kbd>t</kbd> | Type Hierarchy |
+| <kbd>s</kbd> <kbd>d</kbd> / <kbd>s</kbd> <kbd>D</kbd> | [Dependency graph](/docs/intelligence/dependency-graph/) of the file / of the project's folders |
 | <kbd>g</kbd> <kbd>s</kbd> | Git (Source Control view) |
 | <kbd>r</kbd> <kbd>r</kbd> | [Refactor This…](/docs/intelligence/refactoring/): every refactoring at the cursor |
 | <kbd>r</kbd> <kbd>n</kbd> | Rename |

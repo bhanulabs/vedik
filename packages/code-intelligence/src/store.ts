@@ -488,6 +488,19 @@ export class IndexStore {
 		).all(name) as unknown as (DeclarationRow & { relation: SupertypeRelation })[];
 	}
 
+	/** Imports between project files (not libraries), once per pair, and every project source file. */
+	dependencyGraph(): { files: string[]; edges: [string, string][] } {
+		const files = (this.#stmt('SELECT path FROM files WHERE library IS NULL AND language IS NOT NULL ORDER BY path').all() as { path: string }[]).map((r) => r.path);
+		const edges = (
+			this.#stmt(
+				`SELECT DISTINCT f.path AS source, t.path AS target FROM dependencies d
+				 JOIN files f ON f.id = d.file_id JOIN files t ON t.path = d.resolved_path
+				 WHERE f.library IS NULL AND t.library IS NULL`,
+			).all() as { source: string; target: string }[]
+		).map((r) => [r.source, r.target] as [string, string]);
+		return { files, edges };
+	}
+
 	dependentsOf(path: string): { path: string; line: number }[] {
 		return this.#stmt(
 			'SELECT f.path, d.line FROM dependencies d JOIN files f ON f.id = d.file_id WHERE d.resolved_path = ? ORDER BY f.path',
