@@ -255,6 +255,21 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.refactor",
+				"title": "Refactor This…",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.refactor.safeDelete",
+				"title": "Safe Delete",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.refactor.safeDeleteFile",
+				"title": "Safe Delete File",
+				"category": "Vedik"
+			},
+			{
 				"command": "vedik.debug.smartStepInto",
 				"title": "Smart Step Into",
 				"category": "Vedik",
@@ -426,6 +441,18 @@
 			}
 		],
 		"keybindings": [
+			{
+				"command": "vedik.refactor",
+				"key": "ctrl+alt+shift+t",
+				"mac": "ctrl+t",
+				"when": "editorTextFocus && !editorReadonly"
+			},
+			{
+				"command": "vedik.refactor.safeDelete",
+				"key": "alt+delete",
+				"mac": "cmd+delete",
+				"when": "editorTextFocus && !editorReadonly"
+			},
 			{
 				"command": "vedik.debug.smartStepInto",
 				"key": "shift+f7",
@@ -715,6 +742,23 @@
 					"command": "vedik.typeHierarchy",
 					"group": "navigation@1.7",
 					"when": "editorTextFocus && resourceScheme == file && !editorHasTypeHierarchyProvider"
+				},
+				{
+					"command": "vedik.refactor",
+					"group": "1_modification@0",
+					"when": "editorTextFocus && !editorReadonly && resourceScheme == file"
+				},
+				{
+					"command": "vedik.refactor.safeDelete",
+					"group": "1_modification@0.5",
+					"when": "editorTextFocus && !editorReadonly && resourceScheme == file"
+				}
+			],
+			"explorer/context": [
+				{
+					"command": "vedik.refactor.safeDeleteFile",
+					"group": "7_modification@9",
+					"when": "resourceScheme == file && !explorerResourceIsFolder"
 				}
 			]
 		},

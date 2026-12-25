@@ -535,6 +535,47 @@ export interface DebugApi {
 	readonly breakpoints: BreakpointsApi;
 }
 
+/** A refactoring available at the cursor. */
+export interface Refactoring {
+	readonly title: string;
+	/** The code action kind (`refactor.extract.function`, `refactor.inline`…), or `rename` / `safeDelete`. */
+	readonly kind: string;
+	/** Why it can't run here, when the language server lists it disabled. */
+	readonly disabled?: string;
+}
+
+export interface SafeDeleteResult {
+	/** The declaration's name. */
+	readonly name: string;
+	readonly deleted: boolean;
+	/** Uses outside the declaration, which stopped the delete (unless `force`). Zero-based. */
+	readonly usages: readonly { readonly path: string; readonly line: number; readonly character: number; readonly text: string }[];
+	/** false: no language server answered, so `usages` are occurrences of the name. */
+	readonly confirmed: boolean;
+}
+
+/**
+ * The language servers' refactorings (Rename, Extract, Inline, Move…) and Safe Delete, at the cursor.
+ *
+ * ```ts
+ * await editor.refactor.run('refactor.extract.constant');
+ * const { deleted, usages } = await editor.refactor.safeDelete();
+ * ```
+ */
+export interface RefactorApi {
+	/** What Refactor This… would offer at the cursor or selection. */
+	list(): Promise<Refactoring[]>;
+	/** Run one by title, or by kind: the first whose kind is or starts with it (`refactor.extract`). Resolves true once applied. */
+	run(titleOrKind: string): Promise<boolean>;
+	/** Rename the symbol at the cursor everywhere; with no name, the editor's rename box opens. */
+	rename(newName?: string): Promise<boolean>;
+	/**
+	 * Delete the declaration at the cursor (or the one the name at the cursor refers to) if
+	 * nothing uses it. With usages, nothing is deleted unless `force`; `preview` shows the change first.
+	 */
+	safeDelete(options?: { readonly force?: boolean; readonly preview?: boolean }): Promise<SafeDeleteResult>;
+}
+
 export interface Editor {
 	readonly commands: {
 		/**
@@ -571,6 +612,8 @@ export interface Editor {
 	readonly cursor: CursorApi;
 	/** Start, step and inspect debug sessions; set breakpoints. */
 	readonly debug: DebugApi;
+	/** Rename, extract, inline… and Safe Delete. */
+	readonly refactor: RefactorApi;
 	log(message: string): void;
 }
 

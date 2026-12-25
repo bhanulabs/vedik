@@ -55,6 +55,12 @@ export function runHost(transport: HostTransport): void {
 		text: textApi(call),
 		cursor: cursorApi(call),
 		debug: debugApi(call),
+		refactor: {
+			list: () => call('refactor.list'),
+			run: (titleOrKind) => call('refactor.run', String(titleOrKind)),
+			rename: (newName) => call('refactor.rename', newName === undefined ? null : String(newName)),
+			safeDelete: (options) => call('refactor.safeDelete', { force: options?.force === true, preview: options?.preview === true }),
+		},
 		log: (message) => transport.send({ t: 'log', message: String(message) }),
 	};
 

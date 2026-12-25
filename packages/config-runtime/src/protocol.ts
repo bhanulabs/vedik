@@ -86,7 +86,11 @@ export type EditorApiMethod =
 	| 'debug.breakpoints.add'
 	| 'debug.breakpoints.remove'
 	| 'debug.breakpoints.toggle'
-	| 'debug.breakpoints.clear';
+	| 'debug.breakpoints.clear'
+	| 'refactor.list'
+	| 'refactor.run'
+	| 'refactor.rename'
+	| 'refactor.safeDelete';
 
 /** Session actions of `editor.debug` without arguments. */
 export type DebugControl = 'continue' | 'pause' | 'stepOver' | 'stepInto' | 'stepOut' | 'restart';

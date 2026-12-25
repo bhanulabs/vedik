@@ -7,3 +7,4 @@ export { Indexer, type IndexerOptions, type Priority, type SearchOptions } from 
 export type { IndexHostInit, IndexMethod, IndexMethods } from './protocol.js';
 export { IndexStore, initialsOf } from './store.js';
 export type * from './types.js';
+export { deletionSpan, spanContains, type TextPoint, type TextSpan } from './safe-delete.js';

@@ -21,6 +21,7 @@ import type { SyntaxApiHost, PositionInput } from './syntax-api.js';
 import { textApi } from './text-api.js';
 import { cursorApi } from './cursor-api.js';
 import { sessionData, type DebugControl, type DebugHost } from './debug-api.js';
+import type { Refactorings } from './refactor.js';
 
 /** `~/.vedik`, or `VEDIK_CONFIG_DIR` (for tests and trying out configs). */
 export const CONFIG_DIR = process.env['VEDIK_CONFIG_DIR'] || path.join(homedir(), '.vedik');
@@ -44,6 +45,8 @@ export interface ConfigServiceDeps {
 	tree?: SyntaxApiHost;
 	/** `editor.debug` and the debug hooks. */
 	readonly debug?: DebugHost;
+	/** `editor.refactor`. */
+	readonly refactor?: Refactorings;
 	/** config.ts `leader`, or undefined when it sets none. It wins over the `vedik.leader` setting. */
 	setLeader?(leader: string | undefined): void;
 }
@@ -585,6 +588,20 @@ export class ConfigService implements vscode.Disposable {
 				return cursorApi.moveTo(args[0] as PositionInput, (args[1] ?? {}) as { select?: boolean });
 			case 'cursor.move':
 				return cursorApi.move(args[0] as CursorMove, (args[1] ?? {}) as Parameters<typeof cursorApi.move>[1]);
+		}
+		if (method.startsWith('refactor.')) {
+			const refactor = this.deps.refactor;
+			if (!refactor) throw new Error('Refactoring is not available');
+			switch (method) {
+				case 'refactor.list':
+					return refactor.list();
+				case 'refactor.run':
+					return refactor.run(String(args[0]));
+				case 'refactor.rename':
+					return refactor.rename(args[0] === null ? undefined : String(args[0]));
+				case 'refactor.safeDelete':
+					return refactor.safeDelete((args[0] ?? {}) as { force?: boolean; preview?: boolean });
+			}
 		}
 		const debug = this.deps.debug;
 		if (!debug) throw new Error('Debugging is not available');

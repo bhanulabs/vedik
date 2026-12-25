@@ -284,6 +284,23 @@ line. `remove` and `toggle` resolve whether a breakpoint was removed or is now t
 For reacting to sessions, see the `onDebugStart`, `onDebugPause` and `onDebugEnd`
 [hooks](/docs/config/hooks/).
 
+## `editor.refactor`
+
+The language servers' refactorings and [Safe Delete](/docs/intelligence/refactoring/), at the
+cursor or selection.
+
+| Call | What it does |
+|---|---|
+| `list()` | What Refactor This… would offer: `[{ title, kind, disabled? }]`, with kinds like `refactor.extract.function`, `refactor.inline`, `rename`, `safeDelete` |
+| `run(titleOrKind)` | Run one by title, or the first whose kind is or starts with `titleOrKind` (`'refactor.extract.constant'`, `'refactor.extract'`). Resolves `true` once applied |
+| `rename(newName?)` | Rename the symbol at the cursor everywhere; with no name, the rename box opens |
+| `safeDelete({ force?, preview? })` | Delete the declaration at the cursor if nothing uses it: `{ name, deleted, usages, confirmed }`. With usages, nothing is deleted unless `force`; `preview` shows the change first |
+
+```ts
+// Select an expression, then:
+await editor.refactor.run('refactor.extract.constant');
+```
+
 ## `editor.log(message)`
 
 Write a line to the **Vedik Config** output channel (leader <kbd>v</kbd> <kbd>l</kbd>). It doesn't

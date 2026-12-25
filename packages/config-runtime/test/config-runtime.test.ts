@@ -343,6 +343,40 @@ describe('ConfigProcess', () => {
 		expect(logs).toContain('App paused in main');
 	});
 
+	it('editor.refactor forwards list, run, rename and safeDelete', async () => {
+		const calls: [string, readonly unknown[]][] = [];
+		const entry = config(`
+			import { defineConfig } from 'vedik';
+			export default defineConfig({
+				commands: {
+					'user.refactor': {
+						title: 'Refactor',
+						async run(editor) {
+							await editor.refactor.list();
+							await editor.refactor.run('refactor.extract.constant');
+							await editor.refactor.rename('total');
+							await editor.refactor.rename();
+							await editor.refactor.safeDelete();
+							return editor.refactor.safeDelete({ force: true, preview: true });
+						},
+					},
+				},
+			});`);
+		const { proc } = await load(entry, (method, args) => {
+			calls.push([method, args]);
+			return method === 'refactor.safeDelete' ? { name: 'x', deleted: true, usages: [], confirmed: true } : [];
+		});
+		await expect(proc.invokeCommand('user.refactor', [])).resolves.toEqual({ name: 'x', deleted: true, usages: [], confirmed: true });
+		expect(calls).toEqual([
+			['refactor.list', []],
+			['refactor.run', ['refactor.extract.constant']],
+			['refactor.rename', ['total']],
+			['refactor.rename', [null]],
+			['refactor.safeDelete', [{ force: false, preview: false }]],
+			['refactor.safeDelete', [{ force: true, preview: true }]],
+		]);
+	});
+
 	it('editor.cursor sends moves with their count and select', async () => {
 		const calls: [string, readonly unknown[]][] = [];
 		const entry = config(`

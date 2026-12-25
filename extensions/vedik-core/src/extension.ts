@@ -13,6 +13,7 @@ import { openWalkthrough, setEditingMode, setUpLanguages, showOnFirstStart, type
 import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
 import { Preferences } from './preferences.js';
 import { DebugHost } from './debug-api.js';
+import { Refactorings } from './refactor.js';
 import { SettingsPage } from './settings-page.js';
 import { callSites, supportsCallSites } from '@vedik/syntax-engine';
 import { SyntaxService } from './syntax.js';
@@ -88,6 +89,9 @@ export async function activate(context: vscode.ExtensionContext) {
 		get tree() {
 			return tree;
 		},
+		get refactor() {
+			return refactorings;
+		},
 		setLeader: (leader) => preferences.setConfigLeader(leader),
 		applySyntax: async (settings) => {
 			const problems = (await syntax?.setTextObjectOverrides(settings?.textObjects ?? {})) ?? [];
@@ -118,6 +122,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	const index = new IndexService(context, output);
 	const usages = new FindUsages(index, output);
 	const hierarchies = new Hierarchies(index, output);
+	const refactorings = new Refactorings(usages, index, output);
 	context.subscriptions.push(
 		index,
 		vscode.window.onDidChangeActiveTextEditor((editor) => {
@@ -237,6 +242,19 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vedik.search.files', title: 'Go to File (Project Index)', category: 'Vedik', execute: () => search('files') }),
 		register({ id: 'vedik.search.symbols', title: 'Go to Symbol in Project', category: 'Vedik', execute: () => search('symbols') }),
 		register({ id: 'vedik.findUsages', title: 'Find Usages', category: 'Vedik', execute: () => usages.run() }),
+		register({ id: 'vedik.refactor', title: 'Refactor This…', category: 'Vedik', execute: () => refactorings.menu() }),
+		register({
+			id: 'vedik.refactor.safeDelete',
+			title: 'Safe Delete',
+			category: 'Vedik',
+			execute: () => refactorings.safeDelete({ interactive: true }).catch((e: Error) => void vscode.window.showInformationMessage(e.message)),
+		}),
+		register<vscode.Uri | undefined, unknown>({
+			id: 'vedik.refactor.safeDeleteFile',
+			title: 'Safe Delete File',
+			category: 'Vedik',
+			execute: (uri) => refactorings.safeDeleteFile(uri instanceof vscode.Uri ? uri : undefined, { interactive: true }).catch((e: Error) => void vscode.window.showInformationMessage(e.message)),
+		}),
 		// Argument `{ index: true }` skips the language server (tests, comparing results).
 		register({ id: 'vedik.callHierarchy', title: 'Call Hierarchy', category: 'Vedik', execute: (_ctx, options?: { index?: boolean }) => hierarchies.run('call', options) }),
 		register({ id: 'vedik.typeHierarchy', title: 'Type Hierarchy', category: 'Vedik', execute: (_ctx, options?: { index?: boolean }) => hierarchies.run('type', options) }),
@@ -319,7 +337,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	showOnFirstStart(context);
 	// Exposed for other built-in Vedik extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, flutter, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, flutter, executeAny };
 }
 
 export function deactivate() {}
