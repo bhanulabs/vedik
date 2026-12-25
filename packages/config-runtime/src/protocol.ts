@@ -16,6 +16,15 @@ export interface ConfigManifest {
 		readonly textObjects: Readonly<Record<string, { readonly query: string; readonly replace: boolean }>>;
 		readonly keys: Readonly<Record<string, string | null>>;
 	};
+	/** Debug configurations from `debug.configurations`, as plain JSON. */
+	readonly debug?: { readonly configurations: readonly DebugConfigurationData[] };
+}
+
+export interface DebugConfigurationData {
+	readonly type: string;
+	readonly request: string;
+	readonly name: string;
+	readonly [option: string]: unknown;
 }
 
 export type ParentMessage =

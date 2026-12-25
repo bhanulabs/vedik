@@ -241,6 +241,7 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vedik.onboarding.setUpLanguages', title: 'Install Language Support', category: 'Vedik', execute: () => setUpLanguages() }),
 		register({ id: 'vedik.index.status', title: 'Project Index Status', category: 'Vedik', execute: () => index.showStatus() }),
 		register({ id: 'vedik.index.rescan', title: 'Rescan Project Index', category: 'Vedik', execute: () => index.rescan() }),
+		register({ id: 'vedik.debug.start', title: 'Start Debugging…', category: 'Vedik', execute: () => debug.pick() }),
 		register({ id: 'vedik.index.toggleGenerated', title: 'Go to Generated File or Source', category: 'Vedik', execute: () => index.toggleGenerated() }),
 		register({ id: 'vedik.flutter.menu', title: 'Flutter Actions', category: 'Vedik', execute: () => flutter.menu((id) => executeAny(id, [], 'keyboard'), label) }),
 		register({ id: 'vedik.flutter.run', title: 'Flutter: Run App', category: 'Vedik', execute: () => flutter.run() }),

@@ -487,6 +487,42 @@ describe('ConfigProcess', () => {
 		]);
 	});
 
+	it('passes debug configurations on as data, and reports bad ones', async () => {
+		const entry = config(`import { defineConfig } from 'vedik';
+			export default defineConfig({
+				debug: {
+					configurations: [
+						{ name: 'Flutter', type: 'dart', request: 'launch', program: 'lib/main.dart', cwd: undefined },
+						{ name: 'API', type: 'debugpy', request: 'launch', module: 'uvicorn', args: ['app.main:app', '--port', 8000], env: { DEBUG: '1' } },
+					],
+				},
+			});`);
+		const { manifest } = await load(entry);
+		expect(manifest.debug).toEqual({
+			configurations: [
+				{ name: 'Flutter', type: 'dart', request: 'launch', program: 'lib/main.dart' },
+				{ name: 'API', type: 'debugpy', request: 'launch', module: 'uvicorn', args: ['app.main:app', '--port', 8000], env: { DEBUG: '1' } },
+			],
+		});
+
+		const bad = config(`export default { debug: { configurations: [
+			{ name: 'A', type: 'dart', request: 'launch' },
+			{ name: 'A', type: 'node', request: 'run' },
+			{ type: '', request: 'attach', onStart: () => 1 },
+			7,
+		] } };`);
+		const bundled = await bundleConfig(bad, bad.replace('.ts', '.cjs'));
+		const error = await start().proc.load((bundled as { outFile: string }).outFile).catch((e) => e);
+		expect(error.problems).toEqual([
+			'debug.configurations[1]: the name "A" is used twice',
+			'debug.configurations[1]: request must be "launch" or "attach"',
+			'debug.configurations[2] needs a name',
+			'debug.configurations[2] needs a type (the debugger, e.g. "dart", "debugpy", "node")',
+			'debug.configurations[2].onStart must be plain data (strings, numbers, booleans, arrays, objects)',
+			'debug.configurations[3] must be an object',
+		]);
+	});
+
 	it('maps load-time errors back to the line in config.ts', async () => {
 		const entry = config(`import { defineConfig } from 'vedik';\n\nconst x: any = undefined;\nx.boom();\nexport default defineConfig({});\n`);
 		const bundled = await bundleConfig(entry, entry.replace('.ts', '.cjs'));

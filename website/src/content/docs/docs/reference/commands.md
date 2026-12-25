@@ -32,6 +32,7 @@ config with `editor.commands.execute(id)`.
 | `vedik.typeHierarchy` | Type Hierarchy | [Supertypes and subtypes](/docs/intelligence/find-usages-and-hierarchies/#type-hierarchy) of the type at the cursor, the same way |
 | `vedik.index.status` | Project Index Status | Counts, rescan, restart, log for the [project index](/docs/intelligence/project-index/) |
 | `vedik.index.rescan` | Rescan Project Index | Reconcile the index with the disk now |
+| `vedik.debug.start` | Start Debugging… | Pick a debug configuration from config.ts or launch.json and start it (leader <kbd>d</kbd> <kbd>d</kbd>) |
 | `vedik.index.toggleGenerated` | Go to Generated File or Source | In a generated file, open its source; in a source file, its generated files (`*.g.dart`, `*.freezed.dart`…) |
 | `vedik.flutter.menu` | Flutter Actions | Every action of the [Flutter preset](/docs/languages/flutter-dart/#the-flutter-preset) in one list |
 | `vedik.flutter.run` | Flutter: Run App | Selected `launch.json` config, else `lib/main.dart` of the active project |

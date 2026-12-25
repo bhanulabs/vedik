@@ -354,6 +354,10 @@ export class ConfigService implements vscode.Disposable {
 		}
 
 		const debug = this.deps.debug;
+		if (debug && manifest.debug) {
+			debug.setConfigurations(manifest.debug.configurations as vscode.DebugConfiguration[]);
+			regs.push({ dispose: () => debug.setConfigurations([]) });
+		}
 		const hookError = (name: string) => (error: unknown) => this.#log.error(`${name} failed`, error);
 		if (debug && manifest.hooks.includes('onDebugStart')) {
 			regs.push(debug.onDidStart((s) => void proc.invokeHook('onDebugStart', [sessionData(s)]).catch(hookError('onDebugStart'))));
@@ -1028,6 +1032,34 @@ export default defineConfig({
 	// 		// A new kind for Python: ]r jumps to the next return, ar / ir select it / its value.
 	// 		python: '(return_statement (_)? @return.inner) @return.outer',
 	// 		typescript: '(return_statement (_)? @return.inner) @return.outer',
+	// 	},
+	// },
+
+	// --- Debugging ---------------------------------------------------------------------------
+	// Debug configurations, like launch.json's, in code. They show in Run and Debug and in
+	// Vedik: Start Debugging... (leader d d); editor.debug.start('Flutter') starts one by name.
+	// \${workspaceFolder}, \${file} and the other launch.json variables work.
+	// debug: {
+	// 	configurations: [
+	// 		{ name: 'Flutter', type: 'dart', request: 'launch', program: 'lib/main.dart' },
+	// 		{ name: 'Flutter (profile)', type: 'dart', request: 'launch', program: 'lib/main.dart', flutterMode: 'profile' },
+	// 		{
+	// 			name: 'FastAPI',
+	// 			type: 'debugpy',
+	// 			request: 'launch',
+	// 			module: 'uvicorn',
+	// 			args: ['app.main:app', '--reload'],
+	// 			jinja: true,
+	// 		},
+	// 		{ name: 'Current Python file', type: 'debugpy', request: 'launch', program: '\${file}' },
+	// 	],
+	// },
+	// And from a command (see editor.debug in the docs):
+	// 'user.debugHere': {
+	// 	title: 'Debug: break here and run',
+	// 	run: async (editor) => {
+	// 		await editor.debug.breakpoints.add(); // on the cursor's line
+	// 		await editor.debug.start('Flutter');
 	// 	},
 	// },
 });

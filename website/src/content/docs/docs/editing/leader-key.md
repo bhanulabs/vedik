@@ -48,6 +48,14 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>s</kbd> <kbd>c</kbd> | Call Hierarchy |
 | <kbd>s</kbd> <kbd>t</kbd> | Type Hierarchy |
 | <kbd>g</kbd> <kbd>s</kbd> | Git (Source Control view) |
+| <kbd>d</kbd> <kbd>d</kbd> | Start debugging: pick a configuration ([config.ts](/docs/config/overview/#debug-configurations) or launch.json) |
+| <kbd>d</kbd> <kbd>D</kbd> | Start debugging the selected configuration (<kbd>F5</kbd>) |
+| <kbd>d</kbd> <kbd>b</kbd> / <kbd>d</kbd> <kbd>B</kbd> | Toggle breakpoint / remove all breakpoints |
+| <kbd>d</kbd> <kbd>c</kbd> | Continue |
+| <kbd>d</kbd> <kbd>n</kbd> / <kbd>d</kbd> <kbd>i</kbd> / <kbd>d</kbd> <kbd>o</kbd> | Step over / into / out |
+| <kbd>d</kbd> <kbd>r</kbd> / <kbd>d</kbd> <kbd>q</kbd> | Restart / stop |
+| <kbd>d</kbd> <kbd>e</kbd> | Evaluate the selection in the Debug Console |
+| <kbd>d</kbd> <kbd>v</kbd> | Run and Debug view |
 | <kbd>t</kbd> <kbd>t</kbd> | Toggle terminal |
 | <kbd>e</kbd> <kbd>e</kbd> / <kbd>e</kbd> <kbd>s</kbd> | Expand / shrink selection (syntax) |
 | <kbd>e</kbd> <kbd>i</kbd> | Inspect syntax node at cursor |

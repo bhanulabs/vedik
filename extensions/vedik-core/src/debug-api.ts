@@ -91,8 +91,54 @@ export class DebugHost implements vscode.Disposable {
 	readonly onDidPause = this.#onDidPause.event;
 	readonly onDidEnd = this.#onDidEnd.event;
 
-	/** Named debug configurations from config.ts, tried before launch.json's. */
-	configurations: readonly vscode.DebugConfiguration[] = [];
+	/** Debug configurations from config.ts, tried before launch.json's. */
+	#configurations: readonly vscode.DebugConfiguration[] = [];
+	#providers: vscode.Disposable[] = [];
+
+	get configurations(): readonly vscode.DebugConfiguration[] {
+		return this.#configurations;
+	}
+
+	/**
+	 * Use config.ts's debug configurations. They show in Run and Debug's configuration picker,
+	 * under their debugger (a dynamic provider per type), and in `pick()`.
+	 */
+	setConfigurations(configurations: readonly vscode.DebugConfiguration[]): void {
+		this.#providers.forEach((d) => d.dispose());
+		this.#configurations = configurations;
+		this.#providers = [...new Set(configurations.map((c) => c.type))].map((type) =>
+			vscode.debug.registerDebugConfigurationProvider(
+				type,
+				{ provideDebugConfigurations: () => this.#configurations.filter((c) => c.type === type).map((c) => ({ ...c })) },
+				vscode.DebugConfigurationProviderTriggerKind.Dynamic,
+			),
+		);
+	}
+
+	/** Vedik: Start Debugging…: pick a configuration from config.ts or launch.json, and start it. */
+	async pick(): Promise<boolean> {
+		const folder = this.#folder();
+		const launch = vscode.workspace.getConfiguration('launch', folder?.uri);
+		const items: (vscode.QuickPickItem & { start?: string | vscode.DebugConfiguration })[] = [];
+		if (this.#configurations.length > 0) items.push({ label: 'config.ts', kind: vscode.QuickPickItemKind.Separator });
+		for (const c of this.#configurations) items.push({ label: c.name, description: c.type, start: c });
+		const known = [...launch.get<vscode.DebugConfiguration[]>('configurations', []), ...launch.get<{ name: string }[]>('compounds', [])];
+		if (known.length > 0) items.push({ label: 'launch.json', kind: vscode.QuickPickItemKind.Separator });
+		for (const c of known) items.push({ label: c.name, description: 'type' in c ? String(c.type) : 'compound', start: c.name });
+		if (items.length === 0) {
+			const choice = await vscode.window.showInformationMessage(
+				'No debug configurations yet. Add them to config.ts under debug.configurations, or to launch.json.',
+				'Open config.ts',
+				'Start Debugging (F5)',
+			);
+			if (choice === 'Open config.ts') await vscode.commands.executeCommand('vedik.config.open');
+			if (choice === 'Start Debugging (F5)') return this.start(null, {});
+			return false;
+		}
+		const picked = await vscode.window.showQuickPick(items, { placeHolder: 'Start debugging' });
+		if (!picked?.start) return false;
+		return typeof picked.start === 'string' ? vscode.debug.startDebugging(folder, picked.start) : vscode.debug.startDebugging(folder, picked.start);
+	}
 
 	constructor() {
 		for (const s of [vscode.debug.activeDebugSession].filter((s): s is vscode.DebugSession => !!s)) this.#sessions.set(s.id, s);
@@ -135,6 +181,7 @@ export class DebugHost implements vscode.Disposable {
 	}
 
 	dispose(): void {
+		this.#providers.forEach((d) => d.dispose());
 		this.#disposables.forEach((d) => d.dispose());
 	}
 

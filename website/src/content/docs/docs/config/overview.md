@@ -62,7 +62,8 @@ export default defineConfig({
 		leader: { /* 'keys': commands.some.command, or 'command.id' */ },
 		normal: { /* Vim normal-mode bindings */ },
 	},
-	hooks: { /* afterFileSave, onConfigLoaded */ },
+	hooks: { /* afterFileSave, onConfigLoaded, onDebugPause… */ },
+	debug: { configurations: [ /* like launch.json */ ] },
 });
 ```
 
@@ -71,6 +72,7 @@ export default defineConfig({
 - [Hooks](/docs/config/hooks/): run code when things happen.
 - [Structural navigation](/docs/editing/text-objects/#from-your-config): `editor.syntax.gotoNextFunction()`, `gotoNextBlock()`… in your commands.
 - [Editor API](/docs/config/editor-api/): what your code can do: [write text](/docs/config/editor-api/#editortext), [move the cursor](/docs/config/editor-api/#editorcursor), read the syntax tree, run commands and terminals.
+- [Debug configurations](#debug-configurations) and [`editor.debug`](/docs/config/editor-api/#editordebug): start, step and inspect debug sessions from code.
 - [Settings page](/docs/config/settings/): the everyday choices, without code.
 - [Reloading & recovery](/docs/config/reloading-and-recovery/): what happens on save and on errors.
 
@@ -152,6 +154,32 @@ export default defineConfig({
   ```
 
   Native addons must be built for the Node version inside Vedik (Electron's), not your system Node.
+
+## Debug configurations
+
+`debug.configurations` holds debug configurations like launch.json's, in code. They show in the
+Run and Debug view's picker (under their debugger), in **Vedik: Start Debugging…** (leader
+<kbd>d</kbd> <kbd>d</kbd>, which lists launch.json's too), and `editor.debug.start('<name>')`
+finds them. Edit and save: the list updates with the rest of your config.
+
+```ts
+export default defineConfig({
+	debug: {
+		configurations: [
+			{ name: 'Flutter', type: 'dart', request: 'launch', program: 'lib/main.dart' },
+			{ name: 'FastAPI', type: 'debugpy', request: 'launch', module: 'uvicorn', args: ['app.main:app', '--reload'] },
+			{ name: 'Current Python file', type: 'debugpy', request: 'launch', program: '${file}' },
+		],
+	},
+});
+```
+
+- Each needs `name` (unique), `type` (the debugger: `dart`, `debugpy`, `node`…) and `request`
+  (`launch` or `attach`); the rest are the debugger's own options, as in launch.json.
+- Values are plain data, and `${workspaceFolder}`, `${file}` and launch.json's other variables
+  work; `${workspaceFolder}` is the active file's workspace folder (or the first one).
+- Being code, a list can be built: spread a shared base, or `map` over your services.
+- A name in both config.ts and launch.json: config.ts's wins for `editor.debug.start`.
 
 ## Where it runs
 

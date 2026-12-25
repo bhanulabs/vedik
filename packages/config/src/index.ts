@@ -623,6 +623,24 @@ export interface SyntaxConfig {
 	readonly keys?: Readonly<Record<string, string | null>>;
 }
 
+/**
+ * Debug configurations, like launch.json's `configurations`, but in code: they show in Run and
+ * Debug and in Vedik: Start Debugging… (leader `d d`), and `editor.debug.start('<name>')` finds them.
+ *
+ * ```ts
+ * debug: {
+ *   configurations: [
+ *     { name: 'Flutter', type: 'dart', request: 'launch', program: 'lib/main.dart' },
+ *     { name: 'API', type: 'debugpy', request: 'launch', module: 'uvicorn', args: ['app.main:app', '--reload'] },
+ *   ],
+ * }
+ * ```
+ */
+export interface DebugSettings {
+	/** `${workspaceFolder}`, `${file}` and the other launch.json variables work in values. */
+	readonly configurations?: readonly DebugConfiguration[];
+}
+
 export interface VedikConfig {
 	/** Leader key for leader bindings. Default `space` (the which-key popup uses it implicitly). */
 	readonly leader?: string;
@@ -636,6 +654,7 @@ export interface VedikConfig {
 	};
 	readonly hooks?: Hooks;
 	readonly syntax?: SyntaxConfig;
+	readonly debug?: DebugSettings;
 }
 
 /** Identity function that gives your config type checking and completion. */

@@ -161,11 +161,39 @@ export function validate(config: VedikConfig): string[] {
 		if ([...key].length !== 1) problems.push(`syntax.keys: "${key}" must be one character`);
 		if (kind !== null && typeof kind !== 'string') problems.push(`syntax.keys.${key} must be a kind name (e.g. "call") or null`);
 	}
+	const debug = config.debug as { configurations?: unknown } | undefined;
+	if (debug !== undefined && (typeof debug !== 'object' || debug === null)) problems.push('`debug` must be an object');
+	else if (debug?.configurations !== undefined) {
+		if (!Array.isArray(debug.configurations)) problems.push('debug.configurations must be an array');
+		else {
+			const names = new Set<string>();
+			debug.configurations.forEach((c: unknown, i) => {
+				const at = `debug.configurations[${i}]`;
+				if (!c || typeof c !== 'object') return void problems.push(`${at} must be an object`);
+				const { name, type, request } = c as Record<string, unknown>;
+				if (typeof name !== 'string' || name === '') problems.push(`${at} needs a name`);
+				else if (names.has(name)) problems.push(`${at}: the name "${name}" is used twice`);
+				else names.add(name);
+				if (typeof type !== 'string' || type === '') problems.push(`${at} needs a type (the debugger, e.g. "dart", "debugpy", "node")`);
+				if (request !== 'launch' && request !== 'attach') problems.push(`${at}: request must be "launch" or "attach"`);
+				const bad = Object.entries(c).find(([, v]) => !isJson(v));
+				if (bad) problems.push(`${at}.${bad[0]} must be plain data (strings, numbers, booleans, arrays, objects)`);
+			});
+		}
+	}
 	for (const [name, hook] of Object.entries(config.hooks ?? {})) {
 		if (!KNOWN_HOOKS.has(name)) problems.push(`unknown hook "${name}" (known: ${[...KNOWN_HOOKS].join(', ')})`);
 		else if (typeof hook !== 'function') problems.push(`hooks.${name} must be a function`);
 	}
 	return problems;
+}
+
+function isJson(value: unknown): boolean {
+	if (value === null || value === undefined || typeof value === 'string' || typeof value === 'boolean') return true;
+	if (typeof value === 'number') return Number.isFinite(value);
+	if (Array.isArray(value)) return value.every(isJson);
+	if (typeof value === 'object') return Object.getPrototypeOf(value) === Object.prototype && Object.values(value as object).every(isJson);
+	return false;
 }
 
 function manifestOf(config: VedikConfig): ConfigManifest {
@@ -197,6 +225,7 @@ function manifestOf(config: VedikConfig): ConfigManifest {
 					},
 				}
 			: {}),
+		...(config.debug?.configurations ? { debug: { configurations: JSON.parse(JSON.stringify(config.debug.configurations)) } } : {}),
 	};
 }
 

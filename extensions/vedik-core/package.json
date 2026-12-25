@@ -250,6 +250,11 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.debug.start",
+				"title": "Start Debugging…",
+				"category": "Vedik"
+			},
+			{
 				"command": "vedik.index.toggleGenerated",
 				"title": "Go to Generated File or Source",
 				"category": "Vedik"
