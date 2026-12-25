@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, join, normalize, relative, sep } from 'node:path';
 import { SyntaxEngine, type WasmResolver } from '@vedik/syntax-engine';
@@ -13,6 +14,7 @@ import {
 	readPackageJson,
 	readPythonProject,
 	readTsConfig,
+	sourceCandidates,
 	type JsPackage,
 	type LibraryRoot,
 	type PythonProject,
@@ -20,7 +22,9 @@ import {
 } from './project-config.js';
 import { InlineParser, WorkerParser, type Parser } from './parse-pool.js';
 import { IndexStore, initialsOf, type DeclarationRow, type RefRow } from './store.js';
+import { globToRegExp, isUnusedSymbol, unusedFiles } from './unused.js';
 import type {
+	UnusedReport,
 	CallGroup,
 	CallOccurrence,
 	ExtractedDependency,
@@ -688,6 +692,65 @@ export class Indexer {
 			});
 		}
 		return hits.sort((a, b) => b.score - a.score || a.name.length - b.name.length).slice(0, limit);
+	}
+
+	/**
+	 * Possibly unused code. Files: no project file imports them, and they aren't entry points
+	 * (tests, `main`, configs, package.json entries, a Dart package's `lib/<name>.dart`, `entryPoints`).
+	 * Declarations: top-level, mentioned by no other file and only once in their own (see
+	 * `isUnusedSymbol`); none are listed for a file that is itself unused. `ignore`: globs over
+	 * relative paths, or `path#name` for one declaration.
+	 */
+	unused(options: { entryPoints?: readonly string[]; ignore?: readonly string[] } = {}): UnusedReport {
+		const started = Date.now();
+		const files = this.#store.projectSourceFiles();
+		const { edges } = this.#store.dependencyGraph();
+		const projectRoots = [...this.#roots.keys()].filter((r) => !this.#libraryRoots.has(r));
+		const rel = (p: string) => {
+			const root = projectRoots.find((r) => isInside(p, r));
+			return (root ? relative(root, p) : p).replace(/\\/g, '/');
+		};
+		// package.json entries (`main`, `exports`…), as files without their extension.
+		const byStem = new Map(files.map((f) => [f.path.replace(/\.[^.\\/]+$/, '').toLowerCase(), f.relPath.replace(/\\/g, '/').toLowerCase()]));
+		const packageEntries = new Set<string>();
+		for (const pkg of this.#jsPackages.values()) {
+			if (!projectRoots.some((r) => isInside(pkg.dir, r))) continue;
+			for (const target of [...pkg.entries, ...[...pkg.subpaths.values()].flat()]) {
+				for (const candidate of sourceCandidates(pkg.dir, target)) {
+					const hit = byStem.get(normalize(candidate).replace(/\.[^.\\/]+$/, '').toLowerCase());
+					if (hit) packageEntries.add(hit);
+				}
+			}
+		}
+		const dartPackages = new Map<string, string>();
+		for (const [name, dir] of this.#dartPackages) if (projectRoots.some((r) => isInside(dir, r))) dartPackages.set(rel(dir) === '.' ? '' : rel(dir), name);
+		const ignore = (options.ignore ?? []).filter((g) => !g.includes('#'));
+		const ignoredSymbols = new Set((options.ignore ?? []).filter((g) => g.includes('#')).map((g) => g.replace(/\\/g, '/').toLowerCase()));
+		const unusedFileList = unusedFiles(files, edges, { entryPoints: options.entryPoints ?? [], packageEntries, dartPackages, ignore });
+		const unusedSet = new Set(unusedFileList.map((f) => f.path));
+		const generated = new Set(files.filter((f) => f.generated).map((f) => f.path));
+		const pairs = new Set(edges.map(([a, b]) => `${a}\n${b}`));
+		const imported = new Set(edges.filter(([a, b]) => a !== b && !(generated.has(a) && pairs.has(`${b}\n${a}`))).map(([, b]) => b));
+		const ignoreRes = ignore.map(globToRegExp);
+		const symbols: UnusedReport['symbols'][number][] = [];
+		let current: { path: string; text: string; lines: string[] } | undefined;
+		for (const s of this.#store.unusedSymbolCandidates()) {
+			const relPath = s.relPath.replace(/\\/g, '/');
+			if (unusedSet.has(s.path) || ignoreRes.some((re) => re.test(relPath)) || ignoredSymbols.has(`${relPath}#${s.name}`.toLowerCase())) continue;
+			if (current?.path !== s.path) {
+				let text: string;
+				try {
+					text = readFileSync(s.path, 'utf8');
+				} catch {
+					continue;
+				}
+				current = { path: s.path, text, lines: text.split(/\r?\n/) };
+			}
+			if (isUnusedSymbol({ name: s.name, kind: s.kind, exported: s.exported, line: s.line }, current.text, current.lines, imported.has(s.path))) {
+				symbols.push({ path: s.path, relPath, name: s.name, kind: s.kind, line: s.line, column: s.col });
+			}
+		}
+		return { files: unusedFileList, symbols, ms: Date.now() - started };
 	}
 
 	/** The project's file graph (library files left out), with the project roots. */

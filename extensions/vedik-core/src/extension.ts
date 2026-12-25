@@ -15,6 +15,7 @@ import { Preferences } from './preferences.js';
 import { DebugHost } from './debug-api.js';
 import { Refactorings } from './refactor.js';
 import { DependencyGraphView } from './graph-view.js';
+import { UnusedCodeView } from './unused-view.js';
 import { SettingsPage } from './settings-page.js';
 import { callSites, supportsCallSites } from '@vedik/syntax-engine';
 import { SyntaxService } from './syntax.js';
@@ -125,7 +126,8 @@ export async function activate(context: vscode.ExtensionContext) {
 	const hierarchies = new Hierarchies(index, output);
 	const refactorings = new Refactorings(usages, index, output);
 	const graphView = new DependencyGraphView(index, output);
-	context.subscriptions.push(graphView);
+	const unusedView = new UnusedCodeView(index, refactorings, output);
+	context.subscriptions.push(graphView, unusedView);
 	context.subscriptions.push(
 		index,
 		vscode.window.onDidChangeActiveTextEditor((editor) => {
@@ -252,6 +254,9 @@ export async function activate(context: vscode.ExtensionContext) {
 			category: 'Vedik',
 			execute: (uri) => graphView.show(uri instanceof vscode.Uri ? uri : undefined),
 		}),
+		register({ id: 'vedik.unused.find', title: 'Find Unused Code', category: 'Vedik', execute: () => unusedView.find() }),
+		vscode.commands.registerCommand('vedik.unused.safeDelete', (node) => unusedView.safeDelete(node)),
+		vscode.commands.registerCommand('vedik.unused.ignore', (node) => unusedView.ignore(node)),
 		register({ id: 'vedik.graph.folders', title: 'Show Folder Dependency Graph', category: 'Vedik', execute: () => graphView.show(undefined, 'folders') }),
 		register({
 			id: 'vedik.refactor.safeDelete',
@@ -347,7 +352,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	showOnFirstStart(context);
 	// Exposed for other built-in Vedik extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, flutter, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, unusedView, flutter, executeAny };
 }
 
 export function deactivate() {}

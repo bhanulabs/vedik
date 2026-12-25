@@ -488,6 +488,35 @@ export class IndexStore {
 		).all(name) as unknown as (DeclarationRow & { relation: SupertypeRelation })[];
 	}
 
+	/** Project source files (not libraries), with paths relative to their root. */
+	projectSourceFiles(): { path: string; relPath: string; generated: boolean }[] {
+		return (
+			this.#stmt('SELECT path, rel_path AS relPath, generated FROM files WHERE library IS NULL AND language IS NOT NULL ORDER BY path').all() as {
+				path: string;
+				relPath: string;
+				generated: number;
+			}[]
+		).map((r) => ({ path: r.path, relPath: r.relPath, generated: r.generated === 1 }));
+	}
+
+	/**
+	 * Top-level declarations in hand-written project files whose name no other project file
+	 * contains (word index): the candidates for "unused".
+	 */
+	unusedSymbolCandidates(): { name: string; kind: string; line: number; col: number; exported: boolean; path: string; relPath: string }[] {
+		return (
+			this.#stmt(
+				`SELECT s.name, s.kind, s.line, s.col, s.exported, f.path, f.rel_path AS relPath FROM symbols s JOIN files f ON f.id = s.file_id
+				 WHERE f.library IS NULL AND f.generated = 0 AND s.container IS NULL AND s.source = 'syntax'
+				 AND NOT EXISTS (
+					SELECT 1 FROM names n JOIN idents i ON i.name_id = n.id JOIN files o ON o.id = i.file_id
+					WHERE n.name = s.name AND i.file_id <> s.file_id AND o.library IS NULL
+				 )
+				 ORDER BY f.path, s.line`,
+			).all() as { name: string; kind: string; line: number; col: number; exported: number; path: string; relPath: string }[]
+		).map((r) => ({ ...r, exported: r.exported === 1 }));
+	}
+
 	/** Imports between project files (not libraries), once per pair, and every project source file. */
 	dependencyGraph(): { files: string[]; edges: [string, string][] } {
 		const files = (this.#stmt('SELECT path FROM files WHERE library IS NULL AND language IS NOT NULL ORDER BY path').all() as { path: string }[]).map((r) => r.path);

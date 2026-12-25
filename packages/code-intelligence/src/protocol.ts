@@ -1,4 +1,4 @@
-import type { CallGroup, FileProvider, GeneratedLinks, HierarchySymbol, IndexStatus, Overlay, ProviderUsages, SearchResult, TypeLink, UsageResult } from './types.js';
+import type { CallGroup, FileProvider, GeneratedLinks, HierarchySymbol, IndexStatus, Overlay, ProviderUsages, SearchResult, TypeLink, UnusedReport, UsageResult } from './types.js';
 import type { Priority, SearchOptions } from './indexer.js';
 
 export interface IndexHostInit {
@@ -24,6 +24,7 @@ export interface IndexMethods {
 	dependencies(path: string): { imports: { specifier: string; kind: string; resolved: string | null; line: number }[]; importedBy: { path: string; line: number }[] };
 	/** Imports between project files; paths as the index stores them. */
 	dependencyGraph(): { roots: string[]; files: string[]; edges: [string, string][] };
+	unused(options?: { entryPoints?: readonly string[]; ignore?: readonly string[] }): UnusedReport;
 	providerUsages(name: string): ProviderUsages;
 	fileProviders(path: string): FileProvider[];
 	usages(name: string, overlays?: readonly Overlay[]): UsageResult;

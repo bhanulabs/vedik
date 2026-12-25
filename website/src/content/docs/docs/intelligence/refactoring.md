@@ -38,6 +38,8 @@ server's references, merged with the project index.
 - Without a language server for the file, occurrences of the name count as usages, and the list
   says they're unconfirmed.
 
+To find code to delete in the first place, use [Find Unused Code](/docs/intelligence/dependency-graph/#unused-code).
+
 **Safe Delete File** (Explorer context menu, leader <kbd>r</kbd> <kbd>D</kbd>) deletes a file to
 the trash only if no file imports it, according to the [project index](/docs/intelligence/project-index/).
 

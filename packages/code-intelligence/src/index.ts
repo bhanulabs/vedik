@@ -9,3 +9,4 @@ export { IndexStore, initialsOf } from './store.js';
 export type * from './types.js';
 export { deletionSpan, spanContains, type TextPoint, type TextSpan } from './safe-delete.js';
 export { folderEdges, folderOf, importCycles, layered, neighbourhood, type Edge, type GraphEdge, type GraphNode, type LaidOutGraph } from './graph.js';
+export { globToRegExp, isEntryPoint, isUnusedSymbol, occurrences, unusedFiles } from './unused.js';

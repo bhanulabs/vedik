@@ -265,6 +265,24 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.unused.find",
+				"title": "Find Unused Code",
+				"category": "Vedik",
+				"icon": "$(refresh)"
+			},
+			{
+				"command": "vedik.unused.safeDelete",
+				"title": "Safe Delete",
+				"category": "Vedik",
+				"icon": "$(trash)"
+			},
+			{
+				"command": "vedik.unused.ignore",
+				"title": "Ignore (add to vedik.unused.ignore)",
+				"category": "Vedik",
+				"icon": "$(eye-closed)"
+			},
+			{
 				"command": "vedik.refactor",
 				"title": "Refactor This…",
 				"category": "Vedik"
@@ -661,9 +679,31 @@
 				"when": "editorTextFocus"
 			}
 		],
+		"views": {
+			"explorer": [
+				{
+					"id": "vedik.unused",
+					"name": "Unused Code",
+					"when": "vedik.unused.shown",
+					"icon": "$(trash)"
+				}
+			]
+		},
 		"configuration": {
 			"title": "Vedik",
 			"properties": {
+				"vedik.unused.entryPoints": {
+					"type": "array",
+					"items": { "type": "string" },
+					"default": [],
+					"markdownDescription": "Files loaded without being imported, besides the ones Vedik knows (tests, `main`, configs, package entries): globs relative to the project, e.g. `tools/**`. Find Unused Code never lists them as unused files."
+				},
+				"vedik.unused.ignore": {
+					"type": "array",
+					"items": { "type": "string" },
+					"default": [],
+					"markdownDescription": "Left out of Find Unused Code: globs relative to the project (`lib/legacy/**`), or `path#name` for one declaration. **Ignore** in the Unused Code view adds here."
+				},
 				"vedik.vim.enabled": {
 					"type": "boolean",
 					"default": false,
@@ -762,6 +802,45 @@
 					"command": "vedik.refactor.safeDelete",
 					"group": "1_modification@0.5",
 					"when": "editorTextFocus && !editorReadonly && resourceScheme == file"
+				}
+			],
+			"view/title": [
+				{
+					"command": "vedik.unused.find",
+					"when": "view == vedik.unused",
+					"group": "navigation"
+				}
+			],
+			"view/item/context": [
+				{
+					"command": "vedik.unused.safeDelete",
+					"when": "view == vedik.unused && viewItem =~ /^unused(File|Symbol)$/",
+					"group": "inline@1"
+				},
+				{
+					"command": "vedik.unused.ignore",
+					"when": "view == vedik.unused && viewItem =~ /^unused(File|Symbol)$/",
+					"group": "inline@2"
+				},
+				{
+					"command": "vedik.unused.safeDelete",
+					"when": "view == vedik.unused && viewItem =~ /^unused(File|Symbol)$/",
+					"group": "1_actions@1"
+				},
+				{
+					"command": "vedik.unused.ignore",
+					"when": "view == vedik.unused && viewItem =~ /^unused(File|Symbol)$/",
+					"group": "1_actions@2"
+				}
+			],
+			"commandPalette": [
+				{
+					"command": "vedik.unused.safeDelete",
+					"when": "false"
+				},
+				{
+					"command": "vedik.unused.ignore",
+					"when": "false"
 				}
 			],
 			"explorer/context": [

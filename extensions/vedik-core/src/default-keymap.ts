@@ -43,6 +43,7 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> r d': 'vedik.refactor.safeDelete',
 		'<leader> r D': 'vedik.refactor.safeDeleteFile',
 		'<leader> r a': 'editor.action.quickFix',
+		'<leader> r u': 'vedik.unused.find',
 		'<leader> d d': 'vedik.debug.start',
 		'<leader> d D': 'workbench.action.debug.start',
 		'<leader> d b': 'editor.debug.action.toggleBreakpoint',

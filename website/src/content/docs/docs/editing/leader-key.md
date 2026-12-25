@@ -53,6 +53,7 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>r</kbd> <kbd>n</kbd> | Rename |
 | <kbd>r</kbd> <kbd>d</kbd> / <kbd>r</kbd> <kbd>D</kbd> | [Safe Delete](/docs/intelligence/refactoring/#safe-delete) the declaration / the file |
 | <kbd>r</kbd> <kbd>a</kbd> | Quick fix |
+| <kbd>r</kbd> <kbd>u</kbd> | [Find unused code](/docs/intelligence/dependency-graph/#unused-code) |
 | <kbd>d</kbd> <kbd>d</kbd> | Start debugging: pick a configuration ([config.ts](/docs/config/overview/#debug-configurations) or launch.json) |
 | <kbd>d</kbd> <kbd>D</kbd> | Start debugging the selected configuration (<kbd>F5</kbd>) |
 | <kbd>d</kbd> <kbd>b</kbd> / <kbd>d</kbd> <kbd>B</kbd> | Toggle breakpoint / remove all breakpoints |

@@ -1,3 +1,10 @@
+/** Possibly unused code: files nothing imports, top-level declarations nothing uses. Zero-based. */
+export interface UnusedReport {
+	readonly files: readonly { readonly path: string; readonly relPath: string }[];
+	readonly symbols: readonly { readonly path: string; readonly relPath: string; readonly name: string; readonly kind: string; readonly line: number; readonly column: number }[];
+	readonly ms: number;
+}
+
 export type SymbolKind =
 	| 'class'
 	| 'interface'

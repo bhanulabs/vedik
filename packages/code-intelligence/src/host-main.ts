@@ -30,6 +30,7 @@ const methods: { [K in keyof IndexMethods]: (...args: Parameters<IndexMethods[K]
 	},
 	dependencies: (path) => indexer!.dependencies(path),
 	dependencyGraph: () => indexer!.dependencyGraph(),
+	unused: (options) => indexer!.unused(options),
 	providerUsages: (name) => indexer!.providerUsages(name),
 	fileProviders: (path) => indexer!.fileProviders(path),
 	usages: (name, overlays) => indexer!.usages(name, overlays),

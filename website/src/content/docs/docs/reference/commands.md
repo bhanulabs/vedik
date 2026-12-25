@@ -34,6 +34,7 @@ config with `editor.commands.execute(id)`.
 | `vedik.index.rescan` | Rescan Project Index | Reconcile the index with the disk now |
 | `vedik.graph.dependencies` | Show Dependency Graph | The current file's imports and importers as a graph (leader <kbd>s</kbd> <kbd>d</kbd>, Explorer menu) |
 | `vedik.graph.folders` | Show Folder Dependency Graph | The project as folders, with import cycles (leader <kbd>s</kbd> <kbd>D</kbd>) |
+| `vedik.unused.find` | Find Unused Code | Files nothing imports and declarations nothing uses, in the Unused Code view (leader <kbd>r</kbd> <kbd>u</kbd>) |
 | `vedik.refactor` | Refactor This… | Every refactoring at the cursor or selection: Rename, Safe Delete, Extract, Inline, Move… (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>, leader <kbd>r</kbd> <kbd>r</kbd>) |
 | `vedik.refactor.safeDelete` | Safe Delete | Delete the declaration at the cursor if nothing uses it (<kbd>Alt</kbd>+<kbd>Delete</kbd>, leader <kbd>r</kbd> <kbd>d</kbd>) |
 | `vedik.refactor.safeDeleteFile` | Safe Delete File | Delete a file (to the trash) if no file imports it (Explorer menu, leader <kbd>r</kbd> <kbd>D</kbd>) |
