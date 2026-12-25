@@ -87,6 +87,72 @@ describe('bundleConfig', () => {
 	});
 });
 
+describe('config split across files, with packages', () => {
+	/** A package in the config folder's node_modules. */
+	function pkg(entry: string, name: string, files: Record<string, string>): void {
+		const root = join(entry, '..', 'node_modules', ...name.split('/'));
+		for (const [file, content] of Object.entries(files)) {
+			mkdirSync(join(root, file, '..'), { recursive: true });
+			writeFileSync(join(root, file), content);
+		}
+	}
+
+	it('imports files from folders, CommonJS and ESM-only packages, and Node built-ins', async () => {
+		const entry = config(
+			`import { defineConfig } from 'vedik';
+			 import { commands } from './lib/commands';
+			 export default defineConfig({ commands });`,
+			{},
+		);
+		mkdirSync(join(entry, '..', 'lib', 'text'), { recursive: true });
+		writeFileSync(
+			join(entry, '..', 'lib', 'commands.ts'),
+			`import { shout } from './text/shout';
+			 import leftPad from 'left-pad-cjs';
+			 import { slug } from '@acme/slug';
+			 import { basename } from 'node:path';
+			 export const commands = {
+				'user.demo': { title: 'Demo', run: () => [shout('hi'), leftPad('7', 3), slug('Hello World'), basename('/a/b.txt')] },
+			 };`,
+		);
+		writeFileSync(join(entry, '..', 'lib', 'text', 'shout.ts'), `export const shout = (s: string): string => s.toUpperCase() + '!';`);
+		pkg(entry, 'left-pad-cjs', { 'package.json': '{ "name": "left-pad-cjs", "main": "index.js" }', 'index.js': "module.exports = (s, n) => s.padStart(n, '0');" });
+		pkg(entry, '@acme/slug', {
+			'package.json': '{ "name": "@acme/slug", "type": "module", "exports": { ".": "./dist/index.js" } }',
+			'dist/index.js': "export const slug = (s) => s.toLowerCase().replace(/\\s+/g, '-');",
+		});
+		const { proc, bundled } = await load(entry);
+		await expect(proc.invokeCommand('user.demo', [])).resolves.toEqual(['HI!', '007', 'hello-world', 'b.txt']);
+		const inputs = bundled.inputs.map((p) => p.replace(/\\/g, '/'));
+		expect(inputs).toEqual(expect.arrayContaining([expect.stringMatching(/lib\/commands\.ts$/), expect.stringMatching(/lib\/text\/shout\.ts$/)]));
+	});
+
+	it('loads vedik.external packages from node_modules at run time', async () => {
+		const entry = config(
+			`import { defineConfig } from 'vedik';
+			 import { where } from 'native-ish';
+			 export default defineConfig({ commands: { 'user.where': { title: 'Where', run: () => where() } } });`,
+			{ 'package.json': '{ "private": true, "vedik": { "external": ["native-ish"] } }' },
+		);
+		// Reads a file next to itself: works only when loaded from its folder, not bundled.
+		pkg(entry, 'native-ish', {
+			'package.json': '{ "name": "native-ish", "main": "index.js" }',
+			'index.js': "const fs = require('fs'); exports.where = () => fs.readFileSync(require('path').join(__dirname, 'data.txt'), 'utf8');",
+			'data.txt': 'from node_modules',
+		});
+		const { proc, bundled } = await load(entry);
+		expect(bundled.inputs.some((p) => p.includes('native-ish'))).toBe(false);
+		await expect(proc.invokeCommand('user.where', [])).resolves.toBe('from node_modules');
+	});
+
+	it('reports a missing package as a bundle problem', async () => {
+		const entry = config(`import { defineConfig } from 'vedik';\nimport nope from 'not-installed';\nexport default defineConfig({ leader: nope });\n`);
+		const result = await bundleConfig(entry, entry.replace('.ts', '.cjs'));
+		expect(result.ok).toBe(false);
+		if (!result.ok) expect(result.problems[0]).toMatchObject({ file: entry, line: 2, message: expect.stringContaining('not-installed') });
+	});
+});
+
 describe('ConfigProcess', () => {
 	it('loads a config, reports its manifest, and runs commands that call back into the editor', async () => {
 		const calls: [string, readonly unknown[]][] = [];

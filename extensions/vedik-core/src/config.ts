@@ -154,14 +154,18 @@ export class ConfigService implements vscode.Disposable {
 		if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return false;
 		// ~/.vedik is also the app's data folder (product dataFolderName): `argv.json` and installed
 		// `extensions/` live next to the config. Neither is config; nor are the generated `types/`.
-		const top = rel.split(path.sep)[0]!.toLowerCase();
-		return !['types', 'extensions', 'argv.json'].includes(top);
+		const parts = rel.toLowerCase().split(path.sep);
+		// Installed packages aren't config either: package.json changes reload when they change.
+		return !['types', 'extensions', 'argv.json'].includes(parts[0]!) && !parts.includes('node_modules');
 	}
 
-	/** Watch ~/.vedik. A watcher on a directory that doesn't exist yet never fires, so this is recreated once it does. */
+	/**
+	 * Watch ~/.vedik: config.ts, the files it imports (in any folder) and package.json. A watcher on
+	 * a directory that doesn't exist yet never fires, so this is recreated once it does.
+	 */
 	#createWatcher(): vscode.FileSystemWatcher {
 		const watcher = vscode.workspace.createFileSystemWatcher(
-			new vscode.RelativePattern(vscode.Uri.file(CONFIG_DIR), '{*.ts,*.js,*.mts,*.json,lib/**}'),
+			new vscode.RelativePattern(vscode.Uri.file(CONFIG_DIR), '**/*.{ts,mts,cts,tsx,js,mjs,cjs,jsx,json}'),
 		);
 		const schedule = (uri: vscode.Uri) => {
 			if (this.#isConfigFile(uri)) this.scheduleReload();
@@ -436,6 +440,47 @@ export class ConfigService implements vscode.Disposable {
 		const typesDir = path.join(CONFIG_DIR, 'types');
 		mkdirSync(typesDir, { recursive: true });
 		copyFileSync(path.join(this.deps.context.extensionPath, 'dist', 'types', 'vedik.d.ts'), path.join(typesDir, 'vedik.d.ts'));
+		// Earlier tsconfigs blocked @types packages ("types": []): update them if they're unchanged.
+		const tsconfig = path.join(CONFIG_DIR, 'tsconfig.json');
+		try {
+			if (readFileSync(tsconfig, 'utf8').replace(/\r\n/g, '\n') === OLD_TSCONFIG) writeFileSync(tsconfig, TSCONFIG);
+		} catch {
+			// no tsconfig yet: open() writes one
+		}
+	}
+
+	/**
+	 * Install npm packages into ~/.vedik for the config to import. The first time, this creates
+	 * ~/.vedik/package.json and also installs @types/node (types for Node's built-in modules).
+	 * Runs the package manager in a terminal; the config reloads when package.json changes.
+	 */
+	async installPackages(names?: string): Promise<void> {
+		const input =
+			names ??
+			(await vscode.window.showInputBox({
+				title: 'Install packages for your config',
+				prompt: 'npm package names, separated by spaces. Import them in config.ts (or any file it imports).',
+				placeHolder: 'date-fns lodash-es',
+			}));
+		const packages = input?.trim().split(/\s+/).filter(Boolean) ?? [];
+		if (packages.length === 0) return;
+		const invalid = packages.find((p) => !/^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*(@[\w.^~<>=*|-]+)?$/i.test(p));
+		if (invalid) {
+			void vscode.window.showWarningMessage(`"${invalid}" isn't an npm package name.`);
+			return;
+		}
+		mkdirSync(CONFIG_DIR, { recursive: true });
+		const manifest = path.join(CONFIG_DIR, 'package.json');
+		const first = !existsSync(manifest);
+		if (first) writeFileSync(manifest, PACKAGE_JSON);
+		const has = (file: string) => existsSync(path.join(CONFIG_DIR, file));
+		const add = has('pnpm-lock.yaml') ? 'pnpm add' : has('yarn.lock') ? 'yarn add' : has('bun.lock') || has('bun.lockb') ? 'bun add' : 'npm install';
+		const terminal =
+			vscode.window.terminals.find((t) => t.name === 'Vedik Config' && t.exitStatus === undefined) ??
+			vscode.window.createTerminal({ name: 'Vedik Config', cwd: CONFIG_DIR });
+		terminal.show();
+		terminal.sendText(`${add} ${packages.join(' ')}`);
+		if (first && !packages.some((p) => p.startsWith('@types/node'))) terminal.sendText(`${add} -D @types/node`);
 	}
 
 	async #api(method: EditorApiMethod, args: readonly unknown[]): Promise<unknown> {
@@ -525,7 +570,8 @@ export class ConfigService implements vscode.Disposable {
 	}
 }
 
-const TSCONFIG = `{
+/** The tsconfig earlier Vedik versions wrote: replaced by TSCONFIG when the user hasn't changed it. */
+const OLD_TSCONFIG = `{
 	"compilerOptions": {
 		"target": "ES2022",
 		"module": "ESNext",
@@ -541,6 +587,33 @@ const TSCONFIG = `{
 }
 `;
 
+/** Editor settings for ~/.vedik. Packages installed there (and their @types) are typed automatically. */
+const TSCONFIG = `{
+	"compilerOptions": {
+		"target": "ES2022",
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"strict": true,
+		"noEmit": true,
+		"skipLibCheck": true,
+		"paths": { "vedik": ["./types/vedik.d.ts"] }
+	},
+	"include": ["**/*.ts"],
+	"exclude": ["node_modules", "extensions"]
+}
+`;
+
+/** ~/.vedik/package.json, written on the first package install. */
+const PACKAGE_JSON = `{
+	"name": "vedik-config",
+	"private": true,
+	"description": "Packages for ~/.vedik/config.ts. List packages with native code under vedik.external: they're loaded from node_modules instead of bundled.",
+	"vedik": {
+		"external": []
+	}
+}
+`;
+
 const STARTER_CONFIG = `import { defineConfig, commands } from 'vedik';
 
 // Your Vedik configuration, in TypeScript. Save to apply: it reloads instantly, and a mistake
@@ -550,6 +623,8 @@ const STARTER_CONFIG = `import { defineConfig, commands } from 'vedik';
 // Hover any name for its documentation; after \`editor.\` or \`commands.\` press Ctrl+Space to browse.
 // Simple choices (Vim or not, theme, font, jump keys) are on the settings page: Vedik: Settings.
 // Docs: Configuration in the Vedik docs (Commands, Keymaps, Hooks, Editor API).
+// Grows big? Split it: import './keymaps' or './commands/flutter' (any file under ~/.vedik).
+// npm packages: run Vedik: Install Packages for Config..., then import them here.
 
 export default defineConfig({
 	// The leader key starts <leader> sequences in Vim mode. In traditional editing the leader
@@ -557,7 +632,7 @@ export default defineConfig({
 	leader: 'space',
 	// leader: ',',
 
-	// ─── Commands ───────────────────────────────────────────────────────────────────────────
+	// --- Commands ---------------------------------------------------------------------------
 	// Each command gets an id (dotted, like 'user.hello'), a title for the command palette, and a
 	// run function that receives \`editor\`. Bind commands to keys in \`keymaps\` below.
 	commands: {
@@ -570,7 +645,7 @@ export default defineConfig({
 			run: (editor) => editor.terminal.run('flutter test', { name: 'Flutter' }),
 		},
 
-		// Messages, questions and choices ────────────────────────────────────────────────────
+		// Messages, questions and choices ----------------------------------------------------
 		// 'user.pickGreeting': {
 		// 	title: 'Pick a greeting',
 		// 	run: async (editor) => {
@@ -588,7 +663,7 @@ export default defineConfig({
 		// 	},
 		// },
 
-		// Running other commands ────────────────────────────────────────────────────────────────
+		// Running other commands ----------------------------------------------------------------
 		// \`commands\` (imported above) has every command in your editor: built-in, Vedik's and your
 		// extensions'. Type \`commands.\` to browse; hover one to see its title. A command's id is
 		// its path: workbench.action.files.save is commands.workbench.action.files.save.
@@ -612,7 +687,7 @@ export default defineConfig({
 		// 		editor.commands.execute(commands.editor.action.insertSnippet, { snippet: '$CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE' }),
 		// },
 
-		// Reading and writing the file ─────────────────────────────────────────────────────────
+		// Reading and writing the file ---------------------------------------------------------
 		// editor.text: insert at the cursor, read the selection or a line, replace or delete a range.
 		// Each change is one undo step.
 		// 'user.insertTodo': {
@@ -658,7 +733,7 @@ export default defineConfig({
 		// 	},
 		// },
 
-		// Commands with arguments ───────────────────────────────────────────────────────────────
+		// Commands with arguments ---------------------------------------------------------------
 		// A command can take arguments when another command (or keybindings.json) calls it.
 		// Your own commands are called by their id.
 		// 'user.greet': {
@@ -672,7 +747,7 @@ export default defineConfig({
 		// 	},
 		// },
 
-		// Moving the cursor ────────────────────────────────────────────────────────────────────
+		// Moving the cursor --------------------------------------------------------------------
 		// editor.cursor: up/down/left/right(count), nextWord(), lineStart(), lineEnd(), top(),
 		// bottom(), moveTo(position). Every cursor moves; { select: true } extends the selection.
 		// 'user.down10': {
@@ -691,7 +766,7 @@ export default defineConfig({
 		// 	},
 		// },
 		// 'user.gotoLine': {
-		// 	title: 'Go to line…',
+		// 	title: 'Go to line...',
 		// 	run: async (editor) => {
 		// 		const answer = await editor.ui.input({ prompt: 'Line number' });
 		// 		const line = Number(answer);
@@ -714,7 +789,7 @@ export default defineConfig({
 		// 	},
 		// },
 
-		// Terminal and project ──────────────────────────────────────────────────────────────────
+		// Terminal and project ------------------------------------------------------------------
 		// 'user.testThisFile': {
 		// 	title: 'Test this file',
 		// 	run: async (editor) => {
@@ -744,8 +819,8 @@ export default defineConfig({
 		// 	run: (editor) => editor.terminal.run('dart run build_runner build --delete-conflicting-outputs', { name: 'build_runner' }),
 		// },
 
-		// Structure: jump and select by function, class, block… ────────────────────────────────
-		// editor.syntax has gotoNext…, gotoPrevious… and select… for Function, Class, Parameter,
+		// Structure: jump and select by function, class, block... --------------------------------
+		// editor.syntax has gotoNext..., gotoPrevious... and select... for Function, Class, Parameter,
 		// Block, Variable, Conditional, Loop, Call, Comment and Widget (Flutter). Every cursor moves.
 		// 'user.nextFunction': {
 		// 	title: 'Next function',
@@ -777,7 +852,7 @@ export default defineConfig({
 		// 	run: async (editor) => (await editor.syntax.gotoNextFunction()) || editor.syntax.gotoNextClass(),
 		// },
 
-		// Structure: your own logic on the syntax tree ─────────────────────────────────────────
+		// Structure: your own logic on the syntax tree -----------------------------------------
 		// Read nodes with editor.syntax.nodeAt(), root(), query() and captures(); move cursors with
 		// editor.selections. To see node types, run "Vedik: Inspect Syntax Node at Cursor".
 		// 'user.nextTest': {
@@ -822,7 +897,7 @@ export default defineConfig({
 		// },
 	},
 
-	// ─── Keymaps ────────────────────────────────────────────────────────────────────────────
+	// --- Keymaps ----------------------------------------------------------------------------
 	// Keys are space-separated: 'u h' is u then h; 'ctrl+k ctrl+s' is two chords. Letters are
 	// case-sensitive ('G' is Shift+G). Bind a command from \`commands\`, or any command id as a
 	// string (your own commands, and others'). Your bindings win over Vedik's defaults.
@@ -879,7 +954,7 @@ export default defineConfig({
 		// },
 	},
 
-	// ─── Hooks ──────────────────────────────────────────────────────────────────────────────
+	// --- Hooks ------------------------------------------------------------------------------
 	// Your code, run when things happen. Each handler has 5 seconds; errors are logged to the
 	// "Vedik Config" output and never affect the editor.
 	hooks: {
@@ -895,7 +970,7 @@ export default defineConfig({
 	// 	},
 	// },
 
-	// ─── Syntax (advanced) ──────────────────────────────────────────────────────────────────
+	// --- Syntax (advanced) ------------------------------------------------------------------
 	// The Navigation section of Vedik: Settings changes jump keys without code. Here you can
 	// also teach Vedik new kinds with Tree-sitter queries.
 	// syntax: {

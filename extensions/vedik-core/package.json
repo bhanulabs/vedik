@@ -204,6 +204,11 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.config.installPackages",
+				"title": "Install Packages for Config…",
+				"category": "Vedik"
+			},
+			{
 				"command": "vedik.config.reload",
 				"title": "Reload Config",
 				"category": "Vedik"

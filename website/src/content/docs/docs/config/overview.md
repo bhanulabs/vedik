@@ -76,15 +76,82 @@ export default defineConfig({
 
 ## Splitting your config
 
-`config.ts` can import other files and npm packages. Vedik bundles everything with esbuild:
+`config.ts` can import other files, in `~/.vedik` or any folder under it. Vedik bundles
+everything with esbuild, and saving **any** of those files reloads the config.
+
+```text
+~/.vedik/
+├── config.ts
+├── keymaps.ts
+└── commands/
+    ├── flutter.ts
+    └── text.ts
+```
 
 ```ts
 // ~/.vedik/config.ts
 import { defineConfig } from 'vedik';
-import { flutterCommands } from './flutter';
+import { keymaps } from './keymaps';
+import { flutterCommands } from './commands/flutter';
+import { textCommands } from './commands/text';
 
-export default defineConfig({ commands: { ...flutterCommands } });
+export default defineConfig({
+	commands: { ...flutterCommands, ...textCommands },
+	keymaps,
+});
 ```
+
+```ts
+// ~/.vedik/commands/text.ts
+import type { UserCommand } from 'vedik';
+
+export const textCommands: Record<string, UserCommand> = {
+	'user.upper': {
+		title: 'Uppercase selection',
+		run: async (editor) => editor.text.insert((await editor.text.selected()).toUpperCase()),
+	},
+};
+```
+
+## npm packages
+
+Install packages into `~/.vedik` and import them like in any Node project. Run
+**Vedik: Install Packages for Config…**, type the names (for example `date-fns lodash-es`), and
+Vedik runs the install in a terminal. The config reloads when it finishes:
+
+```ts
+import { defineConfig } from 'vedik';
+import { format } from 'date-fns';
+
+export default defineConfig({
+	commands: {
+		'user.insertDate': {
+			title: 'Insert date',
+			run: (editor) => editor.text.insert(format(new Date(), 'yyyy-MM-dd')),
+		},
+	},
+});
+```
+
+- The first install creates `~/.vedik/package.json` and also installs `@types/node`, so
+  `node:fs`, `node:path` and the rest are typed. Packages that ship types complete in the
+  editor right away.
+- It uses npm, or pnpm, Yarn or Bun if `~/.vedik` has their lockfile. Installing from a terminal
+  yourself (`cd ~/.vedik`, then `npm install …`) works just as well.
+- Packages are **bundled** into the config, so ESM-only and TypeScript packages work. A package
+  with native code (a `.node` addon) or that reads files next to its own source can't be bundled:
+  list it under `vedik.external` in `~/.vedik/package.json`, and it's loaded from
+  `node_modules` at run time instead:
+
+  ```json
+  {
+  	"private": true,
+  	"vedik": { "external": ["better-sqlite3"] },
+  	"dependencies": { "better-sqlite3": "^12.0.0" }
+  }
+  ```
+
+  Native addons must be built for the Node version inside Vedik (Electron's), not your system Node.
 
 ## Where it runs
 

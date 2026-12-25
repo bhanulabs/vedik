@@ -274,6 +274,12 @@ export async function activate(context: vscode.ExtensionContext) {
 		register({ id: 'vedik.settings.open', title: 'Settings', category: 'Vedik', execute: () => void SettingsPage.open({ context, config, preferences, vim, output }) }),
 		register({ id: 'vedik.config.open', title: 'Open Config', category: 'Vedik', execute: () => config.open() }),
 		register({ id: 'vedik.config.reload', title: 'Reload Config', category: 'Vedik', execute: () => config.reload() }),
+		register({
+			id: 'vedik.config.installPackages',
+			title: 'Install Packages for Config…',
+			category: 'Vedik',
+			execute: (_ctx, names?: string) => config.installPackages(typeof names === 'string' ? names : undefined),
+		}),
 		register({ id: 'vedik.config.showLog', title: 'Show Config Log', category: 'Vedik', execute: () => config.showLog() }),
 	];
 

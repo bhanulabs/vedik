@@ -21,6 +21,7 @@ config with `editor.commands.execute(id)`.
 | `vedik.syntax.inspect` | Inspect Syntax Node at Cursor | Show the Tree-sitter node type and range at the cursor |
 | `vedik.settings.open` | Settings | Open the [settings page](/docs/config/settings/): editing mode, leader, theme, fonts, navigation keys, languages |
 | `vedik.config.open` | Open Config | Open `~/.vedik/config.ts`, creating it with typings if needed |
+| `vedik.config.installPackages` | Install Packages for Config… | Install npm packages into `~/.vedik` for your config to import ([npm packages](/docs/config/overview/#npm-packages)) |
 | `vedik.config.reload` | Reload Config | Reload the config now |
 | `vedik.config.showLog` | Show Config Log | Show the **Vedik Config** output (config logs and errors) |
 | `vedik.search.everywhere` | Search Everywhere | [Files, symbols and commands](/docs/intelligence/search-everywhere/) in one list. Args: `{ scope?, query? }` |
