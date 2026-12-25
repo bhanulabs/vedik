@@ -86,8 +86,11 @@ export async function bundleConfig(entry: string, outFile: string): Promise<Bund
 			metafile: true,
 			logLevel: 'silent',
 			external,
-			// The bundle runs from another folder: resolve run-time requires (externals) from the config's.
-			banner: { js: `var require = require('node:module').createRequire(${JSON.stringify(entry)});` },
+			// The bundle runs from another folder: resolve run-time requires (externals) from the config's,
+			// and make __dirname / __filename the config's folder and config.ts.
+			banner: {
+				js: `var require = require('node:module').createRequire(${JSON.stringify(entry)}), __filename = ${JSON.stringify(entry)}, __dirname = ${JSON.stringify(workingDir)};`,
+			},
 			plugins: [vedikModule, nativeAddons],
 		});
 		const inputs = Object.keys(result.metafile.inputs)

@@ -26,6 +26,9 @@ hooks: {
 |---|---|---|
 | `afterFileSave` | `file: { path, languageId }`, `editor` | After any document is saved |
 | `onConfigLoaded` | `editor` | Each time your config (re)loads successfully |
+| `onDebugStart` | `session: { id, name, type, configuration }`, `editor` | A debug session started (a debugger may start child sessions too) |
+| `onDebugPause` | `session`, `frame: { id, name, path, line, column }` or `undefined`, `editor` | The debugger stopped: breakpoint, step, exception, pause |
+| `onDebugEnd` | `session`, `editor` | A debug session ended |
 | `beforeFileSave` <span class="status planned">Planned</span> | `file`, `editor`, `{ cancel }` | Before saving; may cancel the save |
 
 An unknown hook name is a config error, so typos don't fail silently.

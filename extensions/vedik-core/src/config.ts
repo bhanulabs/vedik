@@ -20,6 +20,7 @@ import {
 import type { SyntaxApiHost, PositionInput } from './syntax-api.js';
 import { textApi } from './text-api.js';
 import { cursorApi } from './cursor-api.js';
+import { sessionData, type DebugControl, type DebugHost } from './debug-api.js';
 
 /** `~/.vedik`, or `VEDIK_CONFIG_DIR` (for tests and trying out configs). */
 export const CONFIG_DIR = process.env['VEDIK_CONFIG_DIR'] || path.join(homedir(), '.vedik');
@@ -41,6 +42,8 @@ export interface ConfigServiceDeps {
 	};
 	/** `editor.syntax.nodeAt/root/query` and `editor.selections`. */
 	tree?: SyntaxApiHost;
+	/** `editor.debug` and the debug hooks. */
+	readonly debug?: DebugHost;
 	/** config.ts `leader`, or undefined when it sets none. It wins over the `vedik.leader` setting. */
 	setLeader?(leader: string | undefined): void;
 }
@@ -350,6 +353,18 @@ export class ConfigService implements vscode.Disposable {
 			regs.push({ dispose: () => void apply(undefined) });
 		}
 
+		const debug = this.deps.debug;
+		const hookError = (name: string) => (error: unknown) => this.#log.error(`${name} failed`, error);
+		if (debug && manifest.hooks.includes('onDebugStart')) {
+			regs.push(debug.onDidStart((s) => void proc.invokeHook('onDebugStart', [sessionData(s)]).catch(hookError('onDebugStart'))));
+		}
+		if (debug && manifest.hooks.includes('onDebugPause')) {
+			regs.push(debug.onDidPause(({ session, frame }) => void proc.invokeHook('onDebugPause', [sessionData(session), frame]).catch(hookError('onDebugPause'))));
+		}
+		if (debug && manifest.hooks.includes('onDebugEnd')) {
+			regs.push(debug.onDidEnd((s) => void proc.invokeHook('onDebugEnd', [sessionData(s)]).catch(hookError('onDebugEnd'))));
+		}
+
 		if (manifest.hooks.includes('afterFileSave')) {
 			regs.push(
 				hooks.register('afterFileSave', (file) => proc.invokeHook('afterFileSave', [file]), { owner: 'config.ts' }),
@@ -567,6 +582,39 @@ export class ConfigService implements vscode.Disposable {
 			case 'cursor.move':
 				return cursorApi.move(args[0] as CursorMove, (args[1] ?? {}) as Parameters<typeof cursorApi.move>[1]);
 		}
+		const debug = this.deps.debug;
+		if (!debug) throw new Error('Debugging is not available');
+		switch (method) {
+			case 'debug.start':
+				return debug.start(args[0] as string | vscode.DebugConfiguration | null, (args[1] ?? {}) as { noDebug?: boolean });
+			case 'debug.stop':
+				return debug.stop((args[0] ?? {}) as { all?: boolean });
+			case 'debug.control':
+				return debug.control(args[0] as DebugControl);
+			case 'debug.session':
+				return debug.session();
+			case 'debug.sessions':
+				return debug.sessions();
+			case 'debug.isPaused':
+				return debug.isPaused();
+			case 'debug.callStack':
+				return debug.callStack();
+			case 'debug.variables':
+				return debug.variables(args[0] as number | null);
+			case 'debug.evaluate':
+				return debug.evaluate(String(args[0]), args[1] as number | null);
+			case 'debug.breakpoints.list':
+				return debug.listBreakpoints();
+			case 'debug.breakpoints.add':
+				return debug.addBreakpoint(args[0] as { path: string | null; line: number } | null, args[1] as Parameters<DebugHost['addBreakpoint']>[1]);
+			case 'debug.breakpoints.remove':
+				return debug.removeBreakpoint(args[0] as { path: string | null; line: number } | null);
+			case 'debug.breakpoints.toggle':
+				return debug.toggleBreakpoint(args[0] as { path: string | null; line: number } | null);
+			case 'debug.breakpoints.clear':
+				return debug.clearBreakpoints(args[0] as string | null);
+		}
+		throw new Error(`Unknown editor API method ${method}`);
 	}
 }
 

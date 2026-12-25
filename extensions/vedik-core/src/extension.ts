@@ -12,6 +12,7 @@ import { JUMPS, type JumpArgs, type SelectArgs } from './jumps.js';
 import { openWalkthrough, setEditingMode, setUpLanguages, showOnFirstStart, type EditingMode } from './onboarding.js';
 import { IndexService, rememberRecent, searchEverywhere, type SearchScope } from './index-service.js';
 import { Preferences } from './preferences.js';
+import { DebugHost } from './debug-api.js';
 import { SettingsPage } from './settings-page.js';
 import { SyntaxService } from './syntax.js';
 import { VimService } from './vim.js';
@@ -70,8 +71,11 @@ export async function activate(context: vscode.ExtensionContext) {
 	};
 
 	// Config is loaded at the end of activation, after the syntax and Vim services exist.
+	const debug = new DebugHost();
+	context.subscriptions.push(debug);
 	const config = new ConfigService({
 		context,
+		debug,
 		commands,
 		keymaps,
 		hooks,

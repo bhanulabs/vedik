@@ -145,6 +145,13 @@ describe('config split across files, with packages', () => {
 		await expect(proc.invokeCommand('user.where', [])).resolves.toBe('from node_modules');
 	});
 
+	it('gives the config its own folder as __dirname', async () => {
+		const entry = config(`import { defineConfig } from 'vedik';
+			export default defineConfig({ commands: { 'user.dir': { title: 'Dir', run: () => [__dirname, __filename] } } });`);
+		const { proc } = await load(entry);
+		await expect(proc.invokeCommand('user.dir', [])).resolves.toEqual([join(entry, '..'), entry]);
+	});
+
 	it('reports a missing package as a bundle problem', async () => {
 		const entry = config(`import { defineConfig } from 'vedik';\nimport nope from 'not-installed';\nexport default defineConfig({ leader: nope });\n`);
 		const result = await bundleConfig(entry, entry.replace('.ts', '.cjs'));
@@ -274,6 +281,62 @@ describe('ConfigProcess', () => {
 			['text.replace', [{ start: { offset: 2 }, end: { offset: 5 } }, 'x']],
 			['text.replace', [{ start: 0, end: { line: 1, character: 2 } }, '']],
 		]);
+	});
+
+	it('editor.debug forwards sessions, stepping, inspection and breakpoints to the editor', async () => {
+		const calls: [string, readonly unknown[]][] = [];
+		const entry = config(`
+			import { defineConfig } from 'vedik';
+			export default defineConfig({
+				commands: {
+					'user.debug': {
+						title: 'Debug',
+						async run(editor) {
+							await editor.debug.start('App', { noDebug: true });
+							await editor.debug.start({ type: 'node', request: 'launch', name: 'x', program: 'a.js' });
+							await editor.debug.start();
+							await editor.debug.stepOver();
+							await editor.debug.continue();
+							await editor.debug.stop({ all: true });
+							const [top] = await editor.debug.callStack();
+							await editor.debug.variables(top);
+							await editor.debug.variables();
+							await editor.debug.evaluate('a + 1', { frame: 7 });
+							await editor.debug.breakpoints.add({ path: 'a.js', line: 3 }, { condition: 'a > 1' });
+							await editor.debug.breakpoints.toggle();
+							await editor.debug.breakpoints.clear();
+							return editor.debug.isPaused();
+						},
+					},
+				},
+				hooks: { onDebugPause: (session, frame, editor) => editor.log(session.name + ' paused in ' + (frame && frame.name)) },
+			});`);
+		const { proc, manifest, logs } = await load(entry, (method, args) => {
+			calls.push([method, args]);
+			if (method === 'debug.callStack') return [{ id: 42, name: 'main', path: 'a.js', line: 3, column: 0 }];
+			if (method === 'debug.isPaused') return true;
+			return undefined;
+		});
+		expect(manifest.hooks).toEqual(['onDebugPause']);
+		await expect(proc.invokeCommand('user.debug', [])).resolves.toBe(true);
+		expect(calls).toEqual([
+			['debug.start', ['App', { noDebug: true }]],
+			['debug.start', [{ type: 'node', request: 'launch', name: 'x', program: 'a.js' }, { noDebug: false }]],
+			['debug.start', [null, { noDebug: false }]],
+			['debug.control', ['stepOver']],
+			['debug.control', ['continue']],
+			['debug.stop', [{ all: true }]],
+			['debug.callStack', []],
+			['debug.variables', [42]],
+			['debug.variables', [null]],
+			['debug.evaluate', ['a + 1', 7]],
+			['debug.breakpoints.add', [{ path: 'a.js', line: 3 }, { condition: 'a > 1', hitCondition: null, logMessage: null }]],
+			['debug.breakpoints.toggle', [null]],
+			['debug.breakpoints.clear', [null]],
+			['debug.isPaused', []],
+		]);
+		await proc.invokeHook('onDebugPause', [{ id: 's', name: 'App', type: 'node', configuration: {} }, { id: 1, name: 'main', path: 'a.js', line: 0, column: 0 }]);
+		expect(logs).toContain('App paused in main');
 	});
 
 	it('editor.cursor sends moves with their count and select', async () => {

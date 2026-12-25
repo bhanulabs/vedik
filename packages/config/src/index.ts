@@ -402,6 +402,133 @@ export interface Selections {
 }
 
 /** The editor, as seen from config code. Every call goes to the editor over RPC. */
+/** A debug configuration, as in launch.json: `type`, `request`, `name` and the debugger's own options. */
+export interface DebugConfiguration {
+	/** The debugger: `node`, `dart`, `debugpy`, `pwa-chrome`… */
+	readonly type: string;
+	readonly request: 'launch' | 'attach';
+	readonly name: string;
+	readonly [option: string]: unknown;
+}
+
+/** A running debug session. */
+export interface DebugSession {
+	readonly id: string;
+	readonly name: string;
+	/** The debugger type, e.g. `dart` or `node`. */
+	readonly type: string;
+	/** The session's configuration (with defaults the debugger filled in). */
+	readonly configuration: DebugConfiguration;
+}
+
+/** One frame of the paused thread's call stack; positions are zero-based. */
+export interface StackFrame {
+	/** The debugger's frame id. */
+	readonly id: number;
+	/** Usually the function name. */
+	readonly name: string;
+	/** The source file, when the frame has one on disk. */
+	readonly path: string | undefined;
+	readonly line: number;
+	readonly column: number;
+}
+
+export interface DebugVariable {
+	readonly name: string;
+	/** The value as the debugger shows it. */
+	readonly value: string;
+	readonly type: string | undefined;
+	/** Whether it has fields or elements to expand. */
+	readonly expandable: boolean;
+}
+
+/** A scope of a frame (Locals, Globals, Closure…) and its variables. */
+export interface DebugScope {
+	readonly name: string;
+	readonly variables: readonly DebugVariable[];
+}
+
+export interface Breakpoint {
+	readonly id: string;
+	readonly path: string;
+	/** Zero-based. */
+	readonly line: number;
+	readonly enabled: boolean;
+	readonly condition: string | undefined;
+	readonly hitCondition: string | undefined;
+	/** A logpoint: logs this message instead of pausing. `{expression}` parts are evaluated. */
+	readonly logMessage: string | undefined;
+}
+
+/** Where a breakpoint goes: a zero-based line, in `path` or the active file. */
+export interface BreakpointLocation {
+	readonly path?: string;
+	readonly line: number;
+}
+
+export interface BreakpointOptions {
+	/** Pause only when this expression is true. */
+	readonly condition?: string;
+	/** Pause only on some hits, e.g. `> 5` or `% 10` (syntax depends on the debugger). */
+	readonly hitCondition?: string;
+	/** Make it a logpoint: log this message (`{expression}` is evaluated) instead of pausing. */
+	readonly logMessage?: string;
+}
+
+export interface BreakpointsApi {
+	/** Every breakpoint on a source line. */
+	list(): Promise<Breakpoint[]>;
+	/** Add a breakpoint, by default on the cursor's line. Replaces one already on that line. */
+	add(at?: BreakpointLocation, options?: BreakpointOptions): Promise<Breakpoint>;
+	/** Remove the breakpoint on a line (default: the cursor's). Resolves false if there was none. */
+	remove(at?: BreakpointLocation): Promise<boolean>;
+	/** Add or remove the breakpoint on a line (default: the cursor's). Resolves true if one is now there. */
+	toggle(at?: BreakpointLocation): Promise<boolean>;
+	/** Remove all breakpoints, or only those in `path`. */
+	clear(path?: string): Promise<void>;
+}
+
+/**
+ * Run and inspect debug sessions: the debugger of each language (installed with its extension)
+ * does the work; this drives it.
+ *
+ * ```ts
+ * run: async (editor) => {
+ *   await editor.debug.breakpoints.add();          // on the cursor's line
+ *   await editor.debug.start('Flutter (debug)');   // a launch.json configuration, by name
+ * }
+ * ```
+ */
+export interface DebugApi {
+	/**
+	 * Start debugging: a launch.json configuration by name, a configuration object, or (no
+	 * argument) the one selected in Run and Debug, like F5. `noDebug` runs without debugging.
+	 * Resolves true once the session started.
+	 */
+	start(configuration?: string | DebugConfiguration, options?: { readonly noDebug?: boolean }): Promise<boolean>;
+	/** Stop the active session (all of them with `{ all: true }`). */
+	stop(options?: { readonly all?: boolean }): Promise<void>;
+	restart(): Promise<void>;
+	continue(): Promise<void>;
+	pause(): Promise<void>;
+	stepOver(): Promise<void>;
+	stepInto(): Promise<void>;
+	stepOut(): Promise<void>;
+	/** The active (focused) session, if any. */
+	session(): Promise<DebugSession | undefined>;
+	/** All running sessions. */
+	sessions(): Promise<DebugSession[]>;
+	/** Whether the active session is paused (at a breakpoint, a step, an exception…). */
+	isPaused(): Promise<boolean>;
+	/** The paused thread's call stack, top frame first; empty when running. */
+	callStack(): Promise<StackFrame[]>;
+	/** The scopes and variables of a frame (default: the focused one, else the top). */
+	variables(frame?: number | StackFrame): Promise<DebugScope[]>;
+	/** Evaluate an expression in a frame (default: the focused one), as the Debug Console does. */
+	evaluate(expression: string, options?: { readonly frame?: number | StackFrame }): Promise<string>;
+	readonly breakpoints: BreakpointsApi;
+}
+
 export interface Editor {
 	readonly commands: {
 		/**
@@ -436,6 +563,8 @@ export interface Editor {
 	readonly text: TextApi;
 	/** Move the cursor: `down(3)`, `lineEnd()`, `nextWord({ select: true })`, `moveTo(node.start)`… */
 	readonly cursor: CursorApi;
+	/** Start, step and inspect debug sessions; set breakpoints. */
+	readonly debug: DebugApi;
 	log(message: string): void;
 }
 
@@ -453,6 +582,12 @@ export interface SavedFile {
 export interface Hooks {
 	afterFileSave?(file: SavedFile, editor: Editor): void | Promise<void>;
 	onConfigLoaded?(editor: Editor): void | Promise<void>;
+	/** A debug session started. */
+	onDebugStart?(session: DebugSession, editor: Editor): void | Promise<void>;
+	/** The debugger paused (breakpoint, step, exception…); `frame` is where. */
+	onDebugPause?(session: DebugSession, frame: StackFrame | undefined, editor: Editor): void | Promise<void>;
+	/** A debug session ended. */
+	onDebugEnd?(session: DebugSession, editor: Editor): void | Promise<void>;
 }
 
 /** Key sequence → command (from `commands`, or its id). Sequences: `ctrl+s`, `g d`, `<leader> f s`. */

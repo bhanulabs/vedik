@@ -62,7 +62,24 @@ export type EditorApiMethod =
 	| 'text.replace'
 	| 'cursor.position'
 	| 'cursor.moveTo'
-	| 'cursor.move';
+	| 'cursor.move'
+	| 'debug.start'
+	| 'debug.stop'
+	| 'debug.control'
+	| 'debug.session'
+	| 'debug.sessions'
+	| 'debug.isPaused'
+	| 'debug.callStack'
+	| 'debug.variables'
+	| 'debug.evaluate'
+	| 'debug.breakpoints.list'
+	| 'debug.breakpoints.add'
+	| 'debug.breakpoints.remove'
+	| 'debug.breakpoints.toggle'
+	| 'debug.breakpoints.clear';
+
+/** Session actions of `editor.debug` without arguments. */
+export type DebugControl = 'continue' | 'pause' | 'stepOver' | 'stepInto' | 'stepOut' | 'restart';
 
 /** The moves of `editor.cursor`, by name. */
 export type CursorMove = 'left' | 'right' | 'up' | 'down' | 'nextWord' | 'previousWord' | 'lineStart' | 'lineEnd' | 'top' | 'bottom';

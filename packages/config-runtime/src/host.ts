@@ -1,10 +1,11 @@
 import { createRequire } from 'node:module';
-import type { Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, TextApi, CursorApi, MoveOptions, UserCommand, VedikConfig } from '@vedik/config';
+import type { DebugApi, Editor, GotoOptions, QueryMatch, SelectOptions, Selections, SyntaxApi, SyntaxNode, TextApi, CursorApi, MoveOptions, UserCommand, VedikConfig } from '@vedik/config';
 import {
 	serializeError,
 	type ChildMessage,
 	type ConfigManifest,
 	type CursorMove,
+	type DebugControl,
 	type EditorApiMethod,
 	type ParentMessage,
 	type NodeData,
@@ -12,7 +13,7 @@ import {
 } from './protocol.js';
 
 const COMMAND_ID = /^[A-Za-z][\w-]*(\.[\w-]+)+$/;
-const KNOWN_HOOKS = new Set(['afterFileSave', 'onConfigLoaded']);
+const KNOWN_HOOKS = new Set(['afterFileSave', 'onConfigLoaded', 'onDebugStart', 'onDebugPause', 'onDebugEnd']);
 
 export interface HostTransport {
 	send(message: ChildMessage): void;
@@ -53,6 +54,7 @@ export function runHost(transport: HostTransport): void {
 		selections: selectionsApi(call),
 		text: textApi(call),
 		cursor: cursorApi(call),
+		debug: debugApi(call),
 		log: (message) => transport.send({ t: 'log', message: String(message) }),
 	};
 
@@ -321,6 +323,52 @@ function textApi(call: (method: EditorApiMethod, ...args: unknown[]) => Promise<
 		},
 		delete: async (range) => {
 			await call('text.replace', rangeData(range), '');
+		},
+	};
+}
+
+/** A frame as sent to the editor: its id (a `StackFrame` or a frame id), or null for the focused one. */
+function frameId(frame: unknown): number | null {
+	if (typeof frame === 'number') return frame;
+	if (frame && typeof frame === 'object' && typeof (frame as { id?: unknown }).id === 'number') return (frame as { id: number }).id;
+	return null;
+}
+
+function debugApi(call: (method: EditorApiMethod, ...args: unknown[]) => Promise<any>): DebugApi {
+	const control = (action: DebugControl) => async () => {
+		await call('debug.control', action);
+	};
+	const location = (at: unknown) => (at && typeof at === 'object' ? { path: (at as { path?: unknown }).path ?? null, line: (at as { line?: unknown }).line } : null);
+	return {
+		start: (configuration, options) => call('debug.start', configuration ?? null, { noDebug: options?.noDebug === true }),
+		stop: async (options) => {
+			await call('debug.stop', { all: options?.all === true });
+		},
+		restart: control('restart'),
+		continue: control('continue'),
+		pause: control('pause'),
+		stepOver: control('stepOver'),
+		stepInto: control('stepInto'),
+		stepOut: control('stepOut'),
+		session: () => call('debug.session'),
+		sessions: () => call('debug.sessions'),
+		isPaused: () => call('debug.isPaused'),
+		callStack: () => call('debug.callStack'),
+		variables: (frame) => call('debug.variables', frameId(frame)),
+		evaluate: (expression, options) => call('debug.evaluate', String(expression), frameId(options?.frame)),
+		breakpoints: {
+			list: () => call('debug.breakpoints.list'),
+			add: (at, options) =>
+				call('debug.breakpoints.add', location(at), {
+					condition: options?.condition ?? null,
+					hitCondition: options?.hitCondition ?? null,
+					logMessage: options?.logMessage ?? null,
+				}),
+			remove: (at) => call('debug.breakpoints.remove', location(at)),
+			toggle: (at) => call('debug.breakpoints.toggle', location(at)),
+			clear: async (path) => {
+				await call('debug.breakpoints.clear', path ?? null);
+			},
 		},
 	};
 }

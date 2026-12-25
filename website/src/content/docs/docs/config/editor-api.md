@@ -211,6 +211,66 @@ The moves that take a count also take options: `down(3)` is `down({ count: 3 })`
 
 For several cursors at chosen places, use [`editor.selections.set`](#editorselections).
 
+## `editor.debug`
+
+Start, step and inspect debug sessions, and set breakpoints. The debugger of each language does the
+work (Dart & Flutter, Python's debugpy, the built-in JavaScript/TypeScript debugger…); `editor.debug`
+drives it the way the Run and Debug view does. Lines and columns are zero-based, like the rest of
+the API.
+
+```ts
+'user.debugHere': {
+  title: 'Debug: break here and run',
+  run: async (editor) => {
+    await editor.debug.breakpoints.add();          // on the cursor's line
+    await editor.debug.start('Flutter (debug)');   // a launch.json configuration, by name
+  },
+},
+```
+
+| Call | What it does |
+|---|---|
+| `start(config?, { noDebug? })` | Start a launch.json configuration by name, a configuration object (`{ type, request, name, … }`), or with no argument the one selected in Run and Debug, like <kbd>F5</kbd>. Resolves `true` once the session started |
+| `stop({ all? })` | Stop the active session, or all of them |
+| `restart()`, `continue()`, `pause()` | Control the active session |
+| `stepOver()`, `stepInto()`, `stepOut()` | Step the paused thread |
+| `session()`, `sessions()` | The active session and all running ones: `{ id, name, type, configuration }` |
+| `isPaused()` | Whether the active session is stopped at a breakpoint, a step or an exception |
+| `callStack()` | The paused thread's frames, top first: `{ id, name, path, line, column }`; empty while running |
+| `variables(frame?)` | Scopes and their variables, `[{ name, variables: [{ name, value, type, expandable }] }]`, of a frame (default: the focused one, else the top). Expensive scopes such as Globals come without their variables |
+| `evaluate(expression, { frame? })` | Evaluate in a frame, as the Debug Console does, and return the result as text |
+
+A config can also start a debugger with an inline configuration, so a command can carry its own
+launch setup:
+
+```ts
+await editor.debug.start({
+  type: 'node', request: 'launch', name: 'Script',
+  program: '${workspaceFolder}/scripts/seed.js',
+});
+```
+
+### Breakpoints
+
+`editor.debug.breakpoints` works on source-line breakpoints. A location is `{ path?, line }`: a
+path absolute or relative to the workspace folder, and without one the active file. With no
+location at all, the cursor's line.
+
+```ts
+await editor.debug.breakpoints.add({ path: 'lib/main.dart', line: 41 }, { condition: 'count > 3' });
+await editor.debug.breakpoints.add(undefined, { logMessage: 'user is {user.name}' }); // a logpoint
+await editor.debug.breakpoints.toggle();     // on the cursor's line
+const all = await editor.debug.breakpoints.list();
+await editor.debug.breakpoints.clear('lib/main.dart');
+```
+
+`add` takes `condition`, `hitCondition` (`> 5`, `% 10`…, as the debugger understands it) and
+`logMessage`, which turns the breakpoint into a logpoint; it replaces a breakpoint already on that
+line. `remove` and `toggle` resolve whether a breakpoint was removed or is now there.
+
+For reacting to sessions, see the `onDebugStart`, `onDebugPause` and `onDebugEnd`
+[hooks](/docs/config/hooks/).
+
 ## `editor.log(message)`
 
 Write a line to the **Vedik Config** output channel (leader <kbd>v</kbd> <kbd>l</kbd>). It doesn't
@@ -224,5 +284,4 @@ packages (installed in `~/.vedik`) all work directly.
 ## Coming next
 
 The API grows with each milestone. Planned additions include `editor.buffers`,
-`editor.motion.register` for custom Vim motions, `editor.index` (queries over the project index) and `editor.debug`
-(M4). See the [roadmap](/docs/project/roadmap/).
+`editor.motion.register` for custom Vim motions and `editor.index` (queries over the project index). See the [roadmap](/docs/project/roadmap/).
