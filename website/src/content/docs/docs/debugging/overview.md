@@ -8,8 +8,8 @@ sidebar:
     variant: note
 ---
 
-<span class="status available">Debugger, config.ts configurations, editor.debug, Smart Step Into: available</span>
-<span class="status planned">Frame → project index, inline values: planned · M4</span>
+<span class="status available">Debugger, config.ts configurations, editor.debug, Smart Step Into, frame → project index: available</span>
+<span class="status planned">Inline values: planned</span>
 
 ## The debugger
 
@@ -57,6 +57,18 @@ into the one you pick. Tree-sitter finds the calls (Dart, TypeScript, JavaScript
 debugger's step-in targets are used where it has them. See
 [Smart Step Into](/docs/config/editor-api/#smart-step-into).
 
+## From a frame to the code around it
+
+**Go from Frame…** (right-click a frame in the Call Stack view, or leader <kbd>d</kbd> <kbd>f</kbd>
+while paused) finds the function the frame is in and offers, for it:
+
+- **Go to** its declaration.
+- **Find Usages** and **Callers** (call hierarchy), from the [project index](/docs/intelligence/find-usages-and-hierarchies/).
+- **Implementations** (overrides, implementing classes).
+- **Related tests:** test files that mention the function, and the test file named after its
+  file (`repo_test.dart`, `format.test.ts`, `test_db.py`).
+- **Dependencies of this file**, in the [dependency graph](/docs/intelligence/dependency-graph/).
+
 ## Scripting the debugger
 
 [`editor.debug`](/docs/config/editor-api/#editordebug) starts, steps and inspects sessions from
@@ -76,13 +88,11 @@ hooks: {
 
 The leader <kbd>d</kbd> group: <kbd>d</kbd> start (pick), <kbd>D</kbd> start (F5), <kbd>b</kbd> /
 <kbd>B</kbd> toggle / remove all breakpoints, <kbd>c</kbd> continue, <kbd>n</kbd> / <kbd>i</kbd> /
-<kbd>o</kbd> step over / into / out, <kbd>s</kbd> Smart Step Into, <kbd>r</kbd> restart,
+<kbd>o</kbd> step over / into / out, <kbd>s</kbd> Smart Step Into, <kbd>f</kbd> go from the frame, <kbd>r</kbd> restart,
 <kbd>q</kbd> stop, <kbd>e</kbd> evaluate the selection, <kbd>v</kbd> the Run and Debug view.
 
 ## Coming next
 
-- **Stack frame → project index.** From any frame, jump to the declaration, usages,
-  implementations and related tests.
 - **Better inline values** next to the executing line.
 - **AI-assisted debugging** with [Claude](/docs/ai/claude-agent/). Evaluating expressions runs code, so
   every evaluation Claude requests needs your explicit approval.

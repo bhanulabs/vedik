@@ -59,6 +59,7 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>d</kbd> <kbd>b</kbd> / <kbd>d</kbd> <kbd>B</kbd> | Toggle breakpoint / remove all breakpoints |
 | <kbd>d</kbd> <kbd>c</kbd> | Continue |
 | <kbd>d</kbd> <kbd>n</kbd> / <kbd>d</kbd> <kbd>i</kbd> / <kbd>d</kbd> <kbd>o</kbd> | Step over / into / out |
+| <kbd>d</kbd> <kbd>f</kbd> | [Go from the frame](/docs/debugging/overview/#from-a-frame-to-the-code-around-it): its function's usages, callers, implementations, tests |
 | <kbd>d</kbd> <kbd>s</kbd> | [Smart Step Into](/docs/config/editor-api/#smart-step-into): pick which call on the line to step into |
 | <kbd>d</kbd> <kbd>r</kbd> / <kbd>d</kbd> <kbd>q</kbd> | Restart / stop |
 | <kbd>d</kbd> <kbd>e</kbd> | Evaluate the selection in the Debug Console |

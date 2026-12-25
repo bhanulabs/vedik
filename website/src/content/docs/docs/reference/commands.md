@@ -39,6 +39,7 @@ config with `editor.commands.execute(id)`.
 | `vedik.refactor.safeDelete` | Safe Delete | Delete the declaration at the cursor if nothing uses it (<kbd>Alt</kbd>+<kbd>Delete</kbd>, leader <kbd>r</kbd> <kbd>d</kbd>) |
 | `vedik.refactor.safeDeleteFile` | Safe Delete File | Delete a file (to the trash) if no file imports it (Explorer menu, leader <kbd>r</kbd> <kbd>D</kbd>) |
 | `vedik.debug.start` | Start Debugging… | Pick a debug configuration from config.ts or launch.json and start it (leader <kbd>d</kbd> <kbd>d</kbd>) |
+| `vedik.debug.frameActions` | Go from Frame… | While paused: the focused frame's function, then its declaration, usages, callers, implementations, related tests or file dependencies (Call Stack menu, leader <kbd>d</kbd> <kbd>f</kbd>) |
 | `vedik.debug.smartStepInto` | Smart Step Into | While paused: pick one of the calls on the line and step into it (<kbd>Shift</kbd>+<kbd>F7</kbd>, leader <kbd>d</kbd> <kbd>s</kbd>) |
 | `vedik.index.toggleGenerated` | Go to Generated File or Source | In a generated file, open its source; in a source file, its generated files (`*.g.dart`, `*.freezed.dart`…) |
 | `vedik.flutter.menu` | Flutter Actions | Every action of the [Flutter preset](/docs/languages/flutter-dart/#the-flutter-preset) in one list |

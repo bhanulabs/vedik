@@ -28,11 +28,42 @@ export function globToRegExp(glob: string): RegExp {
 }
 
 /** Files frameworks, tools and test runners load by themselves: never "unused" for having no importers. */
+/** Test files, in every language: test folders, `*_test.dart`, `*.test.ts`, `*.spec.js`, `test_*.py`. */
+const TESTS: readonly RegExp[] = [
+	/(^|\/)(test|tests|__tests__|integration_test|test_driver|spec|e2e)\//i,
+	/[._-](test|spec|e2e)\.[^/]+$/i,
+	/(^|\/)test_[^/]*\.py$/i,
+];
+
+/** Whether a path (relative or absolute, any separator) is a test file. */
+export function isTestFile(path: string): boolean {
+	const p = path.replace(/\\/g, '/');
+	return TESTS.some((re) => re.test(p));
+}
+
+/**
+ * The test files a source file's tests are usually in, by name: `repo.dart` → `repo_test.dart`,
+ * `format.ts` → `format.test.ts` / `format.spec.ts`, `db.py` → `test_db.py` / `db_test.py`.
+ * File names only (lowercase), to match against the project's files.
+ */
+export function testFileNames(file: string): string[] {
+	const name = (file.replace(/\\/g, '/').split('/').pop() ?? '').toLowerCase();
+	const dot = name.lastIndexOf('.');
+	if (dot <= 0) return [];
+	const stem = name.slice(0, dot);
+	const ext = name.slice(dot);
+	if (ext === '.dart') return [`${stem}_test.dart`];
+	if (ext === '.py') return [`test_${stem}.py`, `${stem}_test.py`];
+	const base = ext.replace(/x$/, '');
+	return [...new Set([ext, base, `${base}x`])].flatMap((e) => [`${stem}.test${e}`, `${stem}.spec${e}`]);
+}
+
 const ENTRY_POINTS: readonly RegExp[] = [
 	// Tests, in every language.
-	/(^|\/)(test|tests|__tests__|__mocks__|integration_test|test_driver|spec|e2e|testing)\//i,
-	/[._-](test|spec|e2e|stories|story)\.[^/]+$/i,
-	/(^|\/)(test_[^/]*|conftest)\.py$/i,
+	...TESTS,
+	/(^|\/)(__mocks__|testing)\//i,
+	/[._-](stories|story)\.[^/]+$/i,
+	/(^|\/)conftest\.py$/i,
 	// Dart: apps, executables, tools, web entry, build hooks.
 	/(^|\/)lib\/main[^/]*\.dart$/,
 	/(^|\/)(bin|tool|web|hook)\/[^/]+\.dart$/,

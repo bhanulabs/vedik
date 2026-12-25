@@ -3,9 +3,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nodeWasmResolver } from '@vedik/syntax-engine/node';
-import { Indexer, globToRegExp, isEntryPoint, isUnusedSymbol, occurrences, unusedFiles } from '../src/index.js';
+import { Indexer, globToRegExp, isEntryPoint, isTestFile, isUnusedSymbol, occurrences, testFileNames, unusedFiles } from '../src/index.js';
 
 describe('rules', () => {
+	it('test files and their names', () => {
+		for (const p of ['test/repo_test.dart', 'src/a.test.ts', 'web/b.spec.tsx', 'tests/test_db.py', 'server/db_test.py', 'C:\\p\\__tests__\\x.js']) expect(isTestFile(p), p).toBe(true);
+		for (const p of ['lib/repo.dart', 'src/latest.ts', 'contest.py']) expect(isTestFile(p), p).toBe(false);
+		expect(testFileNames('lib/data/repo.dart')).toEqual(['repo_test.dart']);
+		expect(testFileNames('server/db.py')).toEqual(['test_db.py', 'db_test.py']);
+		expect(testFileNames('src/Button.tsx')).toEqual(['button.test.tsx', 'button.spec.tsx', 'button.test.ts', 'button.spec.ts']);
+	});
+
 	it('globs', () => {
 		expect(globToRegExp('lib/**/*.g.dart').test('lib/a/b/c.g.dart')).toBe(true);
 		expect(globToRegExp('lib/**/*.g.dart').test('lib/c.g.dart')).toBe(true);

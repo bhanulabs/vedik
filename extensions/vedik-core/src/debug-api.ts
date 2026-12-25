@@ -475,6 +475,13 @@ export class DebugHost implements vscode.Disposable {
 		});
 	}
 
+	/** The frame focused in the Call Stack view, else the top frame; undefined unless paused. */
+	async focusedFrame(): Promise<FrameData | undefined> {
+		const session = vscode.debug.activeDebugSession;
+		if (!session || !this.#paused.has(session.id)) return undefined;
+		return this.#focusedFrameData(session, await this.callStack());
+	}
+
 	async #focusedFrameData(session: vscode.DebugSession, stack: readonly FrameData[]): Promise<FrameData | undefined> {
 		const id = await this.#focusedFrame(session);
 		return stack.find((f) => f.id === id) ?? stack[0];

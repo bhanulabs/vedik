@@ -265,6 +265,12 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.debug.frameActions",
+				"title": "Go from Frame…",
+				"category": "Vedik",
+				"enablement": "inDebugMode && debugState == 'stopped'"
+			},
+			{
 				"command": "vedik.unused.find",
 				"title": "Find Unused Code",
 				"category": "Vedik",
@@ -802,6 +808,13 @@
 					"command": "vedik.refactor.safeDelete",
 					"group": "1_modification@0.5",
 					"when": "editorTextFocus && !editorReadonly && resourceScheme == file"
+				}
+			],
+			"debug/callstack/context": [
+				{
+					"command": "vedik.debug.frameActions",
+					"when": "callStackItemType == 'stackFrame'",
+					"group": "navigation@0"
 				}
 			],
 			"view/title": [

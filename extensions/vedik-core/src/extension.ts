@@ -16,6 +16,7 @@ import { DebugHost } from './debug-api.js';
 import { Refactorings } from './refactor.js';
 import { DependencyGraphView } from './graph-view.js';
 import { UnusedCodeView } from './unused-view.js';
+import { FrameActions } from './frame-actions.js';
 import { SettingsPage } from './settings-page.js';
 import { callSites, supportsCallSites } from '@vedik/syntax-engine';
 import { SyntaxService } from './syntax.js';
@@ -127,6 +128,7 @@ export async function activate(context: vscode.ExtensionContext) {
 	const refactorings = new Refactorings(usages, index, output);
 	const graphView = new DependencyGraphView(index, output);
 	const unusedView = new UnusedCodeView(index, refactorings, output);
+	const frameActions = new FrameActions(debug, index);
 	context.subscriptions.push(graphView, unusedView);
 	context.subscriptions.push(
 		index,
@@ -254,6 +256,7 @@ export async function activate(context: vscode.ExtensionContext) {
 			category: 'Vedik',
 			execute: (uri) => graphView.show(uri instanceof vscode.Uri ? uri : undefined),
 		}),
+		register({ id: 'vedik.debug.frameActions', title: 'Go from Frame…', category: 'Vedik', execute: () => frameActions.menu() }),
 		register({ id: 'vedik.unused.find', title: 'Find Unused Code', category: 'Vedik', execute: () => unusedView.find() }),
 		vscode.commands.registerCommand('vedik.unused.safeDelete', (node) => unusedView.safeDelete(node)),
 		vscode.commands.registerCommand('vedik.unused.ignore', (node) => unusedView.ignore(node)),
@@ -352,7 +355,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	showOnFirstStart(context);
 	// Exposed for other built-in Vedik extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, unusedView, flutter, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, unusedView, frameActions, flutter, executeAny };
 }
 
 export function deactivate() {}
