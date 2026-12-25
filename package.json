@@ -15,6 +15,7 @@
 		"product:check": "node scripts/apply-product.mjs --check",
 		"patches:apply": "node scripts/apply-patches.mjs",
 		"test:flutter-acceptance": "node scripts/flutter-acceptance.mjs",
+		"test:debug-acceptance": "node scripts/debug-acceptance.mjs",
 		"dev": "node scripts/dev.mjs",
 		"theme": "node scripts/build-theme.mjs",
 		"package:windows": "node scripts/package-windows.mjs"

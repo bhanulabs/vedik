@@ -12,3 +12,4 @@ Thumbs.db
 __pycache__/
 .astro/
 /VSCode-win32-*/
+.acceptance/

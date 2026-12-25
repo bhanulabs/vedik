@@ -31,6 +31,10 @@ Debug adapters come with language extensions from Open VSX:
 | Rust, C, C++ | CodeLLDB (`vadimcn.vscode-lldb`) |
 | Java | Java Debug (`vscjava.vscode-java-debug`) |
 
+Flutter (Dart-Code) and FastAPI (debugpy) are covered by an end-to-end test (`pnpm test:debug-acceptance` in the repo): a desktop
+Flutter app and a FastAPI service debugged entirely from `config.ts`, with breakpoints, the call
+stack, variables, evaluation, Smart Step Into and the debug hooks.
+
 ## Debug configurations in config.ts
 
 Define launch configurations in `~/.vedik/config.ts`, next to (or instead of) `launch.json`.

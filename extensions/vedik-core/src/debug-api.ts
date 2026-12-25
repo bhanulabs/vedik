@@ -209,7 +209,13 @@ export class DebugHost implements vscode.Disposable {
 						if (m.event === 'stopped') {
 							this.#stops.set(session.id, (this.#stops.get(session.id) ?? 0) + 1);
 							this.#paused.set(session.id, m.body?.threadId ?? this.#paused.get(session.id) ?? 0);
-							if (!this.#smartStepping) void this.#topFrame(session).then((frame) => this.#onDidPause.fire({ session, frame }));
+							if (!this.#smartStepping) {
+								void this.#pauseFrame(session).then((frame) => {
+									// No stack: a stop the adapter resumed by itself (Dart pauses each isolate at start
+									// to set breakpoints). The user never saw it, so it isn't a pause.
+									if (frame) this.#onDidPause.fire({ session, frame });
+								});
+							}
 							this.#stopListeners.forEach((l) => l(session.id));
 						} else if (m.event === 'continued' || m.event === 'terminated' || m.event === 'exited') {
 							this.#paused.delete(session.id);
@@ -218,6 +224,17 @@ export class DebugHost implements vscode.Disposable {
 				}),
 			}),
 		);
+	}
+
+	/** The top frame of a stop; a moment later once more if the stack can't be read yet. */
+	async #pauseFrame(session: vscode.DebugSession): Promise<FrameData | undefined> {
+		const stop = this.#stops.get(session.id);
+		const frame = await this.#topFrame(session);
+		if (frame) return frame;
+		await new Promise((r) => setTimeout(r, 300));
+		// Stopped again meanwhile: that stop reports itself.
+		if (!this.#paused.has(session.id) || this.#stops.get(session.id) !== stop) return undefined;
+		return this.#topFrame(session);
 	}
 
 	dispose(): void {
