@@ -1,0 +1,88 @@
+name: Upstream
+
+# Early warning for the monthly Code-OSS merge (docs/UPSTREAM.md): every week, do Vedik's fork
+# patches still apply to upstream main, and does Code-OSS still compile with them? Run it by hand
+# from the Actions tab or with `gh workflow run upstream.yml -f ref=<branch or tag>`.
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays, 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'microsoft/vscode branch or tag to check (main, release/1.152, 1.152.0)'
+        default: main
+
+permissions:
+  contents: read
+
+env:
+  REF: ${{ inputs.ref || 'main' }}
+
+jobs:
+  patches:
+    name: Patches apply
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check every patch against ${{ env.REF }}
+        run: |
+          set -o pipefail
+          node scripts/upstream-check.mjs "$REF" | tee check.txt
+      - name: Summary
+        if: always()
+        run: |
+          { echo '### Vedik patches against `'"$REF"'`'; echo; echo '```'; cat check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  compile:
+    name: Code-OSS compiles with the patches
+    needs: patches
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Move code-oss to ${{ env.REF }} and apply the patches
+        run: |
+          set -euo pipefail
+          cd code-oss
+          if [[ "$REF" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then src="refs/tags/$REF"; else src="$REF"; fi
+          git fetch --depth=1 --no-tags origin "$src"
+          git checkout --detach FETCH_HEAD
+          git log -1 --format='%h %cs %s'
+          for p in ../patches/*.patch; do
+            # The patches job reported which need a three-way merge; here they only have to apply.
+            git apply --3way "$p" || { echo "::error::$(basename "$p") does not apply to $REF"; exit 1; }
+          done
+          cd ..
+          node scripts/apply-product.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: code-oss/.nvmrc
+      - name: Install pnpm (the version code-oss pins)
+        working-directory: code-oss
+        run: npm install -g "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+      - name: Install system packages (code-oss's own list)
+        run: |
+          sudo apt-get update
+          grep -v '^[[:space:]]*$' code-oss/.github/actions/install-linux-packages/packages.txt | xargs sudo apt-get install -y
+      - name: Install dependencies
+        working-directory: code-oss
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+        run: |
+          pnpm run preinstall
+          for i in 1 2 3; do
+            pnpm install --frozen-lockfile && exit 0
+            echo "pnpm install failed ($i)"; sleep 30
+          done
+          exit 1
+      - name: Compile
+        working-directory: code-oss
+        run: pnpm run compile

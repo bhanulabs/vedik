@@ -306,7 +306,9 @@ Estimates assume one experienced full-time engineer reusing Code-OSS. Treat them
 ## 7. Upstream maintenance rules
 
 - Pin a release tag and merge upstream **monthly**. CI builds against upstream `main` weekly to
-  catch breakage early.
+  catch breakage early. (✓ 2026-12-26: `scripts/upstream-check.mjs` checks the patches against any upstream ref; the
+  `Upstream` workflow runs it and compiles Code-OSS `main` with the patches every Monday; the merge steps are in
+  `docs/UPSTREAM.md`. 1.151.1 is still the newest release.)
 - Product changes go in separate, labeled commits; `docs/fork-patches.md` lists every core patch.
 - Don't modify Monaco unless you have no other option. Prefer contributions and extensions.
 

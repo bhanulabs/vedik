@@ -13,7 +13,7 @@ risk is that a fork drifts from upstream and becomes too costly to merge.
 ## Decision
 
 - Include `microsoft/vscode` as the `code-oss/` git submodule, pinned to a **release tag**
-  (currently 1.151.1).
+  (currently 1.151.1), moved monthly as `docs/UPSTREAM.md` describes.
 - Vedik features live **outside** `code-oss/`: in `packages/` (engines) and `extensions/`
   (built-in extensions that host them). We patch `code-oss/src/**` only when no extension point
   exists.
