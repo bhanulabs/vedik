@@ -21,7 +21,7 @@ parallel: **platform & editing**, and **code intelligence**.
 
 ## Now and next
 
-M0–M6 are done, and the [downloadable alpha](/docs/start/installation/) 0.4.0 has all of them. In M7, the [extension compatibility suite](/docs/extensions/vscode-extensions/#tested-extensions) is done: 14 popular Open VSX extensions, checked across all five tiers.
+M0–M6 are done, and the [downloadable alpha](/docs/start/installation/) 0.4.1 has all of them. In M7, the [extension compatibility suite](/docs/extensions/vscode-extensions/#tested-extensions) is done: 14 popular Open VSX extensions, checked across all five tiers.
 
 In order:
 

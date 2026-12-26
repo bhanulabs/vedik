@@ -70,7 +70,7 @@ Last run 2026-12-26 against Vedik packaged build (Code-OSS 1.151.1).
 The suite has found two problems so far, both fixed:
 
 - **Installing any extension failed** in alpha 0.3.0 ("Signature verification was not executed"). Fixed in 0.4.0.
-- **Todo Tree doesn't start** in alpha 0.4.0, because Code-OSS 1.151 moved the ripgrep it looks for. Fixed in the next alpha. Until then, set `"todo-tree.ripgrep.ripgrep"` to `<Vedik folder>\resources\app\node_modules.asar.unpacked\@vscode\ripgrep-universal\bin\win32-x64\rg.exe`.
+- **Todo Tree didn't start** in alpha 0.4.0, because Code-OSS 1.151 moved the ripgrep it looks for. Fixed in 0.4.1.
 
 ## Installing a .vsix
 
