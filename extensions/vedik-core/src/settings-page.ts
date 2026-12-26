@@ -219,7 +219,7 @@ function installedThemes(): PageState['appearance']['themes'] {
 			byId.set(id, { id, label: theme.label ?? id, kind });
 		}
 	}
-	const first = ['Vedik', 'Mariana'];
+	const first = ['Vedik'];
 	return [...byId.values()].sort((a, b) => {
 		const pa = first.indexOf(a.id), pb = first.indexOf(b.id);
 		if (pa !== pb) return (pa === -1 ? first.length : pa) - (pb === -1 ? first.length : pb);
@@ -443,7 +443,7 @@ function render() {
 	<p class="section-note">The theme previews as you pick it.</p>
 	<div class="card">
 		<div class="row">
-			<div><div class="label">Color theme \${wsNote(a.theme)}</div><div class="desc">Vedik is designed for long sessions; Mariana is Sublime Text's scheme.</div></div>
+			<div><div class="label">Color theme \${wsNote(a.theme)}</div><div class="desc">Vedik is designed for long sessions. Themes from Open VSX appear here too.</div></div>
 			<select id="theme" data-key="workbench.colorTheme" aria-label="Color theme">\${themeGroups}</select>
 		</div>
 		<div class="row">

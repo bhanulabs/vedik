@@ -38,11 +38,10 @@ pairs alternate between three quiet tints instead of a rainbow.
 
 ## Changing it
 
-Pick another theme with **Preferences: Color Theme** (`Ctrl+K Ctrl+T`). **Mariana**, Sublime Text's
-own color scheme, is built in too:
+Pick another theme with **Preferences: Color Theme** (`Ctrl+K Ctrl+T`), or set it in settings:
 
 ```json
-{ "workbench.colorTheme": "Mariana" }
+{ "workbench.colorTheme": "Dark Modern" }
 ```
 
 Every theme from VS Code and from Open VSX works. To change a few colors, use
