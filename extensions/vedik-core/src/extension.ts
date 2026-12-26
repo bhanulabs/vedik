@@ -4,6 +4,9 @@ import { DefaultCommandRegistry, DefaultEventBus, HookRegistry, KeymapEngine } f
 import { ConfigService } from './config.js';
 import { COMMAND_LABELS, DEFAULT_LEADER_KEYMAP, DEFAULT_VIM_KEYMAP, DEFAULT_VIM_VISUAL_KEYMAP } from './default-keymap.js';
 import { FlutterService, WIDGET_ACTIONS } from './flutter.js';
+import { NodePreset } from './node-preset.js';
+import { PresetRegistry } from './presets.js';
+import { PythonPreset } from './python-preset.js';
 import { ProviderLensProvider, showProviderUsages } from './riverpod.js';
 import { FindUsages } from './usages.js';
 import { Hierarchies } from './hierarchy.js';
@@ -191,13 +194,19 @@ export async function activate(context: vscode.ExtensionContext) {
 			query ?? '',
 		);
 
-	const flutter = new FlutterService(context, keymaps, output, syntax);
+	// Workspace presets: each binds <leader> m for the files of its projects (presets.ts).
+	const presets = new PresetRegistry();
+	const flutter = new FlutterService(context, keymaps, output, syntax, presets);
+	const python = new PythonPreset({ context, keymaps, output, registry: presets });
+	const node = new NodePreset({ context, keymaps, output, registry: presets });
 	context.subscriptions.push(
 		flutter,
+		python,
+		node,
 		vscode.languages.registerCodeLensProvider({ language: 'dart', scheme: 'file' }, new ProviderLensProvider(index)),
 	);
 
-	const vim = new VimService({ keymaps, syntax, output, executeAny });
+	const vim = new VimService({ keymaps, syntax, output, executeAny, contextKeys: (document) => presets.contextKeys(document) });
 	// The vedik.leader and vedik.syntax.keys settings, under what config.ts sets.
 	const preferences = new Preferences({ keymaps, vim, output });
 	context.subscriptions.push(
@@ -238,6 +247,8 @@ export async function activate(context: vscode.ExtensionContext) {
 					label,
 					run: (id) => executeAny(id, [], 'keyboard'),
 					leader: () => keymaps.leader,
+					contextKeys: presets.contextKeys(),
+					prefixLabels: presets.prefixLabels(),
 					...(args?.mode ? { mode: args.mode } : {}),
 				}),
 		}),
@@ -336,6 +347,40 @@ export async function activate(context: vscode.ExtensionContext) {
 			execute: () => debug.smartStepInto().catch((e: Error) => void vscode.window.showInformationMessage(e.message)),
 		}),
 		register({ id: 'vedik.index.toggleGenerated', title: 'Go to Generated File or Source', category: 'Vedik', execute: () => index.toggleGenerated() }),
+		// Python preset
+		register({ id: 'vedik.python.menu', title: 'Python Actions', category: 'Vedik', execute: () => python.menu((id) => executeAny(id, [], 'keyboard'), label) }),
+		register({ id: 'vedik.python.run', title: 'Python: Debug App (FastAPI) or Current File', category: 'Vedik', execute: () => python.run() }),
+		register({ id: 'vedik.python.runWithoutDebugging', title: 'Python: Run Without Debugging (uvicorn --reload)', category: 'Vedik', execute: () => python.runWithoutDebugging() }),
+		register({ id: 'vedik.python.runFile', title: 'Python: Debug Current File', category: 'Vedik', execute: () => python.runFile() }),
+		register({ id: 'vedik.python.routes', title: 'Python: Go to FastAPI Route…', category: 'Vedik', execute: () => python.goToRoute() }),
+		register({ id: 'vedik.python.openDocs', title: 'Python: Open FastAPI Docs (/docs)', category: 'Vedik', execute: () => python.openDocs() }),
+		register({ id: 'vedik.python.selectInterpreter', title: 'Python: Select Interpreter', category: 'Vedik', execute: () => python.selectInterpreter() }),
+		register({ id: 'vedik.python.repl', title: 'Python: Start REPL', category: 'Vedik', execute: () => python.repl() }),
+		register({ id: 'vedik.python.lint', title: 'Python: Lint (ruff check)', category: 'Vedik', execute: () => python.runTask('lint') }),
+		register({ id: 'vedik.python.fix', title: 'Python: Fix Lint Problems (ruff check --fix)', category: 'Vedik', execute: () => python.runTask('fix') }),
+		register({ id: 'vedik.python.test', title: 'Python: Run pytest', category: 'Vedik', execute: () => python.runTask('test') }),
+		register({ id: 'vedik.python.runTask', title: 'Python: Run Task…', category: 'Vedik', execute: () => python.pickTask() }),
+		register({ id: 'vedik.python.addPackage', title: 'Python: Add Package…', category: 'Vedik', execute: () => python.addPackage() }),
+		register({ id: 'vedik.python.sync', title: 'Python: Install Dependencies (uv sync)', category: 'Vedik', execute: () => python.runTask('sync') }),
+		register({ id: 'vedik.python.createLaunchConfigs', title: 'Python: Create Run Configurations', category: 'Vedik', execute: () => python.createLaunchConfigs() }),
+		register({ id: 'vedik.python.installExtensions', title: 'Python: Install Recommended Extensions', category: 'Vedik', execute: () => python.installExtensions() }),
+		// Node.js preset
+		register({ id: 'vedik.node.menu', title: 'Node.js Actions', category: 'Vedik', execute: () => node.menu((id) => executeAny(id, [], 'keyboard'), label) }),
+		register({ id: 'vedik.node.dev', title: 'Node.js: Start Dev Server', category: 'Vedik', execute: () => node.dev() }),
+		register({ id: 'vedik.node.stop', title: 'Node.js: Stop Dev Server', category: 'Vedik', execute: () => node.stop() }),
+		register({ id: 'vedik.node.debugDev', title: 'Node.js: Debug Dev Server', category: 'Vedik', execute: () => node.debugDev() }),
+		register({ id: 'vedik.node.debugBrowser', title: 'Node.js: Debug in Browser', category: 'Vedik', execute: () => node.debugBrowser() }),
+		register({ id: 'vedik.node.open', title: 'Node.js: Open in Browser', category: 'Vedik', execute: () => node.open() }),
+		register({ id: 'vedik.node.runScript', title: 'Node.js: Run Script…', category: 'Vedik', execute: () => node.runScript() }),
+		register({ id: 'vedik.node.build', title: 'Node.js: Build', category: 'Vedik', execute: () => node.build() }),
+		register({ id: 'vedik.node.lint', title: 'Node.js: Lint', category: 'Vedik', execute: () => node.lint() }),
+		register({ id: 'vedik.node.typecheck', title: 'Node.js: Type-Check', category: 'Vedik', execute: () => node.typecheck() }),
+		register({ id: 'vedik.node.test', title: 'Node.js: Run Test Script', category: 'Vedik', execute: () => node.test() }),
+		register({ id: 'vedik.node.install', title: 'Node.js: Install Dependencies', category: 'Vedik', execute: () => node.install() }),
+		register({ id: 'vedik.node.addPackage', title: 'Node.js: Add Package…', category: 'Vedik', execute: () => node.addPackage(false) }),
+		register({ id: 'vedik.node.addDevPackage', title: 'Node.js: Add Dev Package…', category: 'Vedik', execute: () => node.addPackage(true) }),
+		register({ id: 'vedik.node.createLaunchConfigs', title: 'Node.js: Create Run Configurations', category: 'Vedik', execute: () => node.createLaunchConfigs() }),
+		register({ id: 'vedik.node.installExtensions', title: 'Node.js: Install Recommended Extensions', category: 'Vedik', execute: () => node.installExtensions() }),
 		register({ id: 'vedik.flutter.menu', title: 'Flutter Actions', category: 'Vedik', execute: () => flutter.menu((id) => executeAny(id, [], 'keyboard'), label) }),
 		register({ id: 'vedik.flutter.run', title: 'Flutter: Run App', category: 'Vedik', execute: () => flutter.run() }),
 		register({ id: 'vedik.flutter.runWithoutDebugging', title: 'Flutter: Run Without Debugging', category: 'Vedik', execute: () => flutter.run({ noDebug: true }) }),
@@ -421,7 +466,7 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	showOnFirstStart(context);
 	// Exposed for other built-in Vedik extensions.
-	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, unusedView, frameActions, plugins, config, ai, flutter, executeAny };
+	return { commands, events, hooks, keymaps, syntax, vim, index, usages, hierarchies, refactorings, debug, graphView, unusedView, frameActions, plugins, config, ai, flutter, python, node, presets, executeAny };
 }
 
 export function deactivate() {}

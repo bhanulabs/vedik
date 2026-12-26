@@ -20,6 +20,8 @@ export interface VimServiceDeps {
 	readonly syntax: SyntaxService | undefined;
 	readonly output: vscode.LogOutputChannel;
 	executeAny(id: string, args?: readonly unknown[], source?: 'keyboard' | 'config'): Promise<unknown>;
+	/** Extra keymap context keys for a document (the workspace preset that owns it). */
+	contextKeys?(document: vscode.TextDocument): readonly string[];
 }
 
 const MODE_LABEL: Record<Mode, string> = {
@@ -166,7 +168,7 @@ export class VimService implements vscode.Disposable {
 			feed: (chord, mode) => {
 				const context: KeymapContext = {
 					mode,
-					keys: new Set([`languageId:${document.languageId}`, 'editorFocus']),
+					keys: new Set([`languageId:${document.languageId}`, 'editorFocus', ...(this.deps.contextKeys?.(document) ?? [])]),
 				};
 				const result = keymaps.feed(chord, context);
 				if (result.kind === 'match') {

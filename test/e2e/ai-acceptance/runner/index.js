@@ -63,6 +63,8 @@ exports.run = async function () {
 		]);
 		const answer = events.filter((e) => e.type === 'text').map((e) => e.delta).join('');
 		check('answer streamed, citing files', /src\/ui\/list-page\.ts:7/.test(answer), true);
+		// The editor closes the diff tab asynchronously after the edit is applied.
+		await until(() => !diffTab(), 5000).catch(() => {});
 		check('edit: applied and saved, diff closed', [fs.readFileSync(path.join(root, 'src/ui/list-page.ts'), 'utf8').includes('this.repo.load(0)'), !!diffTab()], [true, false]);
 		const page = await vscode.window.showTextDocument(vscode.Uri.file(path.join(root, 'src/ui/list-page.ts')));
 		await vscode.commands.executeCommand('undo');

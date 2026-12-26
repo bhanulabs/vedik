@@ -1,0 +1,16 @@
+{
+	"name": "shop-web",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "node server.mjs --port 5199",
+		"build": "node -e \"console.log('built')\"",
+		"test": "node -e \"console.log('tests ok')\""
+	},
+	"dependencies": {
+		"react": "^19.0.0"
+	},
+	"devDependencies": {
+		"vite": "^7.0.0"
+	}
+}

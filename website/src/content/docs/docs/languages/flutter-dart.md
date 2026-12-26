@@ -71,8 +71,9 @@ selected device. In a workspace with several apps (`example/`, `apps/*`, a monor
 project" is always the one containing the active file.
 
 **Run configurations.** **Vedik: Flutter: Create Run Configurations** (<kbd>SPC</kbd> <kbd>m</kbd>
-<kbd>l</kbd>) writes `.vscode/launch.json` with debug, profile and release configurations for
-every Flutter project in the workspace. An existing `launch.json` is opened, never overwritten.
+<kbd>l</kbd>) adds debug, profile and release configurations for every Flutter project in the
+workspace to `.vscode/launch.json`. It keeps what's there, comments and other configurations
+included, and doesn't add a name twice.
 
 **Tasks.** *Terminal → Run Task → Flutter* lists `flutter analyze`, `flutter test`,
 `flutter pub get`, `flutter gen-l10n`, and `build_runner build` / `watch` for projects that use
@@ -81,6 +82,11 @@ else `flutter` on `PATH`). Reference them in `tasks.json` as `{ "type": "vedik-f
 
 Turn the preset off with the setting `"vedik.flutter.preset": "off"`. Your own `<leader> m …`
 bindings in config always win over the preset's.
+
+**With other projects in the workspace.** A Flutter app next to its backend (the
+[Python preset](/docs/languages/python/#the-python-preset)) or a web front end (the
+[Node.js preset](/docs/languages/typescript-javascript/#the-nodejs-preset)) is fine:
+<kbd>SPC</kbd> <kbd>m</kbd> belongs to the project of the file you're in.
 
 ## Riverpod
 

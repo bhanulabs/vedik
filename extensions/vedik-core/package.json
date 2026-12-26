@@ -375,6 +375,196 @@
 				"category": "Vedik"
 			},
 			{
+				"command": "vedik.python.menu",
+				"title": "Python Actions",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.run",
+				"title": "Python: Debug App (FastAPI) or Current File",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.runWithoutDebugging",
+				"title": "Python: Run Without Debugging (uvicorn --reload)",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.runFile",
+				"title": "Python: Debug Current File",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.routes",
+				"title": "Python: Go to FastAPI Route…",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.openDocs",
+				"title": "Python: Open FastAPI Docs (/docs)",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.selectInterpreter",
+				"title": "Python: Select Interpreter",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.repl",
+				"title": "Python: Start REPL",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.lint",
+				"title": "Python: Lint (ruff check)",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.fix",
+				"title": "Python: Fix Lint Problems (ruff check --fix)",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.test",
+				"title": "Python: Run pytest",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.runTask",
+				"title": "Python: Run Task…",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.addPackage",
+				"title": "Python: Add Package…",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.sync",
+				"title": "Python: Install Dependencies (uv sync)",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.createLaunchConfigs",
+				"title": "Python: Create Run Configurations",
+				"category": "Vedik",
+				"enablement": "vedik.python.project"
+			},
+			{
+				"command": "vedik.python.installExtensions",
+				"title": "Python: Install Recommended Extensions",
+				"category": "Vedik"
+			},
+			{
+				"command": "vedik.node.menu",
+				"title": "Node.js Actions",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.dev",
+				"title": "Node.js: Start Dev Server",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.stop",
+				"title": "Node.js: Stop Dev Server",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.debugDev",
+				"title": "Node.js: Debug Dev Server",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.debugBrowser",
+				"title": "Node.js: Debug in Browser",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.open",
+				"title": "Node.js: Open in Browser",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.runScript",
+				"title": "Node.js: Run Script…",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.build",
+				"title": "Node.js: Build",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.lint",
+				"title": "Node.js: Lint",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.typecheck",
+				"title": "Node.js: Type-Check",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.test",
+				"title": "Node.js: Run Test Script",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.install",
+				"title": "Node.js: Install Dependencies",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.addPackage",
+				"title": "Node.js: Add Package…",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.addDevPackage",
+				"title": "Node.js: Add Dev Package…",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.createLaunchConfigs",
+				"title": "Node.js: Create Run Configurations",
+				"category": "Vedik",
+				"enablement": "vedik.node.project"
+			},
+			{
+				"command": "vedik.node.installExtensions",
+				"title": "Node.js: Install Recommended Extensions",
+				"category": "Vedik"
+			},
+			{
 				"command": "vedik.flutter.menu",
 				"title": "Flutter Actions",
 				"category": "Vedik",
@@ -835,6 +1025,32 @@
 					],
 					"markdownDescription": "Flutter workspace preset: `<leader> m` bindings, run configurations, build_runner/analyze tasks and widget refactors. Needs the Dart-Code extension for the analyzer, devices, hot reload and debugging."
 				},
+				"vedik.python.preset": {
+					"type": "string",
+					"enum": [
+						"auto",
+						"off"
+					],
+					"default": "auto",
+					"enumDescriptions": [
+						"Turn the Python preset on when the workspace contains a Python project (pyproject.toml, requirements.txt, setup.py or Pipfile). FastAPI apps are found automatically.",
+						"Never turn the Python preset on."
+					],
+					"markdownDescription": "The Python workspace preset: `<leader> m` bindings to run and debug the app (FastAPI with uvicorn) or the current file, go to FastAPI routes, pytest, Ruff, uv or pip packages, and run configurations."
+				},
+				"vedik.node.preset": {
+					"type": "string",
+					"enum": [
+						"auto",
+						"off"
+					],
+					"default": "auto",
+					"enumDescriptions": [
+						"Turn the Node.js preset on when the workspace contains a package.json.",
+						"Never turn the Node.js preset on."
+					],
+					"markdownDescription": "The Node.js workspace preset (React, Next.js, Vite and others): `<leader> m` bindings to start and debug the dev server, debug the page in the browser, run package.json scripts with the project's package manager, type-check, lint and test."
+				},
 				"vedik.syntax.keys": {
 					"type": "object",
 					"default": {},
@@ -870,6 +1086,38 @@
 					"cwd": {
 						"type": "string",
 						"description": "Project directory (containing pubspec.yaml)."
+					}
+				}
+			},
+			{
+				"type": "vedik-python",
+				"required": [
+					"task"
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The Python task to run: serve, test, lint, fix, format or sync."
+					},
+					"cwd": {
+						"type": "string",
+						"description": "Project directory (containing pyproject.toml or requirements.txt)."
+					}
+				}
+			},
+			{
+				"type": "vedik-node",
+				"required": [
+					"task"
+				],
+				"properties": {
+					"task": {
+						"type": "string",
+						"description": "The Node.js task to run: script:<name>, install, typecheck or lint."
+					},
+					"cwd": {
+						"type": "string",
+						"description": "Project directory (containing package.json)."
 					}
 				}
 			}

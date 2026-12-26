@@ -16,6 +16,10 @@ export interface WhichKeyDeps {
 	leader(): readonly string[];
 	/** Editing mode whose keymaps apply: `traditional`, or `normal`/`visual` from Vim mode. */
 	readonly mode?: string;
+	/** Extra context keys (the active workspace preset, `preset:python`). */
+	readonly contextKeys?: readonly string[];
+	/** Group labels of the active preset (`m` → `+python`), over the defaults. */
+	readonly prefixLabels?: Readonly<Record<string, string>>;
 }
 
 const DISPLAY: Record<string, string> = { space: 'SPC', escape: 'ESC', enter: 'RET', tab: 'TAB' };
@@ -29,7 +33,7 @@ export function showWhichKey(deps: WhichKeyDeps): void {
 	const editor = vscode.window.activeTextEditor;
 	const context: KeymapContext = {
 		mode: deps.mode ?? 'traditional',
-		keys: new Set(editor ? [`languageId:${editor.document.languageId}`, 'editorFocus'] : []),
+		keys: new Set([...(editor ? [`languageId:${editor.document.languageId}`, 'editorFocus'] : []), ...(deps.contextKeys ?? [])]),
 	};
 
 	const { keymaps } = deps;
@@ -46,7 +50,8 @@ export function showWhichKey(deps: WhichKeyDeps): void {
 	/** Group label by its path after the leader (`m t` → +test), falling back to the last key. */
 	const prefixLabel = (key: string) => {
 		const path = [...keymaps.pending.slice(deps.leader().length), key].join(' ');
-		return PREFIX_LABELS[path] ?? (keymaps.pending.length <= deps.leader().length ? PREFIX_LABELS[key] : undefined) ?? '+prefix';
+		const labels = { ...PREFIX_LABELS, ...deps.prefixLabels };
+		return labels[path] ?? (keymaps.pending.length <= deps.leader().length ? labels[key] : undefined) ?? '+prefix';
 	};
 
 	const refresh = () => {

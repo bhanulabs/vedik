@@ -19,6 +19,8 @@ const WRITABLE = new Set([
 	'vedik.leader',
 	'vedik.syntax.keys',
 	'vedik.flutter.preset',
+	'vedik.python.preset',
+	'vedik.node.preset',
 	'workbench.colorTheme',
 	'editor.fontFamily',
 	'editor.fontSize',
@@ -81,6 +83,8 @@ export interface PageState {
 	};
 	readonly languages: {
 		readonly flutterPreset: Setting<string>;
+		readonly pythonPreset: Setting<string>;
+		readonly nodePreset: Setting<string>;
 		readonly list: readonly { readonly label: string; readonly detail: string; readonly installed: boolean; readonly detected: boolean }[];
 	};
 	readonly config: { readonly status: 'none' | 'loading' | 'ok' | 'error'; readonly path: string; readonly summary: string };
@@ -270,6 +274,8 @@ export async function buildState(deps: SettingsPageDeps): Promise<PageState> {
 		},
 		languages: {
 			flutterPreset: setting('vedik.flutter.preset', 'auto'),
+			pythonPreset: setting('vedik.python.preset', 'auto'),
+			nodePreset: setting('vedik.node.preset', 'auto'),
 			list: (await languageStatus()).map(({ language, installed, detected }) => ({ label: language.label, detail: language.detail, installed, detected })),
 		},
 		config: { status: configState.kind, path: CONFIG_FILE, summary },
@@ -498,6 +504,20 @@ function render() {
 			<select id="flutterPreset" data-key="vedik.flutter.preset" aria-label="Flutter preset">
 				<option value="auto" \${l.flutterPreset.value === 'auto' ? 'selected' : ''}>On in Flutter projects</option>
 				<option value="off" \${l.flutterPreset.value === 'off' ? 'selected' : ''}>Off</option>
+			</select>
+		</div>
+		<div class="row">
+			<div><div class="label">Python preset \${wsNote(l.pythonPreset)}</div><div class="desc"><code>&lt;leader&gt; m</code> bindings to run and debug FastAPI apps and scripts, go to routes, pytest, Ruff and uv in Python projects.</div></div>
+			<select id="pythonPreset" data-key="vedik.python.preset" aria-label="Python preset">
+				<option value="auto" \${l.pythonPreset.value === 'auto' ? 'selected' : ''}>On in Python projects</option>
+				<option value="off" \${l.pythonPreset.value === 'off' ? 'selected' : ''}>Off</option>
+			</select>
+		</div>
+		<div class="row">
+			<div><div class="label">Node.js preset \${wsNote(l.nodePreset)}</div><div class="desc"><code>&lt;leader&gt; m</code> bindings to start and debug the dev server and the page, and run scripts with the project's package manager, in Node.js, React, Next.js and Vite projects.</div></div>
+			<select id="nodePreset" data-key="vedik.node.preset" aria-label="Node.js preset">
+				<option value="auto" \${l.nodePreset.value === 'auto' ? 'selected' : ''}>On in Node.js projects</option>
+				<option value="off" \${l.nodePreset.value === 'off' ? 'selected' : ''}>Off</option>
 			</select>
 		</div>
 		<div class="table-foot"><span class="muted">Picks what this workspace uses.</span><button class="btn primary" data-run="vedik.onboarding.setUpLanguages">Install language support…</button></div>

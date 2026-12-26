@@ -12,7 +12,7 @@ sidebar:
 - **Editing:** traditional or Vim, the leader key, the system clipboard, and whether Vim handles Ctrl keys.
 - **Appearance:** color theme (it previews as you pick), editor font, size, line height, ligatures and the minimap.
 - **Navigation:** which key means which kind in Vim mode: `]f` / `[f` to jump, `af` / `if` to select. Type a key to change it. Swaps work, and **Reset to defaults** undoes everything.
-- **Languages:** what's installed and what this workspace uses, the Flutter preset, and **Install language support**.
+- **Languages:** what's installed and what this workspace uses, the Flutter, Python and Node.js presets, and **Install language support**.
 - **Configuration:** whether `config.ts` loaded, with buttons to open, reload or see the log.
 
 ## Where changes go
@@ -25,7 +25,7 @@ Changes apply right away and are saved to your **user** `settings.json`. They us
 | Leader key | `vedik.leader` |
 | Navigation keys | `vedik.syntax.keys` (only what differs from the defaults, e.g. `{ "f": null, "m": "function" }`) |
 | Color theme, fonts, minimap | `workbench.colorTheme`, `editor.fontFamily`, `editor.fontSize`, `editor.lineHeight`, `editor.fontLigatures`, `editor.minimap.enabled` |
-| Flutter preset | `vedik.flutter.preset` |
+| Flutter, Python and Node.js presets | `vedik.flutter.preset`, `vedik.python.preset`, `vedik.node.preset` (`auto` or `off`) |
 
 ## config.ts wins
 

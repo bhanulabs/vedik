@@ -20,6 +20,7 @@
 		"test:ai-acceptance": "node scripts/ai-acceptance.mjs",
 		"test:compat": "node scripts/compat-acceptance.mjs",
 		"test:update-acceptance": "node scripts/update-acceptance.mjs",
+		"test:preset-acceptance": "node scripts/preset-acceptance.mjs",
 		"update-feed": "node scripts/update-feed.mjs",
 		"dev": "node scripts/dev.mjs",
 		"theme": "node scripts/build-theme.mjs",

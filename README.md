@@ -89,6 +89,11 @@ export default defineConfig({
 - **Flutter preset:** open a Flutter project and Vedik offers the Dart-Code extension, then adds
   `SPC m` bindings (run, hot reload, devices, tests, build_runner, pub, wrap/unwrap widget), run
   configurations and tasks.
+- **Python and Node.js presets:** in a Python project, `SPC m` debugs the FastAPI app (found
+  automatically) or the current file, jumps to FastAPI routes, and runs pytest, Ruff and uv. In a
+  Node.js project it starts and debugs the dev server, debugs the page in the browser (React,
+  Next.js, Vite), and runs scripts with the project's package manager. In a workspace with several
+  kinds of project, `SPC m` follows the file you're in.
 - **Structural selection:** in Dart, TypeScript, JavaScript and Python, `Shift+Alt+→` / `←`
   expand and shrink the selection by syntax node (Tree-sitter), including whole Dart methods.
 - `VEDIK_CONFIG_DIR` overrides the config folder.
@@ -102,7 +107,7 @@ export default defineConfig({
 | `packages/` | Vedik engines (editor-api, editor-core, modal-engine, …) |
 | `extensions/` | Built-in extensions hosting the engines in the workbench |
 | `docs/` | Plan, ADRs, fork patch list, release steps (`RELEASING.md`), upstream merges (`UPSTREAM.md`) |
-| `test/e2e/` | End-to-end tests driving Vedik (`pnpm test:flutter-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:ai-acceptance`, `pnpm test:compat` for Open VSX extensions, `pnpm test:update-acceptance` for auto-update; set `VEDIK_APP` to a packaged `Vedik.exe` to test a release build) |
+| `test/e2e/` | End-to-end tests driving Vedik (`pnpm test:flutter-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:ai-acceptance`, `pnpm test:compat` for Open VSX extensions, `pnpm test:update-acceptance` for auto-update, `pnpm test:preset-acceptance` for the Flutter, Python and Node.js presets side by side; set `VEDIK_APP` to a packaged `Vedik.exe` to test a release build) |
 | `website/` | Landing page and user docs (Astro + Starlight) |
 
 ## Website

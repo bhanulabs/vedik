@@ -1,5 +1,5 @@
 import type { KeymapDefinition } from '@vedik/editor-api';
-import { FLUTTER_COMMAND_LABELS, FLUTTER_PREFIX_LABELS } from './flutter.js';
+import { FLUTTER_COMMAND_LABELS } from './flutter.js';
 
 /**
  * Default leader bindings (Spacemacs/Doom-style mnemonics). They point at built-in workbench
@@ -141,7 +141,8 @@ export const PREFIX_LABELS: Readonly<Record<string, string>> = {
 	e: '+syntax',
 	v: '+vedik',
 	u: '+user',
-	...FLUTTER_PREFIX_LABELS,
+	// m: the active workspace preset's (+flutter, +python, +node), from presets.ts.
+	m: '+preset',
 };
 
 /**

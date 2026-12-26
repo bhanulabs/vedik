@@ -1,0 +1,8 @@
+name: shop_app
+description: The shop's Flutter app (only its pubspec matters to the preset test; the SDK isn't needed).
+publish_to: none
+environment:
+  sdk: ^3.8.0
+dependencies:
+  flutter:
+    sdk: flutter

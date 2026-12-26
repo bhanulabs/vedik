@@ -87,8 +87,18 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>a</kbd> <kbd>s</kbd> | Claude: ask about this |
 | <kbd>a</kbd> <kbd>n</kbd> / <kbd>a</kbd> <kbd>l</kbd> | Claude: new chat / audit log |
 
-In a Flutter workspace, <kbd>m</kbd> opens the **+flutter** group (run, hot reload, devices,
-tests, build_runner, pub, widget refactors). See [Flutter & Dart](/docs/languages/flutter-dart/#the-flutter-preset).
+<kbd>m</kbd> belongs to the **workspace preset** of the file you're in:
+
+| In a file of a… | <kbd>m</kbd> opens | See |
+|---|---|---|
+| Flutter project | **+flutter**: run, hot reload, devices, tests, build_runner, pub, widget refactors | [Flutter & Dart](/docs/languages/flutter-dart/#the-flutter-preset) |
+| Python project | **+python**: debug the FastAPI app or the file, routes, pytest, Ruff, uv | [Python](/docs/languages/python/#the-python-preset) |
+| Node.js project | **+node**: dev server, debugging in the browser, scripts, type-check, packages | [TypeScript & JavaScript](/docs/languages/typescript-javascript/#the-nodejs-preset) |
+
+In a workspace with several kinds of project (a Flutter app, its FastAPI backend, a React admin), the
+deepest project folder containing the active file decides. Files outside every project, such as a
+README at the top, have no <kbd>m</kbd> group. Your own `m …` bindings in config apply in every
+project.
 
 Keys are case-sensitive: <kbd>f</kbd> <kbd>S</kbd> (Shift+S) is different from <kbd>f</kbd> <kbd>s</kbd>.
 

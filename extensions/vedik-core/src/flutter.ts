@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { KeymapDefinition } from '@vedik/editor-api';
 import type { KeymapEngine } from '@vedik/editor-core';
+import type { PresetRegistry } from './presets.js';
 import type { SyntaxService } from './syntax.js';
 
 /** Dart-Code (Open VSX). `Dart-Code.flutter` depends on `Dart-Code.dart-code`, so installing it brings both. */
@@ -10,12 +11,14 @@ export const DART_CODE_FLUTTER = 'Dart-Code.flutter';
 export const DART_CODE_DART = 'Dart-Code.dart-code';
 
 /**
- * Flutter preset leader bindings, under `<leader> m` (Doom's "major mode" prefix). Active only
- * while the workspace contains a Flutter project. User keymaps override them.
+ * Flutter preset leader bindings, under `<leader> m` (Doom's "major mode" prefix). Active while
+ * the workspace contains a Flutter project and the active file belongs to it (presets.ts). User
+ * keymaps override them.
  */
 export const FLUTTER_KEYMAP: KeymapDefinition = {
 	id: 'vedik.preset.flutter',
 	layer: 'default',
+	when: ['preset:flutter'],
 	bindings: {
 		'<leader> m m': 'vedik.flutter.menu',
 		'<leader> m s': 'vedik.flutter.run',
@@ -159,6 +162,7 @@ export class FlutterService implements vscode.Disposable {
 		private readonly keymaps: KeymapEngine,
 		private readonly output: vscode.LogOutputChannel,
 		private readonly syntax?: SyntaxService,
+		registry?: PresetRegistry,
 	) {
 		const watcher = vscode.workspace.createFileSystemWatcher('**/pubspec.yaml');
 		const redetect = () => void this.detect();
@@ -181,6 +185,7 @@ export class FlutterService implements vscode.Disposable {
 				},
 			}),
 		);
+		if (registry) this.#disposables.push(registry.register({ id: 'flutter', title: 'Flutter', prefixLabels: FLUTTER_PREFIX_LABELS, roots: () => this.#projects.map((p) => p.root) }));
 		void this.detect();
 	}
 
@@ -322,25 +327,33 @@ export class FlutterService implements vscode.Disposable {
 		await vscode.debug.startDebugging(project.folder, config, { noDebug: options.noDebug === true });
 	}
 
-	/** Write `.vscode/launch.json` with debug/profile/release for every Flutter project, unless one exists. */
+	/**
+	 * Add debug/profile/release configurations for every Flutter project to its workspace folder's
+	 * launch.json, skipping names it has. Code-OSS's configuration API keeps the file's comments and
+	 * other presets' configurations.
+	 */
 	async createLaunchConfigs(): Promise<void> {
-		const byFolder = new Map<string, FlutterProject[]>();
+		const byFolder = new Map<string, { folder: vscode.WorkspaceFolder; projects: FlutterProject[] }>();
 		for (const p of this.#projects) {
-			byFolder.set(p.folder.uri.fsPath, [...(byFolder.get(p.folder.uri.fsPath) ?? []), p]);
+			const entry = byFolder.get(p.folder.uri.fsPath) ?? { folder: p.folder, projects: [] };
+			entry.projects.push(p);
+			byFolder.set(p.folder.uri.fsPath, entry);
 		}
 		if (byFolder.size === 0) {
 			void vscode.window.showWarningMessage('No Flutter project in this workspace.');
 			return;
 		}
-		for (const [folder, projects] of byFolder) {
-			const file = path.join(folder, '.vscode', 'launch.json');
-			if (!fs.existsSync(file)) {
-				await fs.promises.mkdir(path.dirname(file), { recursive: true });
-				const json = { version: '0.2.0', configurations: projects.flatMap(launchConfigurations) };
-				await fs.promises.writeFile(file, JSON.stringify(json, null, '\t') + '\n');
-				this.output.info(`[flutter] wrote ${file}`);
+		for (const { folder, projects } of byFolder.values()) {
+			const launch = vscode.workspace.getConfiguration('launch', folder.uri);
+			const existing = launch.get<{ name?: string }[]>('configurations') ?? [];
+			const names = new Set(existing.map((c) => c.name));
+			const added = projects.flatMap(launchConfigurations).filter((c) => !names.has(c['name'] as string));
+			if (added.length > 0) {
+				if (!launch.get('version')) await launch.update('version', '0.2.0', vscode.ConfigurationTarget.WorkspaceFolder);
+				await launch.update('configurations', [...existing, ...added], vscode.ConfigurationTarget.WorkspaceFolder);
+				this.output.info(`[flutter] added ${added.length} run configurations to ${folder.name}`);
 			}
-			await vscode.window.showTextDocument(vscode.Uri.file(file));
+			await vscode.window.showTextDocument(vscode.Uri.joinPath(folder.uri, '.vscode', 'launch.json'));
 		}
 	}
 

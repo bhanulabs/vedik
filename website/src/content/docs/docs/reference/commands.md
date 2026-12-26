@@ -53,6 +53,17 @@ config with `editor.commands.execute(id)`.
 | `vedik.debug.frameActions` | Go from Frame… | While paused: the focused frame's function, then its declaration, usages, callers, implementations, related tests or file dependencies (Call Stack menu, leader <kbd>d</kbd> <kbd>f</kbd>) |
 | `vedik.debug.smartStepInto` | Smart Step Into | While paused: pick one of the calls on the line and step into it (<kbd>Shift</kbd>+<kbd>F7</kbd>, leader <kbd>d</kbd> <kbd>s</kbd>) |
 | `vedik.index.toggleGenerated` | Go to Generated File or Source | In a generated file, open its source; in a source file, its generated files (`*.g.dart`, `*.freezed.dart`…) |
+| `vedik.python.menu` | Python Actions | Every action of the [Python preset](/docs/languages/python/#the-python-preset) in one list |
+| `vedik.python.run` / `vedik.python.runFile` | Python: Debug App (FastAPI) or Current File / Debug Current File | debugpy, with the project's interpreter |
+| `vedik.python.runWithoutDebugging` | Python: Run Without Debugging | `uvicorn --reload` for a FastAPI app, else the current file in a terminal |
+| `vedik.python.routes` | Python: Go to FastAPI Route… | Every route of the active project, with router prefixes |
+| `vedik.python.createLaunchConfigs` | Python: Create Run Configurations | Add FastAPI, current file and pytest to `launch.json` |
+| `vedik.python.addPackage` / `vedik.python.sync` | Python: Add Package… / Install Dependencies | `uv add` / `uv sync`, or pip |
+| `vedik.node.menu` | Node.js Actions | Every action of the [Node.js preset](/docs/languages/typescript-javascript/#the-nodejs-preset) in one list |
+| `vedik.node.dev` / `vedik.node.stop` | Node.js: Start / Stop Dev Server | The `dev`, `start` or `serve` script, with the project's package manager |
+| `vedik.node.debugDev` / `vedik.node.debugBrowser` | Node.js: Debug Dev Server / Debug in Browser | Server code in a JavaScript Debug Terminal / the page in Edge or Chrome |
+| `vedik.node.runScript` | Node.js: Run Script… | Pick a package.json script |
+| `vedik.node.createLaunchConfigs` | Node.js: Create Run Configurations | Add dev server, browser and current file to `launch.json` |
 | `vedik.flutter.menu` | Flutter Actions | Every action of the [Flutter preset](/docs/languages/flutter-dart/#the-flutter-preset) in one list |
 | `vedik.flutter.run` | Flutter: Run App | Selected `launch.json` config, else `lib/main.dart` of the active project |
 | `vedik.flutter.runWithoutDebugging` / `vedik.flutter.runProfile` | Flutter: Run Without Debugging / in Profile Mode | |
