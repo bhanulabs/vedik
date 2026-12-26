@@ -1,0 +1,6 @@
+service:
+  name: shop
+  port: 8080
+database:
+  host: localhost
+  pool: 5

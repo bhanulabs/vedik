@@ -81,6 +81,18 @@ cpSync(binaryDir, join(target, 'node_modules', '@esbuild', 'win32-x64'), { recur
 const size = (dir) => readdirSync(dir, { recursive: true }).reduce((n, f) => n + (statSync(join(dir, f)).isFile() ? statSync(join(dir, f)).size : 0), 0);
 console.log(`vedik-core → ${target} (${(size(target) / 1e6).toFixed(1)} MB)`);
 
+step('ripgrep at its classic path');
+// Code-OSS 1.151 ships ripgrep as @vscode/ripgrep-universal/bin/win32-x64/rg.exe. Extensions such as
+// Todo Tree look for it where it used to be (@vscode/ripgrep/bin/rg.exe) and fail to start without
+// it (pnpm test:compat). Put a copy there.
+const unpacked = join(appDir, 'resources', 'app', 'node_modules.asar.unpacked');
+const rg = join(unpacked, '@vscode', 'ripgrep-universal', 'bin', 'win32-x64', 'rg.exe');
+if (existsSync(rg)) {
+	mkdirSync(join(unpacked, '@vscode', 'ripgrep', 'bin'), { recursive: true });
+	cpSync(rg, join(unpacked, '@vscode', 'ripgrep', 'bin', 'rg.exe'));
+	console.log('rg.exe → node_modules.asar.unpacked/@vscode/ripgrep/bin/rg.exe');
+} else console.warn(`package-windows: no ripgrep at ${rg}; extensions that need it may not start`);
+
 step('installer updater (gulp vscode-win32-x64-inno-updater)');
 // The installer ships tools/inno_updater.exe, which replaces the app in place on update.
 run('pnpm run gulp vscode-win32-x64-inno-updater', codeOss);

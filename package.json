@@ -18,6 +18,7 @@
 		"test:debug-acceptance": "node scripts/debug-acceptance.mjs",
 		"test:plugin-acceptance": "node scripts/plugin-acceptance.mjs",
 		"test:ai-acceptance": "node scripts/ai-acceptance.mjs",
+		"test:compat": "node scripts/compat-acceptance.mjs",
 		"dev": "node scripts/dev.mjs",
 		"theme": "node scripts/build-theme.mjs",
 		"package:windows": "node scripts/package-windows.mjs"

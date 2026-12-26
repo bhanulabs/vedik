@@ -102,7 +102,7 @@ export default defineConfig({
 | `packages/` | Vedik engines (editor-api, editor-core, modal-engine, …) |
 | `extensions/` | Built-in extensions hosting the engines in the workbench |
 | `docs/` | Plan, ADRs, fork patch list |
-| `test/e2e/` | End-to-end tests driving Vedik (`pnpm test:flutter-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:ai-acceptance`) |
+| `test/e2e/` | End-to-end tests driving Vedik (`pnpm test:flutter-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:ai-acceptance`, `pnpm test:compat` for Open VSX extensions; set `VEDIK_APP` to a packaged `Vedik.exe` to test a release build) |
 | `website/` | Landing page and user docs (Astro + Starlight) |
 
 ## Website

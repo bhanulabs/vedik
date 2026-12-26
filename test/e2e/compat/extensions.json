@@ -1,0 +1,16 @@
+[
+	{ "tier": 1, "id": "dracula-theme.theme-dracula", "name": "Dracula", "kind": "Color theme", "checks": "The theme applies" },
+	{ "tier": 1, "id": "PKief.material-icon-theme", "name": "Material Icon Theme", "kind": "File icon theme", "checks": "The icon theme loads and applies" },
+	{ "tier": 1, "id": "mechatroner.rainbow-csv", "name": "Rainbow CSV", "kind": "Language and grammar", "checks": "CSV files get its language and it activates" },
+	{ "tier": 1, "id": "dsznajder.es7-react-js-snippets", "name": "ES7+ React snippets", "kind": "Snippets", "checks": "Its snippets appear in completions" },
+	{ "tier": 2, "id": "redhat.vscode-yaml", "name": "YAML (Red Hat)", "kind": "Language server", "checks": "Document symbols from its language server" },
+	{ "tier": 2, "id": "esbenp.prettier-vscode", "name": "Prettier", "kind": "Formatter", "checks": "Format Document uses it" },
+	{ "tier": 2, "id": "tamasfe.even-better-toml", "name": "Even Better TOML", "kind": "Language server (WebAssembly)", "checks": "Document symbols from its language server" },
+	{ "tier": 3, "id": "eamodio.gitlens", "name": "GitLens", "kind": "Commands and views", "checks": "It activates and registers its commands" },
+	{ "tier": 3, "id": "Gruntfuggly.todo-tree", "name": "Todo Tree", "kind": "Tree view, ripgrep", "checks": "It activates, refreshes, and finds the ripgrep it needs" },
+	{ "tier": 3, "id": "hediet.vscode-drawio", "name": "Draw.io Integration", "kind": "Custom editor (webview)", "checks": "A .drawio file opens in its editor" },
+	{ "tier": 3, "id": "humao.rest-client", "name": "REST Client", "kind": "Code lenses", "checks": "Send Request appears over a request" },
+	{ "tier": 4, "id": "ms-python.debugpy", "name": "Python Debugger", "kind": "Debugger (native)", "checks": "A Python script runs under the debugger and prints" },
+	{ "tier": 5, "id": "rust-lang.rust-analyzer", "name": "rust-analyzer", "kind": "Platform-specific native server", "checks": "Its Windows server starts and answers" },
+	{ "tier": 5, "id": "jeanp413.open-remote-ssh", "name": "Open Remote - SSH", "kind": "Remote development", "checks": "It activates (connecting to a host isn't tested)" }
+]
