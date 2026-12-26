@@ -10,12 +10,16 @@
 //    binary it uses to compile ~/.vedik/config.ts.
 // 5. Add the in-place updater (tools/inno_updater.exe) and build the installer: code-oss `gulp vscode-win32-x64-<target>-setup`, copied to
 //    dist/installer/VedikUserSetup-x64-<version>.exe.
+// 6. Stamp the app's product.json for auto-update (commit, quality, updateUrl) and write the installer's
+//    SHA-256 next to it (dist/installer/<name>.sha256), which the update feed needs.
 // The installer is unsigned: Windows SmartScreen warns until releases are code-signed.
+// Release from a clean, committed tree: the stamped commit is how the update feed knows this build.
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -93,6 +97,21 @@ if (existsSync(rg)) {
 	console.log('rg.exe → node_modules.asar.unpacked/@vscode/ripgrep/bin/rg.exe');
 } else console.warn(`package-windows: no ripgrep at ${rg}; extensions that need it may not start`);
 
+step('product settings and auto-update');
+// Code-OSS turns its updater on only with an update URL, a commit and a quality. The build can't read
+// the commit from the code-oss submodule, so stamp the Vedik commit, and point updates at the website,
+// which serves the feed scripts/update-feed.mjs writes. Only the app's product.json: the setup task
+// reads quality from code-oss/product.json and, for 'stable', would package Microsoft's appx.
+const commit = execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim();
+if (execSync('git status --porcelain', { cwd: root, encoding: 'utf8' }).trim()) console.warn('package-windows: the working tree has uncommitted changes; this build is not exactly commit ' + commit.slice(0, 10));
+const appProductPath = join(appDir, 'resources', 'app', 'product.json');
+const appProduct = JSON.parse(readFileSync(appProductPath, 'utf8'));
+// Vedik's product settings again, so --skip-app builds pick up changes to product/product.json.
+Object.assign(appProduct, JSON.parse(readFileSync(join(root, 'product', 'product.json'), 'utf8')));
+Object.assign(appProduct, { commit, quality: 'stable', updateUrl: 'https://vedik-editor.vercel.app' });
+writeFileSync(appProductPath, JSON.stringify(appProduct, null, '\t') + '\n');
+console.log(`product.json: commit ${commit.slice(0, 10)}, quality stable, updateUrl ${appProduct.updateUrl}`);
+
 step('installer updater (gulp vscode-win32-x64-inno-updater)');
 // The installer ships tools/inno_updater.exe, which replaces the app in place on update.
 run('pnpm run gulp vscode-win32-x64-inno-updater', codeOss);
@@ -101,7 +120,6 @@ step(`installer (gulp vscode-win32-x64-${args.target}-setup)`);
 // The setup step needs a commit and reads it from code-oss/.git, which in a submodule is a pointer
 // file it can't follow. Pass the Vedik commit, which identifies this build. (Only here: elsewhere
 // BUILD_SOURCEVERSION switches extension builds into Microsoft's release-pipeline mode.)
-const commit = execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim();
 run(`pnpm run gulp vscode-win32-x64-${args.target}-setup`, codeOss, { BUILD_SOURCEVERSION: commit });
 const setupDir = join(codeOss, '.build', 'win32-x64', `${args.target}-setup`);
 const built = readdirSync(setupDir).find((f) => f.endsWith('.exe'));
@@ -114,4 +132,6 @@ const outDir = join(root, 'dist', 'installer');
 mkdirSync(outDir, { recursive: true });
 const out = join(outDir, `Vedik${args.target === 'user' ? 'User' : ''}Setup-x64-${version}.exe`);
 cpSync(join(setupDir, built), out);
-console.log(`\nInstaller: ${out} (${(statSync(out).size / 1e6).toFixed(0)} MB)`);
+const sha256 = createHash('sha256').update(readFileSync(out)).digest('hex');
+writeFileSync(`${out}.sha256`, `${sha256}  ${basename(out)}\n`);
+console.log(`\nInstaller: ${out} (${(statSync(out).size / 1e6).toFixed(0)} MB)\nSHA-256:   ${sha256} (commit ${commit.slice(0, 10)})`);

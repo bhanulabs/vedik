@@ -1,0 +1,15 @@
+diff --git a/src/vs/platform/update/electron-main/updateService.win32.ts b/src/vs/platform/update/electron-main/updateService.win32.ts
+index 41371f18..737a14d1 100644
+--- a/src/vs/platform/update/electron-main/updateService.win32.ts
++++ b/src/vs/platform/update/electron-main/updateService.win32.ts
+@@ -63,7 +63,9 @@ export class Win32UpdateService extends AbstractUpdateService implements IRelaun
+ 	private readonly setupMutexName: string;
+ 
+ 	private get cachePathSync(): string {
+-		return path.join(tmpdir(), `vscode-${this.productService.quality}-${this.productService.target}-${process.arch}`);
++		// Vedik fork patch: named after the product, not `vscode-`, so a fork and VS Code don't share (and
++		// clean up) each other's update downloads.
++		return path.join(tmpdir(), `${this.productService.applicationName}-${this.productService.quality}-${this.productService.target}-${process.arch}`);
+ 	}
+ 
+ 	@memoize

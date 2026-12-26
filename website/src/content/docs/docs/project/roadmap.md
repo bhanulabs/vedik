@@ -17,15 +17,15 @@ parallel: **platform & editing**, and **code intelligence**.
 | **M4 Debug & refactor** | `editor.debug` API ✓, TS debug configs ✓, Smart Step Into ✓, frame → project index ✓ | Refactoring surface ✓, Safe Delete ✓, dependency graph and cycles ✓, unused-code detection ✓; Flutter and FastAPI debugged from config ✓ | <span class="status available">Done</span> |
 | **M5 Plugins** | Native plugin API with permissions ✓, consent and the Plugins menu ✓, a process per plugin with Node's permission model ✓ | `editor.index` for config and plugins ✓ | <span class="status available">Done</span> |
 | **M6 AI** | Claude agent tools ✓, approvals ✓, diff preview ✓, audit log ✓ | Context engine over the index ✓; impact analysis ✓ | <span class="status available">Done · alpha 0.4.0</span> |
-| **M7 Ecosystem** | Extension compatibility suite ✓, auto-update, signing, presets | Go, Rust, Java adapters | <span class="status progress">Now · toward public beta</span> |
+| **M7 Ecosystem** | Extension compatibility suite ✓, auto-update ✓, signing, presets | Go, Rust, Java adapters | <span class="status progress">Now · toward public beta</span> |
 
 ## Now and next
 
-M0–M6 are done, and the [downloadable alpha](/docs/start/installation/) 0.4.1 has all of them. In M7, the [extension compatibility suite](/docs/extensions/vscode-extensions/#tested-extensions) is done: 14 popular Open VSX extensions, checked across all five tiers.
+M0–M6 are done, and the [downloadable alpha](/docs/start/installation/) 0.4.1 has all of them. In M7, the [extension compatibility suite](/docs/extensions/vscode-extensions/#tested-extensions) is done: 14 popular Open VSX extensions, checked across all five tiers. [Auto-update](/docs/start/installation/#updates) is done too, starting with the next release.
 
 In order:
 
-1. **Auto-update and code signing** (M7), so installs stay current and Windows stops warning about the installer.
+1. **Code signing** (M7), so Windows stops warning about the installer.
 2. **Workspace config presets** (M7), like the Flutter preset, for more stacks.
 3. **Go, Rust and Java** in the project index (M7).
 

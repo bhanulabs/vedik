@@ -23,6 +23,17 @@ This is an alpha: expect rough edges, and please
 [report issues](https://github.com/bhanulabs/vedik/issues). macOS and Linux builds come later;
 until then, build from source.
 
+## Updates
+
+Vedik updates itself, starting with the release after 0.4.1. Earlier alphas (0.3 and 0.4) can't: download the newest installer once and run it over your current install, which keeps your settings, extensions and `~/.vedik`.
+
+- A few seconds after startup, and every few hours, Vedik asks [vedik-editor.vercel.app](https://vedik-editor.vercel.app) whether there's a newer release. The request names only the build you run (its commit). Nothing about you or your projects is sent.
+- A newer release downloads in the background and is checked against its SHA-256 checksum. Vedik then shows **Restart to Update** in the gear menu at the bottom left; the update installs when you restart.
+- **Check for Updates…** (gear menu or command palette) checks now.
+- To choose, set `update.mode`: `default` (check and download automatically), `start` (check only at startup), `manual` (only when you ask), or `none` (never check).
+
+Updates come from [GitHub releases](https://github.com/bhanulabs/vedik/releases). While Vedik is in alpha, every release is a pre-release, so you get each alpha as it's published.
+
 ## Build from source
 
 Run Vedik from a checkout, or [build the Windows installer](#build-the-windows-installer) yourself.

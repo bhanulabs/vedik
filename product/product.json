@@ -27,6 +27,9 @@
 	"linuxIconName": "vedik",
 	"reportIssueUrl": "https://github.com/bhanulabs/vedik/issues/new",
 	"urlProtocol": "vedik",
+	"extensionEnabledApiProposals": {
+		"jeanp413.open-remote-ssh": ["resolvers", "contribViewsRemote"]
+	},
 	"extensionsGallery": {
 		"serviceUrl": "https://open-vsx.org/vscode/gallery",
 		"itemUrl": "https://open-vsx.org/vscode/item",

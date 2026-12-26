@@ -68,9 +68,10 @@ interface Grant {
 	readonly permissions: readonly PluginPermission[];
 }
 
-const GRANTS = 'vedik.plugins.grants';
-const DENIED = 'vedik.plugins.denied';
-const DISABLED = 'vedik.plugins.disabled';
+const GRANTS = 'vedik.plugins.grants' as const;
+const DENIED = 'vedik.plugins.denied' as const;
+const DISABLED = 'vedik.plugins.disabled' as const;
+type SavedConsent = { [GRANTS]: Record<string, Grant>; [DENIED]: Record<string, Grant>; [DISABLED]: string[] };
 
 const key = (folder: string) => path.resolve(folder).toLowerCase();
 
@@ -88,6 +89,12 @@ export class PluginService implements vscode.Disposable {
 	readonly #changed = new vscode.EventEmitter<void>();
 	/** Fires when a plugin loads, fails, or is added or removed. */
 	readonly onDidChange = this.#changed.event;
+	/**
+	 * Grants, refusals and disabled plugins. These copies are the truth; globalState only persists them.
+	 * Reading globalState back isn't safe: a storage change event replaces its whole in-memory value
+	 * with an earlier write, which un-granted a plugin the user had just allowed.
+	 */
+	#saved: SavedConsent | undefined;
 	/**
 	 * Asks whether to allow a plugin: a modal dialog. Replaceable by other extensions through Vedik's
 	 * exports (they're trusted code already), so end-to-end tests can answer it.
@@ -209,10 +216,11 @@ export class PluginService implements vscode.Disposable {
 	}
 
 	async setEnabled(id: string, enabled: boolean): Promise<void> {
-		const disabled = new Set(this.deps.context.globalState.get<string[]>(DISABLED, []));
+		const disabled = new Set(this.#state[DISABLED]);
 		if (enabled) disabled.delete(id);
 		else disabled.add(id);
-		await this.deps.context.globalState.update(DISABLED, [...disabled]);
+		this.#state[DISABLED] = [...disabled];
+		await this.deps.context.globalState.update(DISABLED, this.#state[DISABLED]);
 		const entry = this.#byId(id);
 		if (entry) await this.#load(entry);
 		this.#changed.fire();
@@ -222,10 +230,17 @@ export class PluginService implements vscode.Disposable {
 		return [...this.#entries.values()].find((e) => e.manifest?.id === id);
 	}
 
-	async #store(storeKey: string, id: string, value: Grant | undefined): Promise<void> {
-		const all = { ...this.deps.context.globalState.get<Record<string, Grant>>(storeKey, {}) };
+	/** The saved grants, refusals and disabled list, read from globalState once. */
+	get #state(): SavedConsent {
+		const state = this.deps.context.globalState;
+		return (this.#saved ??= { [GRANTS]: { ...state.get<Record<string, Grant>>(GRANTS, {}) }, [DENIED]: { ...state.get<Record<string, Grant>>(DENIED, {}) }, [DISABLED]: [...state.get<string[]>(DISABLED, [])] });
+	}
+
+	async #store(storeKey: typeof GRANTS | typeof DENIED, id: string, value: Grant | undefined): Promise<void> {
+		const all = { ...this.#state[storeKey] };
 		if (value) all[id] = value;
 		else delete all[id];
+		this.#state[storeKey] = all;
 		await this.deps.context.globalState.update(storeKey, all);
 	}
 
@@ -266,7 +281,7 @@ export class PluginService implements vscode.Disposable {
 		entry.manifest = manifest;
 		const twin = [...this.#entries.values()].find((e) => e !== entry && e.manifest?.id === manifest.id && e.state.kind !== 'error');
 		if (twin) return this.#fail(entry, `another plugin has the id "${manifest.id}" (${twin.folder})`);
-		if (this.deps.context.globalState.get<string[]>(DISABLED, []).includes(manifest.id)) {
+		if (this.#state[DISABLED].includes(manifest.id)) {
 			entry.state = { kind: 'disabled' };
 			return;
 		}
@@ -360,10 +375,9 @@ export class PluginService implements vscode.Disposable {
 
 	/** Allowed before with (at least) these permissions from this folder, or the user allows it now. */
 	async #consent(manifest: PluginManifest, asking: () => void): Promise<boolean> {
-		const state = this.deps.context.globalState;
 		const covers = (g: Grant | undefined) => !!g && key(g.folder) === key(manifest.folder) && manifest.permissions.every((p) => g.permissions.includes(p));
-		if (covers(state.get<Record<string, Grant>>(GRANTS, {})[manifest.id])) return true;
-		const denied = state.get<Record<string, Grant>>(DENIED, {})[manifest.id];
+		if (covers(this.#state[GRANTS][manifest.id])) return true;
+		const denied = this.#state[DENIED][manifest.id];
 		if (denied && key(denied.folder) === key(manifest.folder) && denied.permissions.length === manifest.permissions.length && covers(denied)) return false;
 
 		const wants = manifest.permissions.length === 0 ? ['nothing beyond showing messages: no files, programs or network'] : manifest.permissions.map((p) => PERMISSIONS[p]);

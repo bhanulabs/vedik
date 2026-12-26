@@ -101,8 +101,8 @@ export default defineConfig({
 | `product/` | Branding overlay merged into `code-oss/product.json` |
 | `packages/` | Vedik engines (editor-api, editor-core, modal-engine, …) |
 | `extensions/` | Built-in extensions hosting the engines in the workbench |
-| `docs/` | Plan, ADRs, fork patch list |
-| `test/e2e/` | End-to-end tests driving Vedik (`pnpm test:flutter-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:ai-acceptance`, `pnpm test:compat` for Open VSX extensions; set `VEDIK_APP` to a packaged `Vedik.exe` to test a release build) |
+| `docs/` | Plan, ADRs, fork patch list, release steps (`RELEASING.md`) |
+| `test/e2e/` | End-to-end tests driving Vedik (`pnpm test:flutter-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:ai-acceptance`, `pnpm test:compat` for Open VSX extensions, `pnpm test:update-acceptance` for auto-update; set `VEDIK_APP` to a packaged `Vedik.exe` to test a release build) |
 | `website/` | Landing page and user docs (Astro + Starlight) |
 
 ## Website

@@ -39,6 +39,8 @@ writeFileSync(
 			routes: [
 				{ src: '^/docs/?$', status: 308, headers: { Location: '/docs/start/introduction/' } },
 				{ handle: 'filesystem' },
+				// Auto-update feed (scripts/update-feed.mjs): a commit with no file there is up to date.
+				{ src: '^/api/update/.*', status: 204 },
 				{ src: '/(.*)', status: 404, dest: '/404.html' },
 			],
 		},
