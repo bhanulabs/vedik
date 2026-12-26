@@ -56,6 +56,8 @@
 	border-radius: 999px;
 	border: 1px solid currentColor;
 }
+/* In a table column, one line: a wrapped pill turns into a blob. */
+td .status { white-space: nowrap; }
 .status::before {
 	content: '';
 	width: 0.45em;

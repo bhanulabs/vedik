@@ -7,8 +7,8 @@ sidebar:
 
 ## Download (Windows)
 
-<a href="https://github.com/bhanulabs/vedik/releases/download/v0.4.1-alpha.1/VedikUserSetup-x64-1.151.1.exe"><strong>Download Vedik for Windows</strong></a> (alpha 0.4.1, x64, about 300 MB) ·
-[release notes](https://github.com/bhanulabs/vedik/releases/tag/v0.4.1-alpha.1)
+<a href="https://github.com/bhanulabs/vedik/releases/download/v0.5.0-alpha.1/VedikUserSetup-x64-1.151.1.exe"><strong>Download Vedik for Windows</strong></a> (alpha 0.5.0, x64, about 300 MB) ·
+[release notes](https://github.com/bhanulabs/vedik/releases/tag/v0.5.0-alpha.1)
 
 Run `VedikUserSetup-x64-1.151.1.exe`. It installs for your user account, no administrator rights
 needed, and adds Vedik to the Start menu (and, if you tick it, to the right-click menu and PATH).
@@ -25,7 +25,7 @@ until then, build from source.
 
 ## Updates
 
-Vedik updates itself, starting with the release after 0.4.1. Earlier alphas (0.3 and 0.4) can't: download the newest installer once and run it over your current install, which keeps your settings, extensions and `~/.vedik`.
+Vedik updates itself from alpha 0.5.0 on. Earlier alphas (0.3 and 0.4) can't: download the newest installer once and run it over your current install, which keeps your settings, extensions and `~/.vedik`.
 
 - A few seconds after startup, and every few hours, Vedik asks [vedik-editor.vercel.app](https://vedik-editor.vercel.app) whether there's a newer release. The request names only the build you run (its commit). Nothing about you or your projects is sent.
 - A newer release downloads in the background and is checked against its SHA-256 checksum. Vedik then shows **Restart to Update** in the gear menu at the bottom left; the update installs when you restart.
