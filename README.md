@@ -51,6 +51,45 @@ After that first setup, `pnpm dev` is all you need:
 Other arguments go to the app, e.g. `--user-data-dir <dir>` for a fresh profile. After changing
 vedik-core while it runs, rebuild (`pnpm -r build`) and run **Developer: Reload Window**.
 
+## Building (macOS)
+
+Prerequisites: Git, Xcode or its Command Line Tools (`xcode-select --install`),
+[nvm](https://github.com/nvm-sh/nvm), and Python 3.12 via [uv](https://docs.astral.sh/uv/)
+(`uv python install 3.12`).
+
+```bash
+git clone --recurse-submodules <repo-url> vedik
+cd vedik
+nvm install "$(cat .node-version)"   # Code-OSS rejects other Node major versions
+npm install -g pnpm@12.26.0          # installed per Node version
+export PYTHON="$(uv python find 3.12)" npm_config_python="$(uv python find 3.12)"   # for node-gyp
+pnpm install                         # Vedik packages
+node scripts/apply-product.mjs       # apply Vedik branding to code-oss
+node scripts/apply-patches.mjs       # apply Vedik source patches (patches/*.patch)
+cd code-oss
+pnpm install                         # Code-OSS deps (builds native modules)
+pnpm run compile                     # also builds the built-in extensions, which `pnpm dev` doesn't
+cd ..
+pnpm dev                             # build Vedik packages + vedik-core, launch Vedik Dev
+```
+
+After that, run `nvm use "$(cat .node-version)"` in each new terminal, then `pnpm dev`. It takes the
+same options as on Windows (see the table above).
+
+- **`code-oss has no node_modules`:** the Code-OSS setup is incomplete. If `code-oss/` is empty, run
+  `git submodule update --init --depth 1 code-oss`, then continue from `apply-product.mjs`.
+- **`@vscode/ripgrep` fails with a 403:** GitHub's anonymous API limit is used up. Wait for it to
+  reset (up to an hour), delete the empty `bin` folder in
+  `code-oss/node_modules/.pnpm/@vscode+ripgrep@*/node_modules/@vscode/ripgrep/`, and run
+  `pnpm install` again. If `bin` is left there, the retry skips the download without an error.
+- **`fsevents@1.2.13` compile errors** don't stop the install or the build.
+- **Another Code-OSS checkout on the same Mac** shares the dev profile
+  (`~/Library/Application Support/code-oss-dev`). To keep them apart, use
+  `pnpm dev --user-data-dir ~/.vedik-dev/user-data`.
+
+To attach a debugger, run `pnpm dev --inspect-extensions=5870 --inspect=5875`: port 5870 is the
+extension host (vedik-core), 5875 the main process.
+
 ## Configuring Vedik
 
 Run **Vedik: Open Config** (or click the ⚙ Vedik status bar item). It creates
