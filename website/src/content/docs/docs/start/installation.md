@@ -7,8 +7,8 @@ sidebar:
 
 ## Download (Windows)
 
-<a href="https://github.com/bhanulabs/vedik/releases/download/v0.5.0-alpha.1/VedikUserSetup-x64-1.151.1.exe"><strong>Download Vedik for Windows</strong></a> (alpha 0.5.0, x64, about 300 MB) ·
-[release notes](https://github.com/bhanulabs/vedik/releases/tag/v0.5.0-alpha.1)
+<a href="https://github.com/bhanulabs/vedik/releases/download/v0.6.0-alpha.2/VedikUserSetup-x64-1.151.1.exe"><strong>Download Vedik for Windows</strong></a> (0.6.0-alpha.2, x64, about 300 MB) ·
+[release notes](https://github.com/bhanulabs/vedik/releases/tag/v0.6.0-alpha.2)
 
 Run `VedikUserSetup-x64-1.151.1.exe`. It installs for your user account, no administrator rights
 needed, and adds Vedik to the Start menu (and, if you tick it, to the right-click menu and PATH).
