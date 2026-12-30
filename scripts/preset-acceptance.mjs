@@ -102,7 +102,8 @@ async function main() {
 
 	const port = await freePort();
 	const env = { VEDIK_CONFIG_DIR: join(work, 'config'), VEDIK_ACCEPTANCE_RESULTS: results, UVICORN_PORT: String(port) };
-	const argv = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
+	// Secrets stay in memory: on macOS a rebuilt app would otherwise wait at a keychain password prompt.
+	const argv = ['--use-inmemory-secretstorage', '--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
 	console.log(`running the presets (API on port ${port})…`);
 	await code('code', argv, env, 900000, () => readResults(results).some((r) => r.done));
 

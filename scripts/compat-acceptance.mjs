@@ -128,7 +128,8 @@ async function main() {
 	if (install.code !== 0) console.warn(`compat-acceptance: some installs failed:\n${install.output.split('\n').filter((l) => /error|fail/i.test(l)).join('\n')}`);
 
 	console.log('running the checks...');
-	const argv = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
+	// Secrets stay in memory: on macOS a rebuilt app would otherwise wait at a keychain password prompt.
+	const argv = ['--use-inmemory-secretstorage', '--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
 	await vedik('code', argv, { VEDIK_CONFIG_DIR: config, VEDIK_ACCEPTANCE_RESULTS: results, VEDIK_ACCEPTANCE_PYTHON: python ?? '' }, 1800000, () => readResults(results).some((r) => r.done));
 
 	const rows = readResults(results).filter((r) => !r.done);

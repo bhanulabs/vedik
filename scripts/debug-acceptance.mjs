@@ -111,7 +111,8 @@ async function main() {
 		VEDIK_ACCEPTANCE_PYTHON: python,
 		VEDIK_ACCEPTANCE_PORT: '8765',
 	};
-	const argv = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
+	// Secrets stay in memory: on macOS a rebuilt app would otherwise wait at a keychain password prompt.
+	const argv = ['--use-inmemory-secretstorage', '--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
 	await code('code', argv, env, 1800000, () => readResults(results).some((r) => r.done));
 	if (isWindows) {
 		try {

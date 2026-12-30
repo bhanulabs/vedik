@@ -102,7 +102,8 @@ async function main() {
 		VEDIK_ACCEPTANCE_PLATFORM: desktop,
 		VEDIK_ACCEPTANCE_DEVICE: desktop,
 	};
-	const common = ['--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`];
+	// Secrets stay in memory: on macOS a rebuilt app would otherwise wait at a keychain password prompt.
+	const common = ['--use-inmemory-secretstorage', '--user-data-dir', profile, '--extensions-dir', extensions, `--extensionDevelopmentPath=${coreExtension}`];
 	const finished = (phase) => () => readResults(results).some((r) => r.phase === phase && r.done);
 
 	console.log('phase 1: New Project…');

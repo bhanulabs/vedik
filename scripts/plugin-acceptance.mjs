@@ -72,7 +72,8 @@ async function main() {
 	writeFileSync(join(profile, 'User', 'settings.json'), JSON.stringify({ 'security.workspace.trust.enabled': false }, null, '\t'));
 	console.log(`work folder: ${work}`);
 
-	const argv = ['--user-data-dir', profile, '--extensions-dir', join(work, 'extensions'), `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
+	// Secrets stay in memory: on macOS a rebuilt app would otherwise wait at a keychain password prompt.
+	const argv = ['--use-inmemory-secretstorage', '--user-data-dir', profile, '--extensions-dir', join(work, 'extensions'), `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
 	await vedik(argv, { VEDIK_CONFIG_DIR: config, VEDIK_ACCEPTANCE_RESULTS: results, VEDIK_ACCEPTANCE_OUTSIDE: outside }, 300000, () => readResults(results).some((r) => r.done));
 
 	const rows = readResults(results).filter((r) => !r.done);
