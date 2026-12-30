@@ -88,7 +88,9 @@ async function main() {
 	const empty = join(work, 'empty');
 	const results = join(work, 'results.jsonl');
 	for (const d of [join(profile, 'User'), extensions, empty]) mkdirSync(d, { recursive: true });
-	writeFileSync(join(profile, 'User', 'settings.json'), JSON.stringify({ 'security.workspace.trust.enabled': false, 'dart.checkForSdkUpdates': false }, null, '\t'));
+	// No hot reload on save (Dart-Code's default): it raced the test's own hot reload to the breakpoint,
+	// and the test then waited for a second stop that never came.
+	writeFileSync(join(profile, 'User', 'settings.json'), JSON.stringify({ 'security.workspace.trust.enabled': false, 'dart.checkForSdkUpdates': false, 'dart.flutterHotReloadOnSave': 'never' }, null, '\t'));
 	console.log(`work folder: ${work}`);
 
 	console.log('installing Dart-Code from Open VSX…');

@@ -32,6 +32,9 @@ exports.run = async function () {
 		r.check('Dart analysis: no errors in lib/main.dart', true);
 
 		// ---- Run (SPC m s)
+		// Flutter's device daemon starts with Dart-Code and takes a while on a busy machine. Until it reports
+		// a device, Dart-Code refuses to launch.
+		await until('a device', () => vscode.commands.executeCommand('flutter.getSelectedDeviceId'), 120000);
 		const started = Date.now();
 		void vscode.commands.executeCommand('vedik.flutter.run').then(undefined, (e) => r.check('vedik.flutter.run', false, String(e)));
 		// First launch of a project: Dart-Code asks for the device once, with the current device
@@ -43,6 +46,16 @@ exports.run = async function () {
 		r.check('Run (SPC m s): builds and launches the app', true, { session: session.name, seconds: Math.round((Date.now() - started) / 1000) });
 		const appStart = events('flutter.appStart')[0];
 		r.check(`Launched on the ${device} device`, appStart?.body.deviceId === device, appStart?.body.deviceId);
+
+		// "App started" comes before the first frame. A breakpoint in build() set that early stops the
+		// first build instead of the one after the hot reload, so wait for the frame.
+		const firstFrame = 'ext.flutter.didSendFirstFrameRasterizedEvent';
+		await until('first frame', async () => {
+			const added = events('dart.serviceExtensionAdded').find((m) => m.body.extensionRPC === firstFrame);
+			if (!added) return false;
+			const reply = await session.customRequest('callService', { method: firstFrame, params: { isolateId: added.body.isolateId } });
+			return String(reply.enabled ?? reply.result?.enabled) === 'true';
+		}, 60000);
 
 		// ---- Edit, breakpoint, hot reload (SPC m r)
 		const doc = editor.document;
