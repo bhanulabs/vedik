@@ -4,7 +4,12 @@
 //
 // The palette is defined in OKLCH, where L is perceived lightness: every syntax color shares one
 // lightness band, so no token outshines another, and hues alone tell the roles apart. Colors are
-// soft (moderate chroma) on a dim slate background: no pure black, no pure white. The script checks
+// soft (moderate chroma) on a dark, warm earth background: no pure black, no pure white.
+//
+// The layout follows VS Code's Dark 2026: the editor is the darkest surface; the side bar, panel,
+// title and status bars a step lighter; menus and popups a step lighter again. Every part is outlined
+// by a hairline border lighter than the surfaces, list selection is a translucent tint rather than a
+// color, and one accent (sage) is used sparingly: focus, the active tab, buttons, badges. The script checks
 // each text color's WCAG contrast against the editor background and fails if one is out of range.
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'extensions', 'vedik-core', 'themes', 'vedik-color-theme.json');
 
-// OKLCH → sRGB hex, reducing chroma until the color is in gamut.
+// OKLCH â†’ sRGB hex, reducing chroma until the color is in gamut.
 function oklch(L, C, h, alpha = 1) {
 	for (let c = C; ; c -= 0.002) {
 		const a = c * Math.cos((h * Math.PI) / 180), b = c * Math.sin((h * Math.PI) / 180);
@@ -44,51 +49,60 @@ const contrast = (a, b) => {
 	return (x + 0.05) / (y + 0.05);
 };
 
-// Surfaces: a cool slate, the editor lightest, the chrome around it a step darker.
-const H = 255; // the slate hue
+// Surfaces: a warm charcoal with a little earth in it. Low chroma on purpose: brown enough to feel
+// warm, not enough to look tinted.
+const H = 65; // the earth hue: brown-gray
+// Neutral text: cream, a touch warmer than the surfaces.
+const T = 80;
 const s = {
-	editor: oklch(0.275, 0.018, H),
-	chrome: oklch(0.248, 0.016, H),
-	deep: oklch(0.225, 0.014, H),
-	raised: oklch(0.335, 0.02, H),
-	hover: oklch(0.305, 0.018, H),
-	border: oklch(0.21, 0.012, H),
-	line: oklch(0.3, 0.018, H),
-	peek: oklch(0.255, 0.02, H),
+	editor: oklch(0.2, 0.009, H), // the darkest surface, so the eye rests on the code
+	chrome: oklch(0.228, 0.01, H), // side bar, activity bar, title and status bars, panel, inactive tabs
+	widget: oklch(0.256, 0.011, H), // menus, hovers, suggestions, quick input, notifications
+	line: oklch(0.245, 0.011, H), // the current line, code blocks
+	selected: oklch(0.275, 0.011, H), // a selected item in an unfocused list
+	raised: oklch(0.31, 0.012, H), // badges, key labels
+	hover: oklch(0.3, 0.012, H), // status bar items under the mouse
+	border: oklch(0.285, 0.011, H), // hairlines around every part
+	control: oklch(0.32, 0.012, H), // input and dropdown borders
 };
 
-// Text. One lightness band (0.80) for syntax hues; the foreground a little above it.
-const SYN = 0.8;
+// Text. One lightness band (0.77) for syntax hues; the foreground a little above it.
+const SYN = 0.77;
 const c = {
-	fg: oklch(0.885, 0.012, H),
-	fgMuted: oklch(0.72, 0.018, H),
-	fgFaint: oklch(0.56, 0.02, H),
-	punct: oklch(0.7, 0.02, H),
-	comment: oklch(0.67, 0.028, H),
-	keyword: oklch(SYN, 0.105, 305), // lavender: control flow and declarations
-	func: oklch(SYN, 0.095, 245), // sky blue: functions and methods
-	funcDef: oklch(0.83, 0.085, 200), // aqua: where a function is defined
-	string: oklch(SYN, 0.1, 145), // sage green
-	type: oklch(0.84, 0.095, 85), // wheat: types, classes, interfaces
-	number: oklch(SYN, 0.11, 55), // apricot: numbers and constants
-	param: oklch(0.84, 0.06, 40), // peach: parameters
-	operator: oklch(0.78, 0.07, 215), // soft cyan, quieter than words
-	builtin: oklch(SYN, 0.1, 15), // rose: this/self/super and language constants
-	property: oklch(0.85, 0.035, 230), // a hint of blue over the foreground
-	tag: oklch(SYN, 0.1, 15),
-	attribute: oklch(0.82, 0.08, 305),
-	escape: oklch(0.82, 0.08, 185),
-	regex: oklch(0.8, 0.09, 165),
+	fg: oklch(0.84, 0.016, T), // code
+	fgMuted: oklch(0.8, 0.014, T), // interface text
+	fgFaint: oklch(0.63, 0.016, T), // secondary text, line numbers
+	disabled: oklch(0.46, 0.014, T),
+	punct: oklch(0.66, 0.02, T),
+	comment: oklch(0.615, 0.03, 95), // a dry olive-gray
+	// The roles: identifiers neutral (most code recedes), functions teal (behaviour is easy to find),
+	// types warm yellow (structure), keywords coral (language constructs), strings sage (literals),
+	// comments muted (visible but secondary).
+	keyword: oklch(SYN, 0.11, 30), // coral: control flow and declarations
+	func: oklch(SYN, 0.075, 190), // teal: functions and methods
+	funcDef: oklch(0.82, 0.085, 185), // brighter teal: where a function is defined
+	string: oklch(SYN, 0.065, 140), // sage green
+	type: oklch(0.81, 0.1, 85), // ochre: types, classes, interfaces
+	number: oklch(SYN, 0.1, 62), // amber: numbers and constants
+	param: oklch(0.81, 0.055, 50), // sand: parameters
+	operator: oklch(0.73, 0.02, T), // neutral, a step above punctuation
+	builtin: oklch(SYN, 0.08, 350), // heather: this/self/super and language constants
+	property: oklch(0.82, 0.03, T), // a hint of warmth over the foreground
+	tag: oklch(SYN, 0.11, 30),
+	attribute: oklch(0.79, 0.07, 105), // olive
+	escape: oklch(0.79, 0.08, 70), // amber, inside sage strings
+	regex: oklch(0.77, 0.08, 105), // olive: a literal, but not a plain string
+	blue: oklch(SYN, 0.07, 235), // terminal blue only
 	error: oklch(0.7, 0.15, 25),
 	warning: oklch(0.8, 0.12, 75),
-	info: oklch(0.76, 0.1, 245),
+	info: oklch(0.76, 0.08, 235),
 	added: oklch(0.76, 0.11, 150),
 	modified: oklch(0.8, 0.1, 75),
 	deleted: oklch(0.7, 0.13, 25),
-	accent: oklch(0.72, 0.11, 245),
-	accentStrong: oklch(0.62, 0.13, 250),
+	accent: oklch(0.72, 0.08, 155), // sage: selection, focus, links
+	accentStrong: oklch(0.52, 0.09, 155), // buttons, under white text
 	caret: oklch(0.86, 0.12, 80),
-	white: oklch(0.97, 0.005, H),
+	white: oklch(0.97, 0.008, T),
 };
 
 // Each text color, the contrast range it must meet on the editor background.
@@ -96,7 +110,8 @@ const checks = [
 	['fg', c.fg, 10, 13.5],
 	['comment', c.comment, 4.5, 5.5],
 	['punct', c.punct, 4.5, 8],
-	...['keyword', 'func', 'funcDef', 'string', 'type', 'number', 'param', 'operator', 'builtin', 'property', 'attribute', 'escape', 'regex'].map((k) => [k, c[k], 7, 12]),
+	['operator', c.operator, 5, 9],
+	...['keyword', 'func', 'funcDef', 'string', 'type', 'number', 'param', 'builtin', 'property', 'attribute', 'escape', 'regex'].map((k) => [k, c[k], 7, 12]),
 ];
 let bad = false;
 console.log(`editor ${s.editor}`);
@@ -114,7 +129,7 @@ if (bad) {
 const colors = {
 	'focusBorder': alpha(c.accent, 0.55),
 	'foreground': c.fgMuted,
-	'disabledForeground': c.fgFaint,
+	'disabledForeground': c.disabled,
 	'descriptionForeground': c.fgMuted,
 	'errorForeground': c.error,
 	'icon.foreground': c.fgMuted,
@@ -126,39 +141,39 @@ const colors = {
 	'textLink.activeForeground': c.func,
 	'textPreformat.foreground': c.type,
 	'textPreformat.background': s.raised,
-	'textBlockQuote.background': s.chrome,
-	'textBlockQuote.border': s.raised,
-	'textCodeBlock.background': s.deep,
+	'textBlockQuote.background': s.line,
+	'textBlockQuote.border': s.border,
+	'textCodeBlock.background': s.line,
 
 	'button.background': c.accentStrong,
 	'button.hoverBackground': c.accent,
 	'button.foreground': c.white,
-	'button.secondaryBackground': s.raised,
-	'button.secondaryHoverBackground': s.hover,
+	'button.secondaryBackground': s.widget,
+	'button.secondaryHoverBackground': alpha(c.fg, 0.1),
 	'button.secondaryForeground': c.fg,
-	'badge.background': s.raised,
-	'badge.foreground': c.fg,
+	'badge.background': c.accentStrong,
+	'badge.foreground': c.white,
 	'activityBarBadge.background': c.accentStrong,
 	'activityBarBadge.foreground': c.white,
 	'progressBar.background': c.accent,
 
-	'input.background': s.deep,
-	'input.border': s.border,
+	'input.background': s.chrome,
+	'input.border': s.control,
 	'input.foreground': c.fg,
-	'input.placeholderForeground': c.fgFaint,
+	'input.placeholderForeground': c.disabled,
 	'inputOption.activeBorder': alpha(c.accent, 0.8),
 	'inputOption.activeBackground': alpha(c.accent, 0.2),
-	'inputValidation.errorBackground': s.deep,
+	'inputValidation.errorBackground': s.widget,
 	'inputValidation.errorBorder': c.error,
-	'inputValidation.warningBackground': s.deep,
+	'inputValidation.warningBackground': s.widget,
 	'inputValidation.warningBorder': c.warning,
-	'inputValidation.infoBackground': s.deep,
+	'inputValidation.infoBackground': s.widget,
 	'inputValidation.infoBorder': c.info,
-	'dropdown.background': s.deep,
-	'dropdown.border': s.border,
+	'dropdown.background': s.chrome,
+	'dropdown.border': s.control,
 	'dropdown.foreground': c.fg,
-	'checkbox.background': s.deep,
-	'checkbox.border': s.raised,
+	'checkbox.background': s.line,
+	'checkbox.border': c.fgFaint,
 	'keybindingLabel.background': s.raised,
 	'keybindingLabel.foreground': c.fg,
 	'keybindingLabel.border': s.border,
@@ -169,12 +184,12 @@ const colors = {
 	'scrollbarSlider.hoverBackground': alpha(c.fgFaint, 0.4),
 	'scrollbarSlider.activeBackground': alpha(c.fgFaint, 0.5),
 
-	'list.activeSelectionBackground': s.raised,
+	'list.activeSelectionBackground': alpha(c.fg, 0.13),
 	'list.activeSelectionForeground': c.fg,
 	'list.activeSelectionIconForeground': c.fg,
-	'list.inactiveSelectionBackground': s.hover,
-	'list.hoverBackground': alpha(s.raised, 0.6),
-	'list.focusOutline': alpha(c.accent, 0.5),
+	'list.inactiveSelectionBackground': s.selected,
+	'list.hoverBackground': alpha(c.fg, 0.08),
+	'list.focusOutline': alpha(c.accent, 0.7),
 	'list.focusAndSelectionOutline': alpha(c.accent, 0.5),
 	'list.highlightForeground': c.accent,
 	'list.focusHighlightForeground': c.func,
@@ -183,10 +198,10 @@ const colors = {
 	'tree.indentGuidesStroke': alpha(c.fgFaint, 0.5),
 	'tree.inactiveIndentGuidesStroke': alpha(c.fgFaint, 0.25),
 
-	'activityBar.background': s.deep,
-	'activityBar.foreground': c.fg,
+	'activityBar.background': s.chrome,
+	'activityBar.foreground': c.fgMuted,
 	'activityBar.inactiveForeground': c.fgFaint,
-	'activityBar.activeBorder': c.accent,
+	'activityBar.activeBorder': c.fgMuted,
 	'activityBar.border': s.border,
 	'sideBar.background': s.chrome,
 	'sideBar.foreground': c.fgMuted,
@@ -198,7 +213,7 @@ const colors = {
 
 	'editorGroup.border': s.border,
 	'editorGroupHeader.tabsBackground': s.chrome,
-	'editorGroupHeader.tabsBorder': s.border,
+	'editorGroupHeader.tabsBorder': s.line,
 	'editorGroupHeader.noTabsBackground': s.chrome,
 	'editorGroup.dropBackground': alpha(c.accent, 0.15),
 	'tab.activeBackground': s.editor,
@@ -206,42 +221,54 @@ const colors = {
 	'tab.activeBorderTop': c.accent,
 	'tab.inactiveBackground': s.chrome,
 	'tab.inactiveForeground': c.fgFaint,
-	'tab.hoverBackground': s.hover,
+	'tab.hoverBackground': s.editor,
 	'tab.hoverForeground': c.fgMuted,
 	'tab.border': s.border,
 	'tab.unfocusedActiveBorderTop': alpha(c.accent, 0.35),
 	'tab.unfocusedActiveForeground': c.fgMuted,
-	'tab.unfocusedInactiveForeground': c.fgFaint,
+	'tab.unfocusedInactiveForeground': c.disabled,
 	'tab.activeModifiedBorder': c.modified,
 	'tab.inactiveModifiedBorder': alpha(c.modified, 0.5),
 	'breadcrumb.background': s.editor,
 	'breadcrumb.foreground': c.fgFaint,
 	'breadcrumb.focusForeground': c.fgMuted,
 	'breadcrumb.activeSelectionForeground': c.fg,
-	'breadcrumbPicker.background': s.chrome,
+	'breadcrumbPicker.background': s.widget,
 
-	'titleBar.activeBackground': s.deep,
-	'titleBar.activeForeground': c.fgMuted,
-	'titleBar.inactiveBackground': s.deep,
+	'titleBar.activeBackground': s.chrome,
+	'titleBar.activeForeground': c.fgFaint,
+	'titleBar.inactiveBackground': s.editor,
 	'titleBar.inactiveForeground': c.fgFaint,
 	'titleBar.border': s.border,
 	'commandCenter.background': s.chrome,
 	'commandCenter.foreground': c.fgMuted,
-	'commandCenter.border': s.border,
-	'commandCenter.activeBackground': s.hover,
-	'menubar.selectionBackground': s.hover,
-	'menu.background': s.chrome,
+	'commandCenter.border': s.control,
+	'commandCenter.activeBackground': alpha(c.fg, 0.06),
+	'menubar.selectionBackground': s.line,
+	'menu.background': s.widget,
 	'menu.foreground': c.fg,
-	'menu.selectionBackground': s.raised,
+	'menu.selectionBackground': alpha(c.accent, 0.15),
 	'menu.selectionForeground': c.fg,
 	'menu.separatorBackground': s.border,
 	'menu.border': s.border,
+	'menu.selectionBorder': c.accent,
+	'quickInputList.focusIconForeground': c.white,
+	'quickInputList.focusHighlightForeground': c.white,
+	'statusBar.inactiveBackground': s.editor,
+	'activityBar.activeBackground': s.raised,
+	'tab.unfocusedActiveBackground': s.editor,
+	'tab.unfocusedInactiveBackground': s.chrome,
+	'editorGroupHeader.connectedTabsBackground': s.widget,
+	'editorStickyScroll.border': s.border,
+	'terminal.border': s.border,
+	'button.border': c.accentStrong,
+	'button.secondaryBorder': s.control,
 
-	'statusBar.background': s.deep,
-	'statusBar.foreground': c.fgMuted,
+	'statusBar.background': s.chrome,
+	'statusBar.foreground': c.fgFaint,
 	'statusBar.border': s.border,
-	'statusBar.noFolderBackground': s.deep,
-	'statusBar.debuggingBackground': oklch(0.45, 0.09, 60),
+	'statusBar.noFolderBackground': s.chrome,
+	'statusBar.debuggingBackground': c.accentStrong,
 	'statusBar.debuggingForeground': c.white,
 	'statusBarItem.hoverBackground': s.hover,
 	'statusBarItem.remoteBackground': c.accentStrong,
@@ -264,8 +291,8 @@ const colors = {
 	'terminal.ansiRed': c.error,
 	'terminal.ansiGreen': c.string,
 	'terminal.ansiYellow': c.type,
-	'terminal.ansiBlue': c.func,
-	'terminal.ansiMagenta': c.keyword,
+	'terminal.ansiBlue': c.blue,
+	'terminal.ansiMagenta': c.builtin,
 	'terminal.ansiCyan': c.funcDef,
 	'terminal.ansiWhite': c.fgMuted,
 	'terminal.ansiBrightBlack': c.fgFaint,
@@ -277,40 +304,40 @@ const colors = {
 	'terminal.ansiBrightCyan': oklch(0.88, 0.07, 200),
 	'terminal.ansiBrightWhite': c.white,
 
-	'editorWidget.background': s.chrome,
+	'editorWidget.background': s.widget,
 	'editorWidget.border': s.border,
 	'editorWidget.resizeBorder': c.accent,
-	'editorHoverWidget.background': s.chrome,
+	'editorHoverWidget.background': s.widget,
 	'editorHoverWidget.border': s.border,
-	'editorHoverWidget.statusBarBackground': s.deep,
-	'editorSuggestWidget.background': s.chrome,
+	'editorHoverWidget.statusBarBackground': s.line,
+	'editorSuggestWidget.background': s.widget,
 	'editorSuggestWidget.border': s.border,
 	'editorSuggestWidget.foreground': c.fgMuted,
-	'editorSuggestWidget.selectedBackground': s.raised,
+	'editorSuggestWidget.selectedBackground': alpha(c.fg, 0.15),
 	'editorSuggestWidget.selectedForeground': c.fg,
 	'editorSuggestWidget.highlightForeground': c.accent,
 	'editorSuggestWidget.focusHighlightForeground': c.func,
-	'quickInput.background': s.chrome,
+	'quickInput.background': s.widget,
 	'quickInput.foreground': c.fg,
-	'quickInputList.focusBackground': s.raised,
-	'quickInputList.focusForeground': c.fg,
-	'quickInputTitle.background': s.deep,
+	'quickInputList.focusBackground': c.accentStrong,
+	'quickInputList.focusForeground': c.white,
+	'quickInputTitle.background': s.widget,
 	'pickerGroup.foreground': c.accent,
 	'pickerGroup.border': s.border,
-	'peekView.border': alpha(c.accent, 0.6),
-	'peekViewTitle.background': s.chrome,
+	'peekView.border': s.border,
+	'peekViewTitle.background': s.line,
 	'peekViewTitleLabel.foreground': c.fg,
 	'peekViewTitleDescription.foreground': c.fgFaint,
-	'peekViewEditor.background': s.peek,
-	'peekViewEditorGutter.background': s.peek,
+	'peekViewEditor.background': s.chrome,
+	'peekViewEditorGutter.background': s.chrome,
 	'peekViewResult.background': s.chrome,
-	'peekViewResult.selectionBackground': s.raised,
+	'peekViewResult.selectionBackground': alpha(c.accent, 0.15),
 	'peekViewEditor.matchHighlightBackground': alpha(c.caret, 0.25),
 	'peekViewResult.matchHighlightBackground': alpha(c.caret, 0.25),
-	'notifications.background': s.chrome,
+	'notifications.background': s.widget,
 	'notifications.foreground': c.fg,
 	'notifications.border': s.border,
-	'notificationCenterHeader.background': s.deep,
+	'notificationCenterHeader.background': s.line,
 	'notificationLink.foreground': c.accent,
 	'notificationsErrorIcon.foreground': c.error,
 	'notificationsWarningIcon.foreground': c.warning,
@@ -361,17 +388,17 @@ const colors = {
 	'editorWhitespace.foreground': alpha(c.fgFaint, 0.35),
 	'editorRuler.foreground': alpha(c.fgFaint, 0.2),
 	'editorCodeLens.foreground': c.fgFaint,
-	'editorInlayHint.background': alpha(s.raised, 0.6),
+	'editorInlayHint.background': alpha(s.raised, 0.7),
 	'editorInlayHint.foreground': c.fgFaint,
 	'editorBracketMatch.background': alpha(c.accent, 0.12),
 	'editorBracketMatch.border': alpha(c.accent, 0.55),
 	// Bracket pairs: three quiet tints of the punctuation color, so nesting reads without rainbows.
 	'editorBracketHighlight.foreground1': c.punct,
-	'editorBracketHighlight.foreground2': oklch(0.74, 0.05, 305),
-	'editorBracketHighlight.foreground3': oklch(0.74, 0.05, 220),
+	'editorBracketHighlight.foreground2': oklch(0.74, 0.05, 40),
+	'editorBracketHighlight.foreground3': oklch(0.74, 0.05, 140),
 	'editorBracketHighlight.foreground4': c.punct,
-	'editorBracketHighlight.foreground5': oklch(0.74, 0.05, 305),
-	'editorBracketHighlight.foreground6': oklch(0.74, 0.05, 220),
+	'editorBracketHighlight.foreground5': oklch(0.74, 0.05, 40),
+	'editorBracketHighlight.foreground6': oklch(0.74, 0.05, 140),
 	'editorBracketHighlight.unexpectedBracket.foreground': c.error,
 	'editorBracketPairGuide.activeBackground1': alpha(c.fgFaint, 0.6),
 	'editorError.foreground': c.error,
@@ -386,7 +413,7 @@ const colors = {
 	'editorOverviewRuler.selectionHighlightForeground': alpha(c.accent, 0.5),
 	'editorStickyScroll.background': s.editor,
 	'editorStickyScroll.shadow': '#00000059',
-	'editorStickyScrollHover.background': s.hover,
+	'editorStickyScrollHover.background': s.widget,
 	'minimap.background': s.editor,
 	'minimap.selectionHighlight': alpha(c.accent, 0.5),
 	'minimap.findMatchHighlight': alpha(c.caret, 0.6),
@@ -403,7 +430,7 @@ const rule = (name, scope, foreground, fontStyle) => ({ name, scope, settings: O
 const tokenColors = [
 	rule('Text', ['source', 'text'], c.fg),
 	rule('Comment', ['comment', 'punctuation.definition.comment', 'string.quoted.docstring', 'string.quoted.docstring punctuation.definition.string'], c.comment, 'italic'),
-	rule('Doc comment tag', ['comment storage.type', 'comment keyword', 'comment punctuation.definition.block.tag', 'storage.type.class.jsdoc', 'punctuation.definition.block.tag.jsdoc'], oklch(0.7, 0.05, 305), 'italic'),
+	rule('Doc comment tag', ['comment storage.type', 'comment keyword', 'comment punctuation.definition.block.tag', 'storage.type.class.jsdoc', 'punctuation.definition.block.tag.jsdoc'], oklch(0.7, 0.05, 30), 'italic'),
 	rule('Doc comment type and name', ['comment entity.name.type', 'comment variable.other', 'comment variable.parameter'], oklch(0.72, 0.04, 85), 'italic'),
 	rule('Punctuation', ['punctuation', 'meta.brace', 'punctuation.definition.block', 'punctuation.definition.parameters', 'punctuation.definition.arguments', 'punctuation.definition.typeparameters', 'punctuation.separator', 'punctuation.terminator', 'punctuation.accessor'], c.punct),
 	rule('Keyword', ['keyword', 'storage.type', 'storage.modifier', 'keyword.operator.new', 'keyword.operator.expression', 'keyword.operator.word', 'keyword.operator.logical.python', 'keyword.control'], c.keyword),
