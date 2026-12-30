@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Download the Windows installer, or build Vedik from source.
+description: Download Vedik for Windows or macOS, or build Vedik from source.
 sidebar:
   order: 2
 ---
@@ -19,20 +19,34 @@ Choose **More info → Run anyway**. Signed installers come with the public beta
 [roadmap](/docs/project/roadmap/)).
 :::
 
+## Download (macOS)
+
+<a href="https://github.com/bhanulabs/vedik/releases/download/v0.6.0-alpha.1/Vedik-arm64-1.151.1.dmg"><strong>Download Vedik for macOS</strong></a> (alpha 0.6.0, Apple silicon, about 480 MB) ·
+[release notes](https://github.com/bhanulabs/vedik/releases/tag/v0.6.0-alpha.1)
+
+Open `Vedik-arm64-1.151.1.dmg` and drag Vedik to Applications. There's no build for Intel Macs yet.
+
+:::caution[First launch]
+The app isn't signed with an Apple Developer ID yet, so macOS blocks it the first time. Open Vedik
+once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**.
+:::
+
 This is an alpha: expect rough edges, and please
-[report issues](https://github.com/bhanulabs/vedik/issues). macOS and Linux builds come later;
-until then, build from source.
+[report issues](https://github.com/bhanulabs/vedik/issues). Linux builds come later; until then,
+build from source.
 
 ## Updates
 
-Vedik updates itself from alpha 0.5.0 on. Earlier alphas (0.3 and 0.4) can't: download the newest installer once and run it over your current install, which keeps your settings, extensions and `~/.vedik`.
+On Windows, Vedik updates itself from alpha 0.5.0 on. Earlier alphas (0.3 and 0.4) can't: download the newest installer once and run it over your current install, which keeps your settings, extensions and `~/.vedik`.
 
 - A few seconds after startup, and every few hours, Vedik asks [vedik-editor.vercel.app](https://vedik-editor.vercel.app) whether there's a newer release. The request names only the build you run (its commit). Nothing about you or your projects is sent.
 - A newer release downloads in the background and is checked against its SHA-256 checksum. Vedik then shows **Restart to Update** in the gear menu at the bottom left; the update installs when you restart.
 - **Check for Updates…** (gear menu or command palette) checks now.
 - To choose, set `update.mode`: `default` (check and download automatically), `start` (check only at startup), `manual` (only when you ask), or `none` (never check).
 
-Updates come from [GitHub releases](https://github.com/bhanulabs/vedik/releases). While Vedik is in alpha, every release is a pre-release, so you get each alpha as it's published.
+On macOS, Vedik can't update itself yet: download the new disk image and replace the app in Applications. macOS may then ask for your login password for "Vedik Safe Storage", which holds stored secrets such as extension sign-ins.
+
+Updates come from [GitHub releases](https://github.com/bhanulabs/vedik/releases). While Vedik is in alpha, every release is a pre-release, so on Windows you get each alpha that has a Windows installer as it's published.
 
 ## Build from source
 
