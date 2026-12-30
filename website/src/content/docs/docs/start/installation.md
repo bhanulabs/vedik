@@ -21,8 +21,8 @@ Choose **More info → Run anyway**. Signed installers come with the public beta
 
 ## Download (macOS)
 
-<a href="https://github.com/bhanulabs/vedik/releases/download/v0.6.0-alpha.1/Vedik-arm64-1.151.1.dmg"><strong>Download Vedik for macOS</strong></a> (alpha 0.6.0, Apple silicon, about 480 MB) ·
-[release notes](https://github.com/bhanulabs/vedik/releases/tag/v0.6.0-alpha.1)
+<a href="https://github.com/bhanulabs/vedik/releases/download/v0.6.0-alpha.2/Vedik-arm64-1.151.1.dmg"><strong>Download Vedik for macOS</strong></a> (0.6.0-alpha.2, Apple silicon, about 480 MB) ·
+[release notes](https://github.com/bhanulabs/vedik/releases/tag/v0.6.0-alpha.2)
 
 Open `Vedik-arm64-1.151.1.dmg` and drag Vedik to Applications. There's no build for Intel Macs yet.
 

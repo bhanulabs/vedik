@@ -21,7 +21,7 @@ parallel: **platform & editing**, and **code intelligence**.
 
 ## Now and next
 
-M0–M6 are done, and the [downloadable alpha](/docs/start/installation/) 0.5.0 has all of them. In M7, the [extension compatibility suite](/docs/extensions/vscode-extensions/#tested-extensions) is done: 14 popular Open VSX extensions, checked across all five tiers. [Auto-update](/docs/start/installation/#updates) is done too, from alpha 0.5.0 on. So are workspace presets for [Python and FastAPI](/docs/languages/python/#the-python-preset) and [Node.js, React, Next.js and Vite](/docs/languages/typescript-javascript/#the-nodejs-preset), beside the Flutter one; they're in alpha 0.6.0 for macOS, and come to Windows in the next release. The next release also changes AI: Vedik no longer has its own Claude chat, and [Claude Code or Codex](/docs/ai/agents/) gets its project index and debugger as tools instead.
+M0–M6 are done, and the [downloadable alpha](/docs/start/installation/) 0.5.0 has all of them. In M7, the [extension compatibility suite](/docs/extensions/vscode-extensions/#tested-extensions) is done: 14 popular Open VSX extensions, checked across all five tiers. [Auto-update](/docs/start/installation/#updates) is done too, from alpha 0.5.0 on. So are workspace presets for [Python and FastAPI](/docs/languages/python/#the-python-preset) and [Node.js, React, Next.js and Vite](/docs/languages/typescript-javascript/#the-nodejs-preset), beside the Flutter one; they're in alpha 0.6.0 for macOS, and come to Windows in the next release. So does a change to AI: Vedik no longer has its own Claude chat, and [Claude Code or Codex](/docs/ai/agents/) gets its project index and debugger as tools instead.
 
 In order:
 
