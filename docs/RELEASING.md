@@ -20,7 +20,8 @@ Releases are GitHub releases with the Windows user installer and the macOS disk 
 2. **Test the packaged app** with `VEDIK_APP=<repo>/VSCode-darwin-<arch>/Vedik.app/Contents/MacOS/Vedik` and the acceptance scripts above, except `test:update-acceptance`, which is Windows only.
 3. **Add both files to the release:** `gh release upload vX.Y.Z-alpha.N dist/installer/Vedik-*.dmg dist/installer/Vedik-*.dmg.sha256`
 
-The app is signed ad hoc, not with an Apple Developer ID, and isn't notarized. That has two consequences, and the release notes should mention both:
+The app is signed ad hoc, not with an Apple Developer ID, and isn't notarized. That has three consequences, and the release notes should mention them:
 
 - macOS blocks the first launch of a downloaded copy. The user opens it once, then allows it under **System Settings → Privacy & Security → Open Anyway**.
 - Vedik can't update itself on macOS, so the package has no `updateUrl` and `pnpm update-feed` ignores the disk image. Users download each release.
+- After each update, macOS asks for the login password before the new build can use the "Vedik Safe Storage" keychain entry, because every ad hoc build has a different signature. Features that read stored secrets, such as Claude, wait until it's answered.

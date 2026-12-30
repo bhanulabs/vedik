@@ -107,7 +107,8 @@ async function main() {
 	delete env.ANTHROPIC_AUTH_TOKEN;
 	delete env.ANTHROPIC_PROFILE;
 	if (args.pause) env.VEDIK_ACCEPTANCE_PAUSE = args.pause;
-	const argv = ['--user-data-dir', profile, '--extensions-dir', join(work, 'extensions'), `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
+	// Secrets stay in memory: on macOS a rebuilt app would otherwise wait at a keychain password prompt.
+	const argv = ['--use-inmemory-secretstorage', '--user-data-dir', profile, '--extensions-dir', join(work, 'extensions'), `--extensionDevelopmentPath=${coreExtension}`, `--extensionTestsPath=${join(tests, 'runner')}`, project];
 	await vedik(argv, env, 300000, () => readResults(results).some((r) => r.done));
 	await api.close();
 	writeFileSync(join(work, 'requests.json'), JSON.stringify(api.requests.map((r) => r.body), null, 1));
