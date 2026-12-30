@@ -25,7 +25,7 @@ Two principles drive the design:
  modal    syntax-engine → code-intelligence ← language  debug     plugins
  engine   (Tree-sitter)     (index, SQLite)   (LSP)     (DAP)
                                    │
-                              ai-engine (Claude)
+                              agent-tools (MCP, for Claude Code and Codex)
 ```
 
 ## Packages
@@ -40,7 +40,7 @@ Two principles drive the design:
 | `vedik-core` (built-in extension) | Hosts all of the above in the workbench | <span class="status available">Available</span> |
 | `@vedik/modal-engine` | Headless Vim engine: modes, motions, operators, text objects, registers, macros | <span class="status available">Available</span> |
 | `@vedik/code-intelligence` | Indexer (own process, parse worker threads), SQLite/FTS5 storage, import graph, cycles, unused code, fuzzy search | <span class="status available">Available</span> |
-| `@vedik/ai-engine` | Claude agent loop and tools, context engine, impact analysis, audit log | <span class="status available">Available</span> |
+| `@vedik/agent-tools` | The index tools AI agents get over MCP, impact analysis, the MCP bridge agents start | <span class="status available">Available</span> |
 
 LSP enrichment, refactoring and the debug API live in `vedik-core`; native plugins run in `@vedik/config-runtime`, each in its own process with Node's permission model.
 

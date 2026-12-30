@@ -10,7 +10,7 @@ Vedik is an open-source, programmable development environment built on Code-OSS:
 - **Modal like Vim, when you want it:** traditional editing by default, a real Vim engine as an option, plus Tree-sitter structural motions.
 - **Project-aware like JetBrains:** a persistent, incremental project index (files, symbols, imports; parsed in parallel, stored in SQLite) powering **Search Everywhere** today, Find Usages and hierarchies next.
 - **Compatible with VS Code:** extensions from Open VSX, including first-class Flutter/Dart support.
-- **AI-native:** Claude as an agent using the same structured APIs as you.
+- **Your AI agent:** Claude Code or Codex, with Vedik's project index and debugger as tools over MCP.
 
 > Status: early development (milestone M0). See [docs/PLAN.md](docs/PLAN.md).
 
@@ -149,7 +149,7 @@ export default defineConfig({
 | `packages/` | Vedik engines (editor-api, editor-core, modal-engine, …) |
 | `extensions/` | Built-in extensions hosting the engines in the workbench |
 | `docs/` | Plan, ADRs, fork patch list, release steps (`RELEASING.md`), upstream merges (`UPSTREAM.md`) |
-| `test/e2e/` | End-to-end tests driving Vedik (`pnpm test:flutter-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:ai-acceptance`, `pnpm test:compat` for Open VSX extensions, `pnpm test:update-acceptance` for auto-update, `pnpm test:preset-acceptance` for the Flutter, Python and Node.js presets side by side; set `VEDIK_APP` to a packaged `Vedik.exe` to test a release build) |
+| `test/e2e/` | End-to-end tests driving Vedik (`pnpm test:flutter-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:agents-acceptance`, `pnpm test:compat` for Open VSX extensions, `pnpm test:update-acceptance` for auto-update, `pnpm test:preset-acceptance` for the Flutter, Python and Node.js presets side by side; set `VEDIK_APP` to a packaged `Vedik.exe` to test a release build) |
 | `website/` | Landing page and user docs (Astro + Starlight) |
 
 ## Website

@@ -1,7 +1,7 @@
 {
-	"name": "@vedik/ai-engine",
+	"name": "@vedik/agent-tools",
 	"version": "0.0.1",
-	"description": "Vedik's Claude agent: a tool loop with approvals and an audit log, a context engine and impact analysis over the project index.",
+	"description": "The project-index tools Vedik gives AI agents (Claude Code, Codex) over MCP, the MCP protocol they're served with, and the bridge the agents start.",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -11,9 +11,8 @@
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
 		},
-		"./testing": {
-			"types": "./dist/testing/fake-api.d.ts",
-			"default": "./dist/testing/fake-api.js"
+		"./bridge-main": {
+			"default": "./dist/bridge-main.js"
 		}
 	},
 	"scripts": {
@@ -21,7 +20,6 @@
 		"typecheck": "tsc -b --noEmit false"
 	},
 	"dependencies": {
-		"@anthropic-ai/sdk": "^1.25.0",
 		"@vedik/code-intelligence": "workspace:*"
 	},
 	"devDependencies": {

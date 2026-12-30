@@ -85,7 +85,8 @@ export const DEFAULT_LEADER_KEYMAP: KeymapDefinition = {
 		'<leader> a n': 'vedik.ai.newChat',
 		'<leader> a w': 'vedik.ai.whatBreaks',
 		'<leader> a s': 'vedik.ai.askSelection',
-		'<leader> a l': 'vedik.ai.showAudit',
+		'<leader> a c': 'vedik.ai.chooseAgent',
+		'<leader> a l': 'vedik.ai.showLog',
 		'<leader> v k': 'vedik.listCommands',
 		'<leader> v v': 'vedik.vim.toggle',
 	},
@@ -129,7 +130,7 @@ export const COMMAND_LABELS: Readonly<Record<string, string>> = {
 
 /** Group names shown for prefixes in which-key. */
 export const PREFIX_LABELS: Readonly<Record<string, string>> = {
-	a: '+claude',
+	a: '+ai agent',
 	f: '+file',
 	b: '+buffer',
 	w: '+window',

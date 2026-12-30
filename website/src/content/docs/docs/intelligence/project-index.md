@@ -89,4 +89,4 @@ Find Usages and hierarchies label generated code with its source: `generated fro
 
 [Search Everywhere](/docs/intelligence/search-everywhere/) ·
 [Find Usages, call & type hierarchy](/docs/intelligence/find-usages-and-hierarchies/) (available) ·
-dependency graph · unused code · circular dependencies · [AI context](/docs/ai/claude-agent/)
+dependency graph · unused code · circular dependencies · [tools for AI agents](/docs/ai/agents/)

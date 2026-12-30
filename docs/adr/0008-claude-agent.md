@@ -1,6 +1,6 @@
 # ADR 0008: Claude agent: a hand-written tool loop over Vedik's own APIs
 
-- Status: Accepted
+- Status: Superseded by [ADR 0010](0010-ai-agents-over-mcp.md) (2026-12-26): Vedik no longer has its own chat; Claude Code and Codex get its tools over MCP.
 - Date: 2026-12-25
 - Context: PLAN §4.8
 

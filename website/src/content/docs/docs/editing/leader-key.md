@@ -82,10 +82,10 @@ no binding, the status bar shows `Vedik: no binding for …` and the popup close
 | <kbd>v</kbd> <kbd>k</kbd> | List Vedik commands |
 | <kbd>v</kbd> <kbd>v</kbd> | Toggle Vim mode |
 | <kbd>v</kbd> <kbd>i</kbd> | Project index status |
-| <kbd>a</kbd> <kbd>a</kbd> | [Claude](/docs/ai/claude-agent/) chat |
-| <kbd>a</kbd> <kbd>w</kbd> | Claude: what breaks if I change this? |
-| <kbd>a</kbd> <kbd>s</kbd> | Claude: ask about this |
-| <kbd>a</kbd> <kbd>n</kbd> / <kbd>a</kbd> <kbd>l</kbd> | Claude: new chat / audit log |
+| <kbd>a</kbd> <kbd>a</kbd> | Open your [AI agent](/docs/ai/agents/) (Claude Code or Codex) |
+| <kbd>a</kbd> <kbd>w</kbd> | Ask the agent: what breaks if I change this? |
+| <kbd>a</kbd> <kbd>s</kbd> | Add the selection to the agent's conversation |
+| <kbd>a</kbd> <kbd>n</kbd> / <kbd>a</kbd> <kbd>c</kbd> / <kbd>a</kbd> <kbd>l</kbd> | New conversation / choose the agent / log of its calls to Vedik |
 
 <kbd>m</kbd> belongs to the **workspace preset** of the file you're in:
 

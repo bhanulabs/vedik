@@ -7,7 +7,7 @@ Releases are GitHub releases with the Windows user installer and the macOS disk 
 3. **Test the packaged app** with `VEDIK_APP=<repo>\VSCode-win32-x64\Vedik.exe`:
    - `pnpm test:compat`, adding `--update-docs` to refresh the docs table;
    - `pnpm test:update-acceptance`;
-   - `pnpm test:ai-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:flutter-acceptance`.
+   - `pnpm test:agents-acceptance`, `pnpm test:plugin-acceptance`, `pnpm test:debug-acceptance`, `pnpm test:flutter-acceptance`.
 4. **Tag the commit you packaged** (`git tag -a vX.Y.Z-alpha.N -m "Vedik X.Y.Z-alpha.N"`) and push the tag.
 5. **Publish** a pre-release with both files: `gh release create vX.Y.Z-alpha.N --prerelease --verify-tag --title … --notes-file … dist/installer/VedikUserSetup-x64-*.exe dist/installer/VedikUserSetup-x64-*.exe.sha256`
 6. **Update feed:** `pnpm update-feed`. It writes `website/public/api/update/…` for every older release.
@@ -24,4 +24,4 @@ The app is signed ad hoc, not with an Apple Developer ID, and isn't notarized. T
 
 - macOS blocks the first launch of a downloaded copy. The user opens it once, then allows it under **System Settings → Privacy & Security → Open Anyway**.
 - Vedik can't update itself on macOS, so the package has no `updateUrl` and `pnpm update-feed` ignores the disk image. Users download each release.
-- After each update, macOS asks for the login password before the new build can use the "Vedik Safe Storage" keychain entry, because every ad hoc build has a different signature. Features that read stored secrets, such as Claude, wait until it's answered.
+- After each update, macOS asks for the login password before the new build can use the "Vedik Safe Storage" keychain entry, because every ad hoc build has a different signature. Features that read stored secrets, such as extension sign-ins, wait until it's answered.

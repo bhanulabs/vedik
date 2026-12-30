@@ -32,7 +32,7 @@ Run this from the repo root, with `. .\scripts\dev-env.ps1` loaded. `X` is the n
    - **Release notes:** look for changes to things Vedik depends on: extension APIs `vedik-core` uses, the updater, the extension gallery, Copilot/Chat defaults (patch 0004), signature verification (patch 0007), the welcome page (patch 0005), and moved binaries such as ripgrep.
    - **`product.json`:** new keys may need a Vedik value in `product/product.json`, for example new Microsoft service URLs that Vedik should leave empty.
    - **`extensionEnabledApiProposals`:** if a proposed API was finalized or renamed, update or remove its entry.
-6. **Test the dev build:** `pnpm exec vitest run`, then the acceptance suites: `pnpm test:compat`, `test:ai-acceptance`, `test:plugin-acceptance`, `test:debug-acceptance`, `test:flutter-acceptance`.
+6. **Test the dev build:** `pnpm exec vitest run`, then the acceptance suites: `pnpm test:compat`, `test:agents-acceptance`, `test:plugin-acceptance`, `test:debug-acceptance`, `test:flutter-acceptance`.
 7. **Package a full build** (not `--skip-app`): `node scripts/package-windows.mjs`. Run the suites again with `VEDIK_APP`, plus `pnpm test:update-acceptance`.
 8. **Update the version everywhere:**
    - `docs/fork-patches.md` ("Upstream pin") and ADR 0001.

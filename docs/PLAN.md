@@ -83,7 +83,7 @@
 └────────┘ └────────────┘ │ graphs,search)│ │refactoring │ └───────────┘ │VS Code   │
                           └──────┬────────┘ └────────────┘               └──────────┘
                           ┌──────▼──────────────────────────────┐
-                          │ ai-engine: context · agent tools     │
+                          │ agent-tools: MCP for Claude Code/Codex│
                           └─────────────────────────────────────┘
 Platform services (Code-OSS): files · terminal/PTY · git · extension host · IPC
 ```
@@ -110,7 +110,7 @@ vedik/
 │   ├── language-engine/         # LSP glue, diagnostics, refactoring, language adapters (TS, Dart, Python…)
 │   ├── debug-engine/            # Vedik debug API over IDebugService, Smart Step Into, index links
 │   ├── plugin-runtime/          # manifests, lifecycle, permissions
-│   └── ai-engine/               # context engine, agent tools, approvals, audit log
+│   └── agent-tools/             # index tools for AI agents over MCP, impact analysis, the bridge
 ├── extensions/                  # built-in extensions hosting the packages in the workbench
 ├── tests/ {integration, e2e, performance, compatibility}
 └── docs/ {PLAN.md, adr/, architecture/, fork-patches.md}
@@ -236,7 +236,7 @@ multi-session. **Don't rebuild any of that.** Vedik adds:
   by an automated suite: T1 themes/snippets/grammars → T2 language and formatters → T3
   commands/views/webviews → T4 debug/terminal/tasks → T5 remote and native-dependent.
 
-### 4.8 AI engine (`ai-engine`), with interfaces designed now and built later
+### 4.8 AI: the user's agent, with Vedik's tools (`agent-tools`)
 
 `EditorAgentAPI` (workspace context, read/edit file, execute command, diagnostics) +
 `IndexAgentAPI` (symbols, usages, hierarchy, dependency impact) + `DebugAgentAPI`. Guardrails:
@@ -244,12 +244,12 @@ workspace-scoped permissions, a diff preview before edits apply, approval for da
 cancellation, and an audit log of every tool call. Flagship query: *"What breaks if I change this
 interface? Include implementations, usages, dependent modules and tests, then propose a refactor."*
 
-**Provider: Claude.** The `ai-engine` calls Claude through the Anthropic TypeScript SDK. The SDK
-runs in a separate process, never the renderer. Vedik's agent APIs are exposed to Claude as tools
-(tool use), with prompt caching for the large stable context such as the project map and index
-summaries. Users bring their own API key, stored in the OS keychain through Code-OSS
-`SecretStorage`. Choose model IDs and check SDK features against the current Anthropic docs when
-M6 starts, and keep the model configurable in `vedik.config.ts`.
+**Provider: the user's agent (changed 2026-12-26, ADR 0010).** M6 first built a Claude chat into
+Vedik over the Anthropic SDK (ADR 0008). It was replaced: Claude Code and Codex, from Open VSX, are
+the AI, and Vedik gives them its index, editor-context and debugger tools over MCP, through a stdio
+bridge run by Vedik's own executable that forwards to the window with the project open. Vedik adds
+the bridge to the agents' settings with consent. Debugger evaluation still asks in Vedik; edits and
+commands follow the agents' own permissions.
 
 ### 4.9 Flutter integration (first-class, on par with VS Code)
 
@@ -262,7 +262,7 @@ Flutter daemon (devices, emulators) and the Dart Debug Adapter (DAP).
   widget inspector, Flutter Outline, pub commands, test runner, debugging, and `launch.json`.
 - **Vedik adds on top** (no fork of Dart-Code):
   - Its commands and debug sessions exposed as Vedik commands, so they can be bound to the leader
-    key and called from config, plugins and Claude (`SPC f r` hot reload, `SPC f d` select device).
+    key and called from config and plugins (`SPC f r` hot reload, `SPC f d` select device).
   - Dart/Flutter tree-sitter text objects: widget (`ax/ix`, `]x/[x`; `aw/iw` stay Vim's word),
     build method, named argument. "Wrap/unwrap widget" acts on the same widget. ✓ widget, wrap.
   - Indexer adapter: pubspec packages, `part`/`part of`, exports, generated `*.g.dart` and
@@ -300,7 +300,7 @@ Estimates assume one experienced full-time engineer reusing Code-OSS. Treat them
 | **M3 Project intelligence** (wk 10–14) | Onboarding (mode picker, keymap discovery), settings UI, packaging, installer | `symbol_refs` + LSP semantic pass + dirty overlay → **Find Usages** (✓ 2026-12-24: word index + on-demand Tree-sitter pass + LSP confirmation + unsaved-editor overlay); call and type hierarchy (✓ 2026-12-24: language server first, else the index by name: callers from the word index, callees from the body, supertypes table) | Private alpha |
 | **M4 Debug & refactor** (wk 15–18) | `editor.debug` API, TS debug config, Smart Step Into, frame → symbol | Refactoring surface + Safe Delete; dependency graph viewer, cycle and unused detection | Debug a Flutter app and a FastAPI service fully from config (✓ 2026-12-25: Flutter 3.50.4 Windows desktop with Dart-Code 3.150, FastAPI under debugpy 2026.6, both from Open VSX; breakpoints, stack, variables, evaluate, Smart Step Into, step out, hooks, all from `config.ts`. Rerun with `pnpm test:debug-acceptance`) |
 | **M5 Plugins** (wk 19–22) | Native plugin API, manifests, permissions, docs | Index query API exposed to plugins | A third-party plugin adds a command + index query (✓ 2026-12-25: an npm-style plugin listed in config.ts adds commands that query the index (graph, cycles, symbols, usages, dependencies); its permissions hold in the editor and in Node's permission model; ADR 0007. Rerun with `pnpm test:plugin-acceptance`) |
-| **M6 AI** (wk 23–27) | Agent tools, approvals, diff preview, audit log | Context engine over the index + syntax; impact analysis | The "what breaks if…" query gives an answer grounded in the index (✓ 2026-12-25: Claude: What Breaks If I Change This? runs the agent with analyze_impact (type hierarchy, usages with their enclosing declarations, importers to three levels, related tests), with edits approved through a diff and an audit log; ADR 0008. Checked against a scripted Messages API, nothing billed: `pnpm test:ai-acceptance`) |
+| **M6 AI** (wk 23–27) | Agent tools, approvals, diff preview, audit log | Context engine over the index + syntax; impact analysis | The "what breaks if…" query gives an answer grounded in the index (✓ 2026-12-25: Claude: What Breaks If I Change This? runs the agent with analyze_impact (type hierarchy, usages with their enclosing declarations, importers to three levels, related tests), with edits approved through a diff and an audit log; ADR 0008. Checked against a scripted Messages API, nothing billed. Replaced 2026-12-26 (ADR 0010): the chat is gone; Claude Code and Codex get analyze_impact and the other index tools over MCP, and <leader> a w hands them the question: `pnpm test:agents-acceptance`) | 
 | **M7 Ecosystem** (ongoing) | Compatibility suite T1–T5 (✓ 2026-12-26: `pnpm test:compat` installs 14 popular Open VSX extensions across the five tiers and checks each does its job, on the dev build or a packaged one with `VEDIK_APP`; 14/14 pass. It found Todo Tree failing to start because Code-OSS 1.151 moved ripgrep: packaging now puts it back at the classic path), auto-update (✓ 2026-12-26: Code-OSS's Windows updater, fed from GitHub releases through static files on the website, `scripts/update-feed.mjs`; fork patch 0008 keeps its download folder apart from VS Code's; ADR 0009, `docs/RELEASING.md`, `pnpm test:update-acceptance`), code signing, workspace config presets (✓ 2026-12-26: Python with FastAPI, and Node.js with React, Next.js and Vite, beside Flutter; `<leader> m` follows the active file's project in mixed workspaces; run configurations merge into one launch.json; `pnpm test:preset-acceptance` runs all three side by side, serving and debugging FastAPI and the web dev server) | More language adapters (Go, Rust, Java) | Public beta |
 
 ## 7. Upstream maintenance rules
@@ -346,5 +346,5 @@ Estimates assume one experienced full-time engineer reusing Code-OSS. Treat them
 |---|---|
 | Open source? | **Yes, from day one.** The Vedik layer is MIT, matching Code-OSS. Public GitHub repo, open ADRs and roadmap |
 | Flutter | **First-class, on par with VS Code.** See §4.9 |
-| AI provider | **Claude (Anthropic)** via the official Anthropic TypeScript SDK. See §4.8 |
+| AI provider | **The user's agent: Claude Code or Codex** from Open VSX, with Vedik's tools over MCP (ADR 0010; at first a built-in Claude chat, ADR 0008). See §4.8 |
 | Python tooling | **uv** for interpreters, venvs and any Python scripts in the repo |

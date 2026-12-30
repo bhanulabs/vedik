@@ -17,7 +17,7 @@
 		"test:flutter-acceptance": "node scripts/flutter-acceptance.mjs",
 		"test:debug-acceptance": "node scripts/debug-acceptance.mjs",
 		"test:plugin-acceptance": "node scripts/plugin-acceptance.mjs",
-		"test:ai-acceptance": "node scripts/ai-acceptance.mjs",
+		"test:agents-acceptance": "node scripts/agents-acceptance.mjs",
 		"test:compat": "node scripts/compat-acceptance.mjs",
 		"test:update-acceptance": "node scripts/update-acceptance.mjs",
 		"test:preset-acceptance": "node scripts/preset-acceptance.mjs",

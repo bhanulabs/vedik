@@ -98,5 +98,6 @@ The leader <kbd>d</kbd> group: <kbd>d</kbd> start (pick), <kbd>D</kbd> start (F5
 ## Coming next
 
 - **Better inline values** next to the executing line.
-- **AI-assisted debugging** with [Claude](/docs/ai/claude-agent/). Evaluating expressions runs code, so
-  every evaluation Claude requests needs your explicit approval.
+- **AI-assisted debugging:** [Claude Code or Codex](/docs/ai/agents/) can read the paused program's call
+  stack and variables through Vedik. Evaluating expressions runs code, so Vedik asks you before every
+  evaluation an agent requests.

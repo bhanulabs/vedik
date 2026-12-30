@@ -16,19 +16,17 @@ parallel: **platform & editing**, and **code intelligence**.
 | **M3 Project intelligence** | Onboarding walkthrough ✓, settings page ✓, Windows installer ✓, Vedik theme ✓, CI ✓; config API: typed commands, `editor.text`, `editor.cursor` ✓ | Word index + LSP confirmation ✓; **Find Usages** ✓; call and type hierarchy ✓; index extras: `tsconfig` paths and workspace packages, `pyproject.toml` roots and venv packages, pub dependencies, generated-file links ✓ | <span class="status available">Done</span> |
 | **M4 Debug & refactor** | `editor.debug` API ✓, TS debug configs ✓, Smart Step Into ✓, frame → project index ✓ | Refactoring surface ✓, Safe Delete ✓, dependency graph and cycles ✓, unused-code detection ✓; Flutter and FastAPI debugged from config ✓ | <span class="status available">Done</span> |
 | **M5 Plugins** | Native plugin API with permissions ✓, consent and the Plugins menu ✓, a process per plugin with Node's permission model ✓ | `editor.index` for config and plugins ✓ | <span class="status available">Done</span> |
-| **M6 AI** | Claude agent tools ✓, approvals ✓, diff preview ✓, audit log ✓ | Context engine over the index ✓; impact analysis ✓ | <span class="status available">Done</span> |
+| **M6 AI** | Agent tools ✓; Claude Code and Codex connected over MCP ✓ | Impact analysis over the index ✓ | <span class="status available">Done</span> |
 | **M7 Ecosystem** (public beta) | Extension compatibility suite ✓, auto-update ✓, Python and Node.js presets ✓, signing | Go, Rust, Java adapters | <span class="status progress">In progress</span> |
 
 ## Now and next
 
-M0–M6 are done, and the [downloadable alpha](/docs/start/installation/) 0.5.0 has all of them. In M7, the [extension compatibility suite](/docs/extensions/vscode-extensions/#tested-extensions) is done: 14 popular Open VSX extensions, checked across all five tiers. [Auto-update](/docs/start/installation/#updates) is done too, from alpha 0.5.0 on. So are workspace presets for [Python and FastAPI](/docs/languages/python/#the-python-preset) and [Node.js, React, Next.js and Vite](/docs/languages/typescript-javascript/#the-nodejs-preset), beside the Flutter one; they come in the next release.
+M0–M6 are done, and the [downloadable alpha](/docs/start/installation/) 0.5.0 has all of them. In M7, the [extension compatibility suite](/docs/extensions/vscode-extensions/#tested-extensions) is done: 14 popular Open VSX extensions, checked across all five tiers. [Auto-update](/docs/start/installation/#updates) is done too, from alpha 0.5.0 on. So are workspace presets for [Python and FastAPI](/docs/languages/python/#the-python-preset) and [Node.js, React, Next.js and Vite](/docs/languages/typescript-javascript/#the-nodejs-preset), beside the Flutter one; they come in the next release. So does a change to AI: Vedik no longer has its own Claude chat, and [Claude Code or Codex](/docs/ai/agents/) gets its project index and debugger as tools instead.
 
 In order:
 
 1. **Code signing** (M7), so Windows stops warning about the installer.
 2. **Go, Rust and Java** in the project index (M7).
-
-Smaller follow-ups from M6: Claude in your config and plugins (`editor.ai`), long chats that summarize their earlier parts, and hiding Code-OSS's own chat tab.
 
 The detailed plan, with exit criteria for each milestone, lives in
 [`docs/PLAN.md`](https://github.com/bhanulabs/vedik/blob/main/docs/PLAN.md).

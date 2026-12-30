@@ -7,7 +7,7 @@ const GITHUB = 'https://github.com/bhanulabs/vedik';
 export default defineConfig({
 	// No native `sharp` dependency: images are served as-is.
 	image: { service: passthroughImageService() },
-	redirects: { '/docs': '/docs/start/introduction/' },
+	redirects: { '/docs': '/docs/start/introduction/', '/docs/ai/claude-agent': '/docs/ai/agents/' },
 	integrations: [
 		starlight({
 			title: 'Vedik',

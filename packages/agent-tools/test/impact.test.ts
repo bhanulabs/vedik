@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nodeWasmResolver } from '@vedik/syntax-engine/node';
 import { Indexer, importCycles, isTestFile, testFileNames } from '@vedik/code-intelligence';
-import { analyzeImpact, createTools, projectMap, typeHierarchy, type EditorPort, type IndexPort } from '../src/index.js';
+import { analyzeImpact, createTools, typeHierarchy, type EditorPort, type IndexPort } from '../src/index.js';
 
 let dir: string;
 let root: string;
@@ -93,52 +93,48 @@ describe('analyzeImpact', () => {
 	});
 });
 
-describe('tools and the project map', () => {
+describe('the tools agents get', () => {
 	const port = (): EditorPort => ({
 		index,
-		platform: 'test',
-		workspaceFolders: () => [{ name: 'shop', path: root }],
 		resolve: (p) => {
 			const path = join(root, p);
-			return { path, relativePath: relative(root, path).replace(/\\/g, '/'), inWorkspace: !relative(root, path).startsWith('..'), readable: true };
+			return { path, relativePath: relative(root, path).replace(/\\/g, '/'), inWorkspace: !relative(root, path).startsWith('..'), readable: !relative(root, path).startsWith('..') };
 		},
-		readText: async (p) => {
-			try {
-				return readFileSync(p, 'utf8');
-			} catch {
-				return undefined;
-			}
-		},
-		findFiles: async () => [join(root, 'pubspec.yaml')],
-		searchText: async () => [],
 		diagnostics: () => [],
-		editorContext: async () => ({ openFiles: [], dirtyFiles: [] }),
-		writeText: async (p, text) => writeFileSync(p, text),
-		commands: async () => [],
-		executeCommand: async () => undefined,
-		runShell: async () => ({ exitCode: 0, output: '', timedOut: false }),
+		editorContext: async () => ({ file: 'lib/ui/list_page.dart', line: 7, word: 'load', openFiles: ['lib/ui/list_page.dart'], dirtyFiles: [] }),
 		debugState: async () => undefined,
 		debugEvaluate: async () => '',
 	});
+	const run = async (name: string, input: Record<string, unknown>) => {
+		const out = await createTools(port()).find((t) => t.name === name)!.run(input);
+		return typeof out === 'string' ? out : out.content;
+	};
 
-	it('maps the project for the system prompt', async () => {
-		const map = await projectMap(port());
-		expect(map).toContain('Workspace folders: shop');
-		expect(map).toMatch(/Project index: 8 files, \d+ symbols\./);
-		expect(map).toContain('Project files: pubspec.yaml');
-		expect(map).toContain('Most imported files: lib/data/repository.dart (3)');
+	it('are the index, diagnostics, editor context and debugger tools, and nothing that edits or runs', () => {
+		expect(createTools(port()).map((t) => [t.name, t.risk])).toEqual([
+			['editor_context', 'read'],
+			['find_symbols', 'read'],
+			['find_usages', 'read'],
+			['type_hierarchy', 'read'],
+			['call_hierarchy', 'read'],
+			['dependencies', 'read'],
+			['analyze_impact', 'read'],
+			['get_diagnostics', 'read'],
+			['debug_state', 'read'],
+			['debug_evaluate', 'debug'],
+		]);
 	});
 
-	it('edits through a previewed diff, and refuses paths outside the workspace', async () => {
-		const tools = createTools(port());
-		const edit = tools.find((t) => t.name === 'edit_file')!;
-		const signal = new AbortController().signal;
-		const preview = await edit.prepare!({ path: 'lib/main.dart', edits: [{ old_text: '.build()', new_text: '.build(); // started' }] }, { signal });
-		expect(preview).toMatchObject({ kind: 'diff', relativePath: 'lib/main.dart', isNew: false, added: 1, removed: 1 });
-		expect(await edit.run({}, { signal, preview })).toBe('Edited lib/main.dart: +1 -1 lines.');
-		expect(readFileSync(join(root, 'lib/main.dart'), 'utf8')).toContain('.build(); // started');
-		await expect(edit.prepare!({ path: '../outside.dart', edits: [{ old_text: 'a', new_text: 'b' }] }, { signal })).rejects.toThrow(/outside the workspace/);
-		const read = tools.find((t) => t.name === 'read_file')!;
-		expect(await read.run({ path: 'lib/data/repository.dart', start_line: 2, end_line: 2 }, { signal })).toBe('lib/data/repository.dart (4 lines)\n    2    Future<List<String>> load(int page);\n[Lines 2-2 of 4. Pass start_line=3 for more.]');
+	it('answer from the index', async () => {
+		expect(await run('find_usages', { name: 'Repository' })).toMatch(/^\d+ occurrence\(s\) in 3 file\(s\)\n/);
+		const callers = JSON.parse(await run('call_hierarchy', { name: 'load', path: 'lib/data/repository.dart' }));
+		expect(callers.callers.map((c: { caller: string }) => c.caller)).toContain('ListPage.build');
+		expect(JSON.parse(await run('dependencies', { path: 'lib/data/repository.dart' })).importedBy).toHaveLength(3);
+		expect(JSON.parse(await run('editor_context', {}))).toMatchObject({ word: 'load', line: 7 });
+		expect(await run('debug_state', {})).toBe('No debug session is running.');
+	});
+
+	it('refuse paths outside the workspace', async () => {
+		await expect(run('dependencies', { path: '../outside.dart' })).rejects.toThrow(/outside the workspace/);
 	});
 });

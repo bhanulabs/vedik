@@ -2,10 +2,11 @@
 //   extension.js    the extension (Vedik packages bundled, CommonJS)
 //   config-host.js  entry of the isolated config process (ADR 0003)
 //   plugin-host.js  entry of each plugin's process (ADR 0007)
+//   agent-bridge.js the MCP server AI agents start (Claude Code, Codex): run by Vedik's executable as Node
 //   index-host.mjs, index-worker.mjs  project index process and parse workers
 //   grammars/       tree-sitter runtime + grammar WASM files (ADR 0005)
 //   types/vedik.d.ts  typings copied to ~/.vedik/types for config.ts completions
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
@@ -47,6 +48,15 @@ await build({
 	...common,
 	entryPoints: [require.resolve('@vedik/config-runtime/plugin-host-main')],
 	outfile: join(dist, 'plugin-host.js'),
+});
+
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+await build({
+	...common,
+	entryPoints: [require.resolve('@vedik/agent-tools/bridge-main')],
+	outfile: join(dist, 'agent-bridge.js'),
+	define: { VEDIK_VERSION: JSON.stringify(version) },
+	sourcemap: false,
 });
 
 // Project index process and its parse workers (ESM: they use top-level await).

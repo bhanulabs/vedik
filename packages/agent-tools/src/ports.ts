@@ -1,5 +1,5 @@
-// What the engine needs from the editor. The extension implements these with VS Code's API and
-// the project index; tests use fakes. Paths are absolute unless named relativePath.
+// What the tools need from the editor. The extension implements these with VS Code's API and the
+// project index; tests use fakes. Paths are absolute unless named relativePath.
 import type { CallGroup, HierarchySymbol, IndexStatus, SearchResult, TypeLink, UsageResult } from '@vedik/code-intelligence';
 
 export interface IndexPort {
@@ -59,21 +59,10 @@ export interface DebugState {
 
 export interface EditorPort {
 	readonly index: IndexPort;
-	readonly platform: string;
-	workspaceFolders(): readonly { name: string; path: string }[];
-	/** A path as Claude wrote it (relative to a workspace folder, or absolute); undefined when it can't be placed. */
+	/** A path as the agent wrote it (relative to a workspace folder, or absolute); undefined when it can't be placed. */
 	resolve(path: string): ResolvedPath | undefined;
-	/** The text as the editor has it (unsaved changes included); undefined when the file doesn't exist. */
-	readText(path: string): Promise<string | undefined>;
-	findFiles(glob: string, limit: number): Promise<string[]>;
-	searchText(query: string, options: { regex: boolean; caseSensitive: boolean; glob?: string; limit: number }): Promise<{ relativePath: string; line: number; text: string }[]>;
 	diagnostics(path?: string): Diagnostic[];
 	editorContext(): Promise<EditorContext>;
-	/** Replace a file's text as one undoable edit and save it. Fails when the text changed since `expected`. */
-	writeText(path: string, text: string, expected: string | undefined): Promise<void>;
-	commands(query: string): Promise<{ id: string; title?: string }[]>;
-	executeCommand(id: string, args: readonly unknown[]): Promise<unknown>;
-	runShell(command: string, options: { cwd: string; timeoutMs: number; signal: AbortSignal }): Promise<{ exitCode: number | null; output: string; timedOut: boolean }>;
 	debugState(frameId?: number): Promise<DebugState | undefined>;
 	debugEvaluate(expression: string, frameId?: number): Promise<string>;
 }

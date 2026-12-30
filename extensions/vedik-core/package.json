@@ -27,43 +27,43 @@
 		"commands": [
 			{
 				"command": "vedik.ai.open",
-				"title": "Open Chat",
-				"category": "Claude"
+				"title": "Open Agent",
+				"category": "AI"
 			},
 			{
 				"command": "vedik.ai.newChat",
-				"title": "New Chat",
-				"category": "Claude"
+				"title": "New Conversation",
+				"category": "AI"
 			},
 			{
 				"command": "vedik.ai.whatBreaks",
 				"title": "What Breaks If I Change This?",
-				"category": "Claude"
+				"category": "AI"
 			},
 			{
 				"command": "vedik.ai.askSelection",
-				"title": "Ask About This",
-				"category": "Claude"
+				"title": "Add Selection to Agent",
+				"category": "AI"
 			},
 			{
-				"command": "vedik.ai.stop",
-				"title": "Stop",
-				"category": "Claude"
+				"command": "vedik.ai.chooseAgent",
+				"title": "Choose Agent…",
+				"category": "AI"
 			},
 			{
-				"command": "vedik.ai.setApiKey",
-				"title": "Set API Key…",
-				"category": "Claude"
+				"command": "vedik.ai.connect",
+				"title": "Connect Agents to the Project Index",
+				"category": "AI"
 			},
 			{
-				"command": "vedik.ai.clearApiKey",
-				"title": "Remove API Key",
-				"category": "Claude"
+				"command": "vedik.ai.disconnect",
+				"title": "Disconnect Agents from the Project Index",
+				"category": "AI"
 			},
 			{
-				"command": "vedik.ai.showAudit",
-				"title": "Show Audit Log",
-				"category": "Claude"
+				"command": "vedik.ai.showLog",
+				"title": "Show Agent Tool Calls",
+				"category": "AI"
 			},
 			{
 				"command": "vedik.hello",
@@ -930,23 +930,7 @@
 				"when": "editorTextFocus"
 			}
 		],
-		"viewsContainers": {
-			"secondarySidebar": [
-				{
-					"id": "vedik-claude",
-					"title": "Claude",
-					"icon": "media/claude.svg"
-				}
-			]
-		},
 		"views": {
-			"vedik-claude": [
-				{
-					"type": "webview",
-					"id": "vedik.claude",
-					"name": "Chat"
-				}
-			],
 			"explorer": [
 				{
 					"id": "vedik.unused",
@@ -959,21 +943,13 @@
 		"configuration": {
 			"title": "Vedik",
 			"properties": {
-				"vedik.ai.model": {
+				"vedik.ai.agent": {
 					"type": "string",
-					"default": "claude-opus-5-6",
-					"markdownDescription": "The Claude model for new chats, by its API id. `ai.model` in your config overrides this. Opus 5.6 is the default; it requires 30-day data retention on your Anthropic organization."
-				},
-				"vedik.ai.effort": {
-					"type": "string",
-					"enum": ["low", "medium", "high", "xhigh", "max"],
-					"default": "medium",
-					"markdownDescription": "How much Claude thinks before answering: more is slower and uses more tokens. `ai.effort` in your config overrides this."
-				},
-				"vedik.ai.baseUrl": {
-					"type": "string",
-					"default": "",
-					"markdownDescription": "Send Claude requests to this URL instead of the Anthropic API, e.g. your organization's gateway. Leave empty for the API (or set `ANTHROPIC_BASE_URL`)."
+					"enum": ["auto", "claude-code", "codex"],
+					"enumItemLabels": ["Automatic", "Claude Code", "Codex"],
+					"markdownEnumDescriptions": ["The installed one; Vedik asks once when both are", "Claude Code (`anthropic.claude-code`)", "Codex (`openai.chatgpt`)"],
+					"default": "auto",
+					"markdownDescription": "The AI agent `<leader> a` works with. Vedik doesn't have its own chat: it opens the agent's extension, hands it questions, and gives it Vedik's project index over MCP (**AI: Connect Agents to the Project Index**)."
 				},
 				"vedik.unused.entryPoints": {
 					"type": "array",
@@ -1289,8 +1265,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@anthropic-ai/sdk": "^1.25.0",
-		"@vedik/ai-engine": "workspace:*",
+		"@vedik/agent-tools": "workspace:*",
 		"@vedik/code-intelligence": "workspace:*",
 		"@vedik/config": "workspace:*",
 		"@vedik/config-runtime": "workspace:*",

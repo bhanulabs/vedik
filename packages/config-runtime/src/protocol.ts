@@ -1,5 +1,4 @@
 /** Messages between the editor (parent) and the config host (child process). */
-import type { AiSettings } from '@vedik/config';
 
 export interface SerializedError {
 	readonly message: string;
@@ -21,8 +20,6 @@ export interface ConfigManifest {
 	readonly debug?: { readonly configurations: readonly DebugConfigurationData[] };
 	/** config.ts `plugins`: package names and folders, as written. */
 	readonly plugins?: readonly string[];
-	/** config.ts `ai`, as written (validated). */
-	readonly ai?: AiSettings;
 }
 
 /** Sent with `load` for a plugin: what its `activate(editor, context)` gets, and its id for checks. */

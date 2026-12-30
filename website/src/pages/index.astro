@@ -37,9 +37,9 @@ const pillars = [
 		statusText: 'Available',
 	},
 	{
-		from: 'Claude',
-		title: 'AI-native',
-		body: 'Claude uses the same commands, index and debugger you do, with diff previews and your approval.',
+		from: 'Claude Code · Codex',
+		title: 'Your AI agent',
+		body: 'Claude Code or Codex, with Vedik\'s project index and debugger as tools, so answers come from your codebase.',
 		status: 'available',
 		statusText: 'Available',
 	},
@@ -52,7 +52,7 @@ const milestones = [
 	{ id: 'M3', name: 'Find Usages · settings · installer', state: 'done' },
 	{ id: 'M4', name: 'Debug & refactor', state: 'done' },
 	{ id: 'M5', name: 'Plugins', state: 'done' },
-	{ id: 'M6', name: 'Claude', state: 'done' },
+	{ id: 'M6', name: 'AI agents', state: 'done' },
 	{ id: 'M7', name: 'Public beta', state: 'now' },
 ];
 
@@ -299,23 +299,23 @@ const selectionSteps = ['identifier', 'call', 'statement', 'body contents', 'who
 				</div>
 			</section>
 
-			<!-- CLAUDE -->
+			<!-- AI AGENTS -->
 			<section class="feature reverse">
 				<div class="feature-copy">
 					<span class="chip available">Available</span>
-					<h2>Claude, with real tools.</h2>
+					<h2>Your agent, with the editor's knowledge.</h2>
 					<p>
-						Claude works through the same commands, project index and debugger that you do, so its answers are
-						grounded in your codebase. Every edit comes as a diff, and risky actions wait for your approval.
+						Bring Claude Code or Codex. Vedik gives it the project index, what you're looking at and the debugger
+						as tools, so it finds callers and works out what a change breaks from the index, not from text search.
 					</p>
-					<a class="more" href="/docs/ai/claude-agent/">Claude in Vedik →</a>
+					<a class="more" href="/docs/ai/agents/">AI agents in Vedik →</a>
 				</div>
 				<div class="panel agent">
 					<p class="ask">What breaks if I change <code>UserRepository.fetchUser</code> to return <code>User?</code>?</p>
-					<p class="tool">↳ index.findUsages(fetchUser): 25 usages</p>
-					<p class="tool">↳ index.implementations(UserRepository): 2</p>
-					<p class="tool">↳ index.dependents(features/users): 3 modules</p>
-					<p class="answer">7 call sites assume non-null, plus 1 override and 4 tests. I can update them, one diff at a time. <span class="approve">Apply</span></p>
+					<p class="tool">↳ vedik · analyze_impact(UserRepository.fetchUser)</p>
+					<p class="tool">↳ 2 implementations · 25 usages in 9 files · 3 dependent modules</p>
+					<p class="tool">↳ vedik · find_usages(fetchUser): 4 in tests</p>
+					<p class="answer">7 call sites assume non-null, plus 1 override and 4 tests. Here's a plan that keeps callers compiling.</p>
 					<p class="mock-note">Design preview</p>
 				</div>
 			</section>

@@ -15,8 +15,8 @@ core of VS Code. It brings together ideas from four editors:
 | **JetBrains** | The IDE understands the project | Tree-sitter structure and a persistent project index with Search Everywhere, Find Usages, call and type hierarchy |
 | **VS Code** | A huge extension ecosystem | Code-OSS's extension host, with extensions from [Open VSX](https://open-vsx.org) |
 
-On top of that, Vedik is designed to be **AI-native**: Claude works through the same structured
-commands you use, with your approval.
+For AI, Vedik works with the agent you already use, **Claude Code** or **Codex**, and gives it what
+only the editor knows: the project index, what you're looking at, and the debugger.
 
 ## Familiar by default
 
@@ -53,7 +53,7 @@ each page carries a status label:
 | Dependency graph, import cycles, unused code, refactoring | <span class="status available">Available</span> |
 | Vedik debug API, Smart Step Into, debugging from config | <span class="status available">Available</span> |
 | Native plugins with permissions | <span class="status available">Available</span> |
-| Claude agent: what breaks if…, diff previews, approvals, audit log | <span class="status available">Available</span> |
+| Claude Code and Codex with the project index over MCP; what breaks if… | <span class="status available">Available</span> |
 | Compatibility suite, auto-update, code signing | <span class="status planned">Planned · M7</span> |
 
 Next: [Install Vedik](/docs/start/installation/), then take the [ten-minute tour](/docs/start/tour/).
