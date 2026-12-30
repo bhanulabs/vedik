@@ -90,9 +90,11 @@ exports.run = async function () {
 		await sleep(5000); // test discovery
 		const before = outputs().length;
 		await vscode.commands.executeCommand('testing.runAll');
-		await until('tests finished', () => /All tests passed|Some tests failed/.test(outputs().slice(before)) && !vscode.debug.activeDebugSession, 300000, 1000);
+		// The test runner's own result; whether a summary line is printed depends on the Flutter version.
+		const result = () => dap.find((m) => m.type === 'event' && m.event === 'dart.testNotification' && m.body?.type === 'done')?.body;
+		await until('tests finished', () => result() && !vscode.debug.activeDebugSession, 300000, 1000);
 		const testOutput = outputs().slice(before);
-		r.check('Test (SPC m t a): widget_test.dart passes', /All tests passed/.test(testOutput), testOutput.match(/[^\n]*(All tests passed|Some tests failed)[^\n]*/)?.[0].replace(/\u001b\[[0-9;]*m/g, '').trim());
+		r.check('Test (SPC m t a): widget_test.dart passes', result().success === true, testOutput.replace(/\u001b\[[0-9;]*m/g, '').trim().slice(0, 300));
 	} catch (e) {
 		r.check('runner', false, String(e?.stack ?? e));
 	}

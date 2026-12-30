@@ -1,17 +1,18 @@
 // Generate Vedik's app and installer icons from product/icons/logo.svg (the website's logo).
 //
-//   node scripts/build-icons.mjs
+//   node scripts/build-icons.mjs [--mac]
 //
 // Writes product/icons/files/<path in code-oss>: the Windows exe/installer icon (code.ico), Start
-// tiles, the installer wizard images (inno-*.bmp) and the title bar icon (code-icon.svg).
+// tiles, the installer wizard images (inno-*.bmp), the title bar icon (code-icon.svg) and the macOS
+// app icon (code.icns). --mac writes only the macOS icon and leaves the rest alone.
 // scripts/apply-product.mjs copies them into code-oss. The outputs are committed, so builds don't
 // need this script: run it after changing the logo. Renders with headless Microsoft Edge (or
-// Chrome via BROWSER=path); the ICO and BMP containers are written here, no image tools needed.
+// Chrome via BROWSER=path); the ICO, ICNS and BMP containers are written here, no image tools needed.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,7 +26,7 @@ const mark = logo.replace(/<rect[^>]*\/>\s*/, '');
 
 const browser =
 	process.env.BROWSER ??
-	['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(existsSync);
+	['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 if (!browser) {
 	console.error('build-icons: no Edge or Chrome found; set BROWSER to a Chromium executable');
 	process.exit(2);
@@ -49,7 +50,7 @@ function render(name, body, width, height) {
 			'--default-background-color=00000000',
 			`--window-size=${width},${height}`,
 			`--screenshot=${png}`,
-			`file:///${html.replace(/\\/g, '/')}`,
+			pathToFileURL(html).href,
 		],
 		{ stdio: 'ignore' },
 	);
@@ -151,6 +152,21 @@ function ico(images) {
 	return Buffer.concat([header, ...images.map((i) => i.png)]);
 }
 
+/** An ICNS holding PNG images, by the type code of each size. */
+function icns(images) {
+	const chunks = images.map(({ type, png }) => {
+		const header = Buffer.alloc(8);
+		header.write(type, 0, 'ascii');
+		header.writeUInt32BE(png.length + 8, 4);
+		return Buffer.concat([header, png]);
+	});
+	const body = Buffer.concat(chunks);
+	const header = Buffer.alloc(8);
+	header.write('icns', 0, 'ascii');
+	header.writeUInt32BE(body.length + 8, 4);
+	return Buffer.concat([header, body]);
+}
+
 function write(rel, data) {
 	const path = join(out, ...rel.split('/'));
 	mkdirSync(dirname(path), { recursive: true });
@@ -158,8 +174,23 @@ function write(rel, data) {
 	console.log(`${rel} (${data.length.toLocaleString()} bytes)`);
 }
 
-try {
-	rmSync(out, { recursive: true, force: true });
+/** The macOS app icon: the tile at 824/1024 of the canvas, the margin Apple's icon grid leaves. */
+function writeMacIcon() {
+	const types = { icp4: 16, ic11: 32, icp5: 32, ic12: 64, ic07: 128, ic13: 256, ic08: 256, ic14: 512, ic09: 512, ic10: 1024 };
+	const pngs = {};
+	for (const size of new Set(Object.values(types))) {
+		const tile = (size * 824) / 1024;
+		const pad = (size - tile) / 2;
+		const png = render(`icns-${size}`, `<div style="padding:${pad}px">${svgAt(logo, tile, tile)}</div>`, size, size);
+		const { width, height } = decodePng(png);
+		if (width !== size || height !== size) throw new Error(`build-icons: the browser rendered ${width}×${height} instead of ${size}×${size}`);
+		pngs[size] = png;
+	}
+	write('resources/darwin/code.icns', icns(Object.entries(types).map(([type, size]) => ({ type, png: pngs[size] }))));
+}
+
+/** The Windows icons and installer images, and the title bar icon. */
+function writeOtherIcons() {
 	const win32 = 'resources/win32';
 
 	// Exe, taskbar, shortcuts and installer: every size Windows asks for, each rendered at its size.
@@ -190,6 +221,13 @@ try {
 
 	// The icon in the title bar (custom title bar on Windows and Linux).
 	write('src/vs/workbench/browser/media/code-icon.svg', Buffer.from(logo));
+}
+
+const macOnly = process.argv.includes('--mac');
+try {
+	if (!macOnly) rmSync(out, { recursive: true, force: true });
+	writeMacIcon();
+	if (!macOnly) writeOtherIcons();
 } finally {
 	rmSync(work, { recursive: true, force: true });
 }

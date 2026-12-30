@@ -9,10 +9,10 @@
 // --work, and always kept on failure.
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { appCli, appCoreExtension, workRoot } from './packaged-app.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const codeOss = join(root, 'code-oss');
@@ -20,7 +20,7 @@ const tests = join(root, 'test', 'e2e', 'debug-acceptance');
 const isWindows = process.platform === 'win32';
 // VEDIK_APP=<path to Vedik.exe> tests a packaged app and the vedik-core it ships, instead of the dev build.
 const app = process.env.VEDIK_APP || undefined;
-const coreExtension = app ? join(dirname(app), 'resources', 'app', 'extensions', 'vedik-core') : join(root, 'extensions', 'vedik-core');
+const coreExtension = app ? appCoreExtension(app) : join(root, 'extensions', 'vedik-core');
 const { values: args } = parseArgs({ options: { keep: { type: 'boolean' }, work: { type: 'string' } } });
 const desktop = { win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform];
 
@@ -43,7 +43,7 @@ const quote = (a) => (isWindows && /[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}
 /** Run a code-oss script; resolve with its output. Killed after `timeoutMs`, or once `until()` holds. */
 function code(script, argv, env, timeoutMs, until) {
 	// With VEDIK_APP: the app itself, or its command-line launcher (bin/vedik.cmd) for code-cli.
-	const file = app ? (script === 'code' ? app : join(dirname(app), 'bin', `vedik${isWindows ? '.cmd' : ''}`)) : join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
+	const file = app ? (script === 'code' ? app : appCli(app)) : join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
 	return new Promise((resolve) => {
 		const options = { cwd: app ? dirname(app) : codeOss, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] };
 		const child = isWindows ? spawn([file, ...argv].map(quote).join(' '), { ...options, shell: true }) : spawn(file, argv, options);
@@ -78,7 +78,7 @@ async function main() {
 	if (!app && !existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README');
 
 	// Not under the system temp folder on Windows: MSBuild warns about build folders there.
-	const work = args.work ?? join(isWindows ? join(root, '.acceptance') : tmpdir(), `vedik-debug-acceptance-${Date.now()}`);
+	const work = args.work ?? join(isWindows ? join(root, '.acceptance') : workRoot, `vedik-debug-acceptance-${Date.now()}`);
 	const project = join(work, 'shop');
 	const profile = join(work, 'profile');
 	const extensions = join(work, 'extensions');

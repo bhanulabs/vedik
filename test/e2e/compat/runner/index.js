@@ -116,7 +116,7 @@ const checks = {
 		const refreshed = await vscode.commands.executeCommand('todo-tree.refresh').then(() => true, (e) => String(e));
 		// Todo Tree runs the ripgrep that ships with the editor, from the app's node_modules.
 		const base = vscode.env.appRoot;
-		const rg = ['node_modules/@vscode/ripgrep/bin/rg.exe', 'node_modules.asar.unpacked/@vscode/ripgrep/bin/rg.exe'].map((p) => path.join(base, p)).find((p) => fs.existsSync(p));
+		const rg = ['node_modules', 'node_modules.asar.unpacked'].map((p) => path.join(base, p, '@vscode/ripgrep/bin', process.platform === 'win32' ? 'rg.exe' : 'rg')).find((p) => fs.existsSync(p));
 		return { ok: ext('Gruntfuggly.todo-tree').isActive && refreshed === true && !!rg, actual: { active: ext('Gruntfuggly.todo-tree').isActive, refreshed, ripgrep: rg ? path.relative(base, rg) : 'not found' } };
 	},
 

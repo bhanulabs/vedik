@@ -7,10 +7,10 @@
 // --pause holds the window at the approval and after the answer (to look at the chat).
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { appCoreExtension, workRoot } from './packaged-app.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const codeOss = join(root, 'code-oss');
@@ -18,7 +18,7 @@ const tests = join(root, 'test', 'e2e', 'ai-acceptance');
 const isWindows = process.platform === 'win32';
 // VEDIK_APP=<path to Vedik.exe> tests a packaged app and the vedik-core it ships, instead of the dev build.
 const app = process.env.VEDIK_APP || undefined;
-const coreExtension = app ? join(dirname(app), 'resources', 'app', 'extensions', 'vedik-core') : join(root, 'extensions', 'vedik-core');
+const coreExtension = app ? appCoreExtension(app) : join(root, 'extensions', 'vedik-core');
 const { values: args } = parseArgs({ options: { keep: { type: 'boolean' }, work: { type: 'string' }, pause: { type: 'string' }, name: { type: 'string', default: 'shop' } } });
 
 function fail(message) {
@@ -90,7 +90,7 @@ async function main() {
 	if (!existsSync(join(root, 'extensions', 'vedik-core', 'dist', 'extension.js'))) fail('vedik-core is not built: run `pnpm build`');
 	if (!app && !existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README');
 	const { startFakeMessagesApi } = await import(pathToFileURL(join(root, 'packages', 'ai-engine', 'dist', 'testing', 'fake-api.js')).href);
-	const work = args.work ?? join(tmpdir(), `vedik-ai-acceptance-${Date.now()}`);
+	const work = args.work ?? join(workRoot, `vedik-ai-acceptance-${Date.now()}`);
 	const project = join(work, args.name);
 	const profile = join(work, 'profile');
 	const config = join(work, 'config');

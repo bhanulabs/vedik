@@ -24,7 +24,8 @@
 		"update-feed": "node scripts/update-feed.mjs",
 		"dev": "node scripts/dev.mjs",
 		"theme": "node scripts/build-theme.mjs",
-		"package:windows": "node scripts/package-windows.mjs"
+		"package:windows": "node scripts/package-windows.mjs",
+		"package:macos": "node scripts/package-macos.mjs"
 	},
 	"devDependencies": {
 		"typescript": "^5.9.0",

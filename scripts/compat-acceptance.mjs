@@ -11,10 +11,10 @@
 // --work, and always kept on failure.
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { appCli, appCoreExtension, workRoot } from './packaged-app.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const codeOss = join(root, 'code-oss');
@@ -23,7 +23,7 @@ const docsPage = join(root, 'website', 'src', 'content', 'docs', 'docs', 'extens
 const isWindows = process.platform === 'win32';
 // VEDIK_APP=<path to Vedik.exe> tests a packaged app and the vedik-core it ships, instead of the dev build.
 const app = process.env.VEDIK_APP || undefined;
-const coreExtension = app ? join(dirname(app), 'resources', 'app', 'extensions', 'vedik-core') : join(root, 'extensions', 'vedik-core');
+const coreExtension = app ? appCoreExtension(app) : join(root, 'extensions', 'vedik-core');
 const { values: args } = parseArgs({ options: { keep: { type: 'boolean' }, work: { type: 'string' }, 'update-docs': { type: 'boolean' } } });
 const TIERS = { 1: 'Themes, icons, snippets, grammars', 2: 'Language servers, formatters', 3: 'Commands, views, webviews', 4: 'Debuggers', 5: 'Native-dependent, remote' };
 
@@ -37,7 +37,7 @@ const readResults = (file) => (existsSync(file) ? readFileSync(file, 'utf8').spl
 
 /** Run Vedik (`code`) or its command line (`code-cli`); resolves with its output once it exits, `done()` holds, or the timeout passes. */
 function vedik(script, argv, env, timeoutMs, done = () => false) {
-	const file = app ? (script === 'code' ? app : join(dirname(app), 'bin', `vedik${isWindows ? '.cmd' : ''}`)) : join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
+	const file = app ? (script === 'code' ? app : appCli(app)) : join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
 	return new Promise((resolve) => {
 		const options = { cwd: app ? dirname(app) : codeOss, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] };
 		const child = isWindows ? spawn([file, ...argv].map(quote).join(' '), { ...options, shell: true }) : spawn(file, argv, options);
@@ -87,7 +87,7 @@ async function main() {
 			cpSync(rg, classic);
 		}
 	}
-	const work = args.work ?? join(tmpdir(), `vedik-compat-${Date.now()}`);
+	const work = args.work ?? join(workRoot, `vedik-compat-${Date.now()}`);
 	const project = join(work, 'project');
 	const profile = join(work, 'profile');
 	const extensions = join(work, 'extensions');

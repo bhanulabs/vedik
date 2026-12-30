@@ -7,10 +7,10 @@
 // --work, and always kept on failure.
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { appCoreExtension, workRoot } from './packaged-app.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const codeOss = join(root, 'code-oss');
@@ -18,7 +18,7 @@ const tests = join(root, 'test', 'e2e', 'plugin-acceptance');
 const isWindows = process.platform === 'win32';
 // VEDIK_APP=<path to Vedik.exe> tests a packaged app and the vedik-core it ships, instead of the dev build.
 const app = process.env.VEDIK_APP || undefined;
-const coreExtension = app ? join(dirname(app), 'resources', 'app', 'extensions', 'vedik-core') : join(root, 'extensions', 'vedik-core');
+const coreExtension = app ? appCoreExtension(app) : join(root, 'extensions', 'vedik-core');
 const { values: args } = parseArgs({ options: { keep: { type: 'boolean' }, work: { type: 'string' } } });
 
 function fail(message) {
@@ -58,7 +58,7 @@ function vedik(argv, env, timeoutMs, done) {
 async function main() {
 	if (!existsSync(join(root, 'extensions', 'vedik-core', 'dist', 'plugin-host.js'))) fail('vedik-core is not built: run `pnpm build`');
 	if (!app && !existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README');
-	const work = args.work ?? join(tmpdir(), `vedik-plugin-acceptance-${Date.now()}`);
+	const work = args.work ?? join(workRoot, `vedik-plugin-acceptance-${Date.now()}`);
 	const project = join(work, 'project');
 	const profile = join(work, 'profile');
 	const config = join(work, 'config');

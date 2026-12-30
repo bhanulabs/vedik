@@ -90,6 +90,9 @@ same options as on Windows (see the table above).
 To attach a debugger, run `pnpm dev --inspect-extensions=5870 --inspect=5875`: port 5870 is the
 extension host (vedik-core), 5875 the main process.
 
+To build a disk image, run `pnpm package:macos`. It writes `dist/installer/Vedik-<arch>-<version>.dmg`
+for your Mac's architecture (see [docs/RELEASING.md](docs/RELEASING.md#macos)).
+
 ## Configuring Vedik
 
 Run **Vedik: Open Config** (or click the ⚙ Vedik status bar item). It creates

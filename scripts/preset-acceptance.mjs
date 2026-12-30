@@ -9,17 +9,17 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { appCli, appCoreExtension, workRoot } from './packaged-app.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const codeOss = join(root, 'code-oss');
 const tests = join(root, 'test', 'e2e', 'preset-acceptance');
 const isWindows = process.platform === 'win32';
 const app = process.env.VEDIK_APP || undefined;
-const coreExtension = app ? join(dirname(app), 'resources', 'app', 'extensions', 'vedik-core') : join(root, 'extensions', 'vedik-core');
+const coreExtension = app ? appCoreExtension(app) : join(root, 'extensions', 'vedik-core');
 const { values: args } = parseArgs({ options: { keep: { type: 'boolean' }, work: { type: 'string' } } });
 
 function fail(message) {
@@ -38,7 +38,7 @@ function tool(command, argv, cwd) {
 const quote = (a) => (isWindows && /[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
 
 function code(script, argv, env, timeoutMs, until) {
-	const file = app ? (script === 'code' ? app : join(dirname(app), 'bin', `vedik${isWindows ? '.cmd' : ''}`)) : join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
+	const file = app ? (script === 'code' ? app : appCli(app)) : join(codeOss, 'scripts', `${script}${isWindows ? '.bat' : '.sh'}`);
 	return new Promise((resolve) => {
 		const options = { cwd: app ? dirname(app) : codeOss, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] };
 		const child = isWindows ? spawn([file, ...argv].map(quote).join(' '), { ...options, shell: true }) : spawn(file, argv, options);
@@ -80,7 +80,7 @@ async function main() {
 	if (!existsSync(join(coreExtension, 'dist', 'extension.js'))) fail('vedik-core is not built: run `pnpm build`');
 	if (!app && !existsSync(join(codeOss, 'out', 'main.js'))) fail('code-oss is not built: see README');
 
-	const work = args.work ?? join(isWindows ? join(root, '.acceptance') : tmpdir(), `vedik-preset-acceptance-${Date.now()}`);
+	const work = args.work ?? join(isWindows ? join(root, '.acceptance') : workRoot, `vedik-preset-acceptance-${Date.now()}`);
 	const project = join(work, 'shop');
 	const profile = join(work, 'profile');
 	const extensions = join(work, 'extensions');
@@ -108,7 +108,7 @@ async function main() {
 
 	const rows = readResults(results).filter((r) => !r.done);
 	rows.push({ s: 0, name: 'ms-python.python installs from Open VSX (without Pylance)', ok: installed('ms-python.python'), actual: install.split('\n').filter((l) => /python/i.test(l)).slice(0, 4) });
-	for (const r of rows) console.log(`${r.ok ? 'PASS' : 'FAIL'}  [${String(r.s).padStart(3)}s] ${r.name}${r.ok ? '' : `  ${JSON.stringify(r.actual).slice(0, 300)}`}`);
+	for (const r of rows) console.log(`${r.ok ? 'PASS' : 'FAIL'}  [${String(r.s).padStart(3)}s] ${r.name}${r.ok ? '' : `  ${String(JSON.stringify(r.actual)).slice(0, 300)}`}`);
 	const complete = readResults(results).some((r) => r.done);
 	const passed = complete && rows.length > 0 && rows.every((r) => r.ok);
 	console.log(passed ? `\n${rows.length} checks passed.` : `\nFAILED${complete ? '' : ' (the run did not finish)'}. Results are in ${work}`);
